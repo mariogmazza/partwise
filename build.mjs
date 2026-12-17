@@ -16,6 +16,9 @@ for (const path of [
   "art.py",
   ".gitignore",
   "index.html",
+  "app.html",
+  "release.mjs",
+  "RELEASE_NOTES.md",
   "package.json",
   "package-lock.json",
   "vite.config.js",
@@ -69,7 +72,7 @@ const entries = readdirSync("dist", { recursive: true, withFileTypes: true })
   );
 const hash = createHash("sha256");
 const core = entries.filter((f) =>
-  /^\.\/(assets\/|art\/|index\.html$|analysis\.html$|[^/]+\.(?:svg|png|webmanifest|gz)$)/.test(
+  /^\.\/(assets\/|art\/|landing\/|index\.html$|app\.html$|analysis\.html$|[^/]+\.(?:svg|png|webmanifest|gz)$)/.test(
     f,
   ),
 );

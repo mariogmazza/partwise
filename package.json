@@ -1,14 +1,15 @@
 {
   "name": "partwise",
   "version": "1.0.0",
-  "description": "An offline-first 3D model and print preparation studio",
+  "description": "A guided 3D design and fabrication workspace",
   "scripts": {
     "test": "node test.mjs --color",
     "dev": "vite",
     "build": "node build.mjs",
     "preview": "vite preview",
     "build:all": "node build.mjs --all",
-    "test:browser": "node integration.mjs"
+    "test:browser": "node integration.mjs",
+    "release": "node release.mjs"
   },
   "keywords": [],
   "author": "",

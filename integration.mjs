@@ -25,7 +25,7 @@ try {
   };
   const home = () =>
     page.getByRole("button", { name: "Home", exact: true }).click();
-  await page.goto("http://127.0.0.1:4185/");
+  await page.goto("http://127.0.0.1:4185/app.html");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await click("Pip the robot");

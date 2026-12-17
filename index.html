@@ -4,20 +4,466 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f5f7fc" />
+    <title>Partwise — Big ideas. Made piece by piece.</title>
     <meta
       name="description"
-      content="Create 3D designs, sketch, sculpt, build assemblies and prepare parts for printing."
+      content="Sketch, model, sculpt, design signs and prepare prints in one guided 3D workspace. Meet Partwise 1.0, the installable, open-source design studio."
     />
-    <title>Partwise — 3D design studio</title>
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./logo.svg" />
-    <link rel="apple-touch-icon" href="./apple.png" />
+    <meta
+      property="og:title"
+      content="Partwise — Big ideas. Made piece by piece."
+    />
+    <meta
+      property="og:description"
+      content="One guided workspace for 3D design and fabrication. Start with a shape. Make it your own."
+    />
+    <meta property="og:image" content="/landing/workspace.webp" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/landing/inter.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/landing/style.css" />
+    <script src="/landing/main.js" defer></script>
   </head>
-  <body style="margin: 0">
-    <div id="root"></div>
-    <script type="module" src="/src/home.jsx"></script>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Partwise home"
+        ><img src="/logo.svg" width="32" height="32" alt="" />Partwise</a
+      >
+      <nav aria-label="Main navigation">
+        <a href="#possibilities">Explore</a
+        ><a href="#workspace">The workspace</a
+        ><a href="#get-started">Get started</a>
+      </nav>
+      <a class="button small" href="/app.html">Open Partwise</a>
+    </header>
+    <main id="main">
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <a
+            class="release-pill"
+            href="https://github.com/mariogmazza/partwise/releases/tag/v1.0.0"
+            ><span>NEW</span> Meet Partwise 1.0</a
+          >
+          <h1>Big ideas.<br />Made piece<br />by <em>piece.</em></h1>
+          <p>
+            Sketch a part. Sculpt a character. Build a sign. Bring it all
+            together in one guided 3D workspace.
+          </p>
+          <div class="actions">
+            <a class="button" href="/app.html">Start creating</a
+            ><a class="button secondary" href="#workspace">See the workspace</a>
+          </div>
+          <p class="hero-note">
+            Runs in your browser. Installs on your device.
+          </p>
+        </div>
+        <div
+          class="hero-art"
+          role="img"
+          aria-label="Pip, an orange robot made from editable 3D shapes, on a modeling workplane"
+        >
+          <div class="orbit"></div>
+          <div class="floor"></div>
+          <div class="measure top-measure">
+            <span>YOUR IMAGINATION, IN 3D</span>
+          </div>
+          <img
+            class="robot"
+            src="/art/pip.png"
+            width="900"
+            height="720"
+            alt=""
+            fetchpriority="high"
+          />
+          <div class="selection-box"><i></i><i></i><i></i><i></i></div>
+          <span class="dimension">92.4 mm</span>
+          <div class="object-tag">
+            <span class="mini-cube">◇</span>
+            <div>
+              <strong>Pip the robot</strong
+              ><small>Your first guided project</small>
+            </div>
+          </div>
+          <div class="art-label">
+            <span>◆</span> A little help. A lot of possibility.
+          </div>
+        </div>
+      </section>
+      <div class="platforms wrap">
+        <p>A familiar workspace, wherever you make.</p>
+        <span>iPhone & iPad</span><span>Android</span><span>Windows</span
+        ><span>macOS</span><span>Browser + PWA</span>
+      </div>
+      <section class="possibilities wrap section" id="possibilities">
+        <div class="section-top">
+          <div>
+            <p class="eyebrow">ONE PLACE TO MAKE MORE</p>
+            <h2>What will you create?</h2>
+          </div>
+          <p>Start with something simple.<br />See how far it takes you.</p>
+        </div>
+        <div class="tool-grid">
+          <a href="/app.html" class="tool blue"
+            ><img
+              src="/art/bracket.png"
+              width="300"
+              height="240"
+              loading="lazy"
+              alt="A blue mounting bracket"
+            />
+            <h3>3D modeling</h3>
+            <p>Shapes into real things.</p></a
+          >
+          <a href="/app.html" class="tool mint"
+            ><img
+              src="/art/gear.png"
+              width="300"
+              height="240"
+              loading="lazy"
+              alt="A pair of green gears"
+            />
+            <h3>Parametric CAD</h3>
+            <p>Precision, with a history.</p></a
+          >
+          <a href="/app.html" class="tool lilac"
+            ><img
+              src="/art/bunny.png"
+              width="300"
+              height="240"
+              loading="lazy"
+              alt="A sculpted purple rabbit"
+            />
+            <h3>Sculpting</h3>
+            <p>A character of your own.</p></a
+          >
+          <a href="/app.html" class="tool peach"
+            ><img
+              src="/art/house.png"
+              width="300"
+              height="240"
+              loading="lazy"
+              alt="A cottage with a peach roof"
+            />
+            <h3>Architecture</h3>
+            <p>Make space for ideas.</p></a
+          >
+          <a href="/app.html" class="tool butter"
+            ><img
+              src="/art/letters.png"
+              width="300"
+              height="240"
+              loading="lazy"
+              alt="Raised yellow lettering"
+            />
+            <h3>Sign design</h3>
+            <p>Words that stand out.</p></a
+          >
+          <a href="/app.html" class="tool ice"
+            ><img
+              src="/thumb.png"
+              width="300"
+              height="240"
+              loading="lazy"
+              alt="An orange and white rocket"
+            />
+            <h3>Print preparation</h3>
+            <p>Big models. Smaller parts.</p></a
+          >
+        </div>
+      </section>
+      <section class="workspace-section section" id="workspace">
+        <div class="wrap">
+          <div class="section-top">
+            <div>
+              <p class="eyebrow">FROM FIRST SHAPE TO FINISHED PART</p>
+              <h2>A whole workshop.<br />One place to begin.</h2>
+            </div>
+            <p>
+              Explore the tools, keep your original,<br />and send a copy to the
+              next workspace.
+            </p>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Explore the workspaces">
+            <button
+              id="tab-design"
+              role="tab"
+              aria-controls="workspace-panel"
+              aria-selected="true"
+              data-tab="design"
+            >
+              Design studio
+            </button>
+            <button
+              id="tab-cad"
+              role="tab"
+              aria-controls="workspace-panel"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="cad"
+            >
+              CAD workshop
+            </button>
+            <button
+              id="tab-signmaker"
+              role="tab"
+              aria-controls="workspace-panel"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="signmaker"
+            >
+              Sign maker
+            </button>
+            <button
+              id="tab-print"
+              role="tab"
+              aria-controls="workspace-panel"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="print"
+            >
+              Print prep
+            </button>
+          </div>
+          <div
+            class="workspace-panel"
+            id="workspace-panel"
+            role="tabpanel"
+            aria-labelledby="tab-design"
+          >
+            <div class="browser-bar">
+              <span></span><span></span><span></span
+              ><b>Partwise / <span id="workspace-title">Design studio</span></b
+              ><span class="local-label">Saved on your device</span>
+            </div>
+            <img
+              id="workspace-image"
+              src="/landing/design.webp"
+              alt="The Partwise design editor with Pip the robot open as editable parts"
+              width="1440"
+              height="900"
+              loading="lazy"
+            />
+            <div class="workspace-caption">
+              <div>
+                <h3 id="workspace-heading">A simple start. Room to grow.</h3>
+                <p id="workspace-description">
+                  Build with solids, holes, text and sketches. Edit dimensions,
+                  explore every angle and follow a guided project at your own
+                  pace.
+                </p>
+              </div>
+              <a href="/app.html" class="text-link">Open the workspace</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section wrap journey" id="get-started">
+        <div>
+          <p class="eyebrow">A LITTLE GUIDANCE GOES A LONG WAY</p>
+          <h2>First time?<br />You’re in the<br />right place.</h2>
+          <p class="intro">
+            You don’t need to know every tool to make something you’re proud of.
+            Pick a project and learn by doing.
+          </p>
+          <a class="button" href="/app.html">Try a guided project</a>
+        </div>
+        <div class="journey-steps">
+          <article>
+            <div class="step-icon blue">◇</div>
+            <div>
+              <h3>Pick something you like.</h3>
+              <p>
+                Meet Pip, explore a pair of gears, or personalize a nameplate.
+                Each project gives you a place to start.
+              </p>
+            </div>
+          </article>
+          <article>
+            <div class="step-icon mint">✳</div>
+            <div>
+              <h3>Make it your own.</h3>
+              <p>
+                Change a color, adjust a dimension or explore a feature. Follow
+                the lesson, then take your own direction.
+              </p>
+            </div>
+          </article>
+          <article>
+            <div class="step-icon lilac">▧</div>
+            <div>
+              <h3>Get ready to make it real.</h3>
+              <p>
+                Check the size for your printer. Separate colors, split large
+                models and export parts to your slicer.
+              </p>
+            </div>
+          </article>
+          <p class="expert-note">
+            Already know your way around? Jump straight into sketches, feature
+            history, specialist builders or CAM.
+          </p>
+        </div>
+      </section>
+      <section class="device-section wrap">
+        <div class="device-copy">
+          <p class="eyebrow">YOUR WORKBENCH GOES WITH YOU</p>
+          <h2>At your desk.<br />On your tablet.<br />In your element.</h2>
+          <p>
+            Use a mouse, keyboard or touchscreen. Install Partwise as a PWA,
+            open the tools you need online, and return to those cached tools
+            offline.
+          </p>
+          <a class="text-link" href="#install">How to install Partwise</a>
+        </div>
+        <div class="device-scene">
+          <div class="tablet">
+            <div class="camera"></div>
+            <img
+              src="/landing/workspace.webp"
+              width="1440"
+              height="900"
+              alt="Partwise home screen with creative tools and guided projects"
+              loading="lazy"
+            />
+          </div>
+          <div class="device-caption">
+            Your designs stay in this browser.<br />Export a copy to keep them
+            safe.
+          </div>
+        </div>
+      </section>
+      <section class="release-section section wrap" id="download">
+        <div>
+          <p class="eyebrow">PARTWISE 1.0.0</p>
+          <h2>A fresh start<br />for your next idea.</h2>
+          <p class="intro">
+            Open it in your browser, or download the complete PWA to host
+            yourself. Free to use under AGPLv3.
+          </p>
+          <div class="actions">
+            <a class="button" href="/app.html">Open Partwise</a
+            ><a
+              class="button secondary"
+              href="https://github.com/mariogmazza/partwise/releases/tag/v1.0.0"
+              >Download release</a
+            >
+          </div>
+          <p class="release-note">
+            Self-hosting package, corresponding source and checksums.<br />GitHub
+            access is required while the repository is private.
+          </p>
+        </div>
+        <div class="release-details">
+          <h3>Inside the first release</h3>
+          <ul>
+            <li>Guided projects and a searchable tool library</li>
+            <li>Layerling design and JumpStart 3D tools</li>
+            <li>Channel letters, neon and specialist builders</li>
+            <li>Color inserts, bed-aware splits and alignment pins</li>
+            <li>Local projects and installable PWA support</li>
+          </ul>
+          <a
+            class="text-link"
+            href="https://github.com/mariogmazza/partwise/releases/tag/v1.0.0"
+            >Read release notes</a
+          >
+        </div>
+      </section>
+      <section class="faq section wrap" id="install">
+        <div>
+          <p class="eyebrow">GOOD TO KNOW</p>
+          <h2>A few practical details.</h2>
+        </div>
+        <div>
+          <details>
+            <summary>How do I install Partwise?</summary>
+            <p>
+              Open the workspace first. In Chrome or Edge, use the browser’s
+              Install app option. On iPhone and iPad, open it in Safari and
+              choose Share, then Add to Home Screen. Recent macOS Safari also
+              offers Add to Dock. Installation needs a secure HTTPS connection.
+            </p>
+          </details>
+          <details>
+            <summary>Can I use it offline?</summary>
+            <p>
+              The home screen and print tools are cached after a successful
+              online load. Open each editor and specialist tool online before
+              you need it offline so its resources can be saved. Online
+              integrations still need a connection.
+            </p>
+          </details>
+          <details>
+            <summary>Which files can I work with?</summary>
+            <p>
+              Design tools support mesh and CAD formats, including STL, 3MF, OBJ
+              and STEP. Available import and export options depend on the tool.
+              Use STEP for supported solids and 3MF for colored meshes. Native
+              project files retain the editable design in its original
+              workspace.
+            </p>
+          </details>
+          <details>
+            <summary>Where are my designs saved?</summary>
+            <p>
+              Normal editing saves to browser storage on this device. Use My
+              designs to reopen projects and download native copies for
+              safekeeping. Clearing browser data can remove local projects.
+              Moving a model between workspaces creates a geometry copy. Its
+              feature history stays in the original.
+            </p>
+          </details>
+          <details>
+            <summary>Does it work on my device?</summary>
+            <p>
+              Partwise is designed for modern desktop and mobile browsers with
+              WebGL 2, WebAssembly and local storage. Larger models need more
+              memory. Chromium and WebKit have been tested on Linux, including
+              touch layouts. Physical device coverage is still growing.
+            </p>
+          </details>
+          <details>
+            <summary>What’s included from the original projects?</summary>
+            <p>
+              Partwise integrates Layerling, the JumpStart 3D community edition
+              and OpenSign3D, with print planning adapted from bigprint. The two
+              supplied Layerling repositories were identical at review. The
+              noncommercial splitting project informed an independently
+              implemented workflow. Some editor commands overlap. See the
+              project analysis for the detailed comparison and current limits.
+            </p>
+            <a class="text-link" href="/analysis.html"
+              >Read the project analysis</a
+            >
+          </details>
+        </div>
+      </section>
+      <section class="closing wrap">
+        <img src="/logo.svg" width="48" height="48" alt="" />
+        <h2>Let’s make something<br />you can call your own.</h2>
+        <a class="button" href="/app.html">Start creating with Partwise</a>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#"
+        ><img src="/logo.svg" width="26" height="26" alt="" />Partwise</a
+      >
+      <p>Built on open source. Made for making.</p>
+      <nav aria-label="Footer navigation">
+        <a href="https://github.com/mariogmazza/partwise">GitHub</a
+        ><a href="https://github.com/mariogmazza/partwise/releases/tag/v1.0.0"
+          >Release 1.0.0</a
+        ><a href="/source.zip">Source & licenses</a>
+      </nav>
+    </footer>
   </body>
 </html>

@@ -4,5 +4,8 @@ export default defineConfig({
   base: "./",
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   worker: { format: "es" },
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    rollupOptions: { input: { landing: "index.html", app: "app.html" } },
+  },
 });

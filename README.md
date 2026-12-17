@@ -8,9 +8,15 @@ Partwise is an installable 3D design and fabrication workspace. Start from a gui
 
 Use Send to for a geometry copy. Keep your editable design in the original workspace. Sign maker sends a multipart 3MF directly. Other specialist builders have their own export panels. Verify toolpaths, workholding and machine settings before using any CAM output.
 
+## Release 1.0.0
+
+[Download the release](https://github.com/mariogmazza/partwise/releases/tag/v1.0.0) for a complete PWA, corresponding source and SHA-256 checksums. The landing page is served at / and the workspace at /app.html. The hosted edition and download links are private while their access settings remain private.
+
+After a successful production build, run `npm run release` in a fresh checkout. Artifacts go in the ignored release/ directory. Release notes are in RELEASE_NOTES.md. Verify downloaded archives with `sha256sum -c SHA256SUMS.txt` on Linux or the equivalent SHA-256 tool on your platform.
+
 ## Build from source
 
-Use a Linux environment with Node 24, npm, the Info-ZIP zip command and several GB of RAM and disk space. From the source root run `npm ci`, `npm test`, then `npm run build`. The first build also installs and compiles the two vendored editors. This can take several minutes. Run `npm run build:all` to regenerate them after vendor edits. When adding vendor files regenerate vendor-files.txt with `git -c core.quotePath=false ls-files vendor > vendor-files.txt` after staging. For a local check run `npm run preview -- --host 127.0.0.1 --port 4173` and open http://127.0.0.1:4173/. The Vite dev server alone only runs the shell and print components. The service worker and downloads are production build features.
+Use a Linux environment with Node 24, npm, the Info-ZIP zip command and several GB of RAM and disk space. From the source root run `npm ci`, `npm test`, then `npm run build`. The first build also installs and compiles the two vendored editors. This can take several minutes. Run `npm run build:all` to regenerate them after vendor edits. When adding vendor files regenerate vendor-files.txt with `git -c core.quotePath=false ls-files vendor > vendor-files.txt` after staging. For a local check run `npm run preview -- --host 127.0.0.1 --port 4173` and open http://127.0.0.1:4173/ for the landing page or /app.html for the workspace. The Vite dev server alone only runs the shell and print components. The service worker and downloads are production build features.
 
 For browser integration tests after building, run `npm run test:browser` with CHROMIUM_PATH set to the local Chromium executable, or install the Playwright Chromium browser using the CLI in vendor/lab. To regenerate the channel-letter bundle after editing tools/signs, run `python3 tools/make_signs.py` inside vendor/lab before rebuilding the workshop.
 
