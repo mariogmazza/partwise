@@ -15,7 +15,7 @@ for folder in [p for p in r.iterdir() if p.is_dir() and (p/'search-index.json').
   original=(src/p.relative_to(r)).read_bytes()
   content=wrapper.replace('PAYLOAD',base64.b64encode(gzip.compress(original,mtime=0)).decode()).encode() if p.suffix=='.html' else original
   temp=p.with_name(p.name+'.new');temp.write_bytes(content);temp.replace(p)
-for p in [*(r/'whats-new').glob('*.json'),*(r/'fonts').rglob('*.json')]:
+for p in [*(r/'whats-new').glob('*.json'),*[p for p in (r/'fonts').rglob('*') if p.is_file()]]:
  temp=p.with_name(p.name+'.new');temp.write_bytes(gzip.compress(p.read_bytes(),mtime=0));temp.replace(p)
 # Content decoding is explicit, because this static host doesn't apply _headers.
 (r/'hosted-assets.js').write_text('''(()=>{
