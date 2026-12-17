@@ -846,6 +846,7 @@ vendor/lab/third_party/manifold-3d/package.json
 vendor/lab/third_party/manifold-3d/wasm.js
 vendor/lab/third_party/opentype.js/LICENSE
 vendor/lab/third_party/opentype.js/README.md
+vendor/lab/third_party/opentype.js/dist/opentype.module.js
 vendor/lab/third_party/opentype.js/package.json
 vendor/lab/third_party/opentype.js/src/bbox.js
 vendor/lab/third_party/opentype.js/src/bidi.js
@@ -897,6 +898,8 @@ vendor/lab/third_party/opentype.js/src/types.js
 vendor/lab/third_party/opentype.js/src/util.js
 vendor/lab/third_party/replicad-opencascadejs/LICENSE
 vendor/lab/third_party/replicad-opencascadejs/README.md
+vendor/lab/third_party/replicad-opencascadejs/dist/replicad_single.d.ts
+vendor/lab/third_party/replicad-opencascadejs/dist/replicad_single.js
 vendor/lab/third_party/replicad-opencascadejs/package.json
 vendor/lab/third_party/replicad/LICENSE
 vendor/lab/third_party/replicad/README.md
