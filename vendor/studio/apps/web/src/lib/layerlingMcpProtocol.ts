@@ -1,0 +1,399 @@
+import type { PlacementWorkplane } from "@/lib/placementWorkplane";
+import type { GridSize, GroupResizeMode, ShapeKind, TagBack, WorkplaneShape, WorkplaneWorkspaceSettings } from "@/types/layerling";
+
+export const LAYERLING_MCP_ROUTE = "/api/layerling-mcp";
+export const LAYERLING_MCP_STALE_MS = 15_000;
+/** The same for an editor that works on a command: several of the once-a-minute heartbeats of a hidden tab. */
+export const LAYERLING_MCP_BUSY_STALE_MS = 300_000;
+export const LAYERLING_MCP_HEARTBEAT_MS = 5_000;
+export const LAYERLING_MCP_LONG_POLL_TIMEOUT_MS = 25_000;
+export const LAYERLING_MCP_POLL_RETRY_MS = 1_000;
+
+/** A face, or an edge or corner as faces joined with "-" ("front-right", "front-right-top"), as the view cube offers them. */
+export type LayerlingMcpViewFace = "current" | "home" | "top" | "bottom" | "front" | "back" | "right" | "left" | `${string}-${string}`;
+
+export type LayerlingMcpShapeSummary = {
+  id: string;
+  name: string;
+  kind: ShapeKind;
+  color: string;
+  hole: boolean;
+  locked: boolean;
+  /** Lock shape (#1277): moves, turns and groups, but keeps its size, settings, name and body. */
+  shapeLocked?: boolean;
+  hidden: boolean;
+  /** The folder of the object list the object lies in. */
+  folder?: string;
+  position: {
+    x: number;
+    z: number;
+    elevation: number;
+  };
+  dimensions: {
+    width: number;
+    depth: number;
+    height: number;
+    size: number;
+  };
+  rotation: {
+    x: number;
+    y: number;
+    z: number;
+  };
+  mirror: {
+    x: boolean;
+    y: boolean;
+    z: boolean;
+  };
+  /** The body's own pivot, if it has one, in workplane coordinates. */
+  rotationPivot: { x: number; z: number; elevation: number } | null;
+  /** The build plate the object stands on, counted from 1; only while the design has several (Discussion #456). */
+  plate?: number;
+  edgeTreatments: unknown[];
+  /**
+   * Was diese Form ausmacht, ueber die Masse hinaus: Seitenzahl, Gewindegroesse,
+   * Windungen, Beschriftung. Fehlt bei einem Quader, weil es dort nichts gibt.
+   */
+  settings?: Record<string, string | number | boolean>;
+  groupedCount: number;
+  /** Groups and bundles: what the group does with its parts when it is resized (Discussion #526). */
+  groupResize?: GroupResizeMode;
+  /** A hull: whether the holes and hollows of its parts stay open (Discussion #1440). */
+  keepHoles?: boolean;
+  importedTriangles: number;
+  cadDisplayEdgeCount: number | null;
+  sketchPointCount: number;
+  sketchSegmentCount: number;
+  /** A sketch body's fill (#197): its stroke or null, whether holes are left out, its inset. */
+  sketchStroke?: NonNullable<WorkplaneShape["sketchProfile"]>["stroke"] | null;
+  silhouette?: boolean;
+  sketchInset?: NonNullable<WorkplaneShape["sketchProfile"]>["inset"] | null;
+  /** A text's fill (#215) and lettering. */
+  textStroke?: WorkplaneShape["textStroke"] | null;
+  textSilhouette?: boolean;
+  textStretch?: boolean;
+  textVertical?: boolean;
+  textTwoLines?: boolean;
+  textPlate?: boolean;
+  textSpacing?: number;
+  textKerning?: boolean;
+  textLetterWidth?: number;
+  textFullCircle?: boolean;
+  textEdge?: WorkplaneShape["textEdge"] | null;
+  textKeyring?: WorkplaneShape["textKeyring"];
+  textKeyring2?: WorkplaneShape["textKeyring2"];
+  /** The text on a name tag's or an icon tag's back, on its bottom layer; `textBackFill` marks the part that fills it. */
+  textBack?: TagBack;
+  textBackFill?: boolean;
+  transparent?: boolean;
+  /** The material look in the 3D view (Discussion #1529), when the object has one. */
+  finish?: WorkplaneShape["finish"];
+  multicolor?: boolean;
+  /** The id of the body a lid or an insert was made for. */
+  lidFor?: string;
+  insertFor?: string;
+  vaseAssembled?: number;
+  layeredText?: boolean;
+  layeredIcon?: boolean;
+  qrCode?: WorkplaneShape["qrCode"];
+  sbcBoard?: WorkplaneShape["sbcBoard"];
+  fan?: WorkplaneShape["fan"];
+  foldingHandle?: WorkplaneShape["foldingHandle"];
+  /** A surface texture: its settings, the masks as a count, and whether it can still be changed. */
+  surfaceTexture?: Record<string, unknown> & { masks: number; changeable: boolean };
+  surfaceTextureLayers?: { pattern: unknown; faces: number; region?: number }[];
+  /** Paint: how many strokes the body carries and the colours they show. */
+  paint?: { strokes: number; colors: string[] };
+  /** True on a keep-shape zone. */
+  keepShapeZone?: boolean;
+  /** A rounded box's own corner radii: back left, back right, front right, front left. */
+  cornerFillets?: number[];
+  /** A name tag's logo: where it stands, its size, and whether it is drawn with the letters or alone. */
+  textLogo?: { place: string; size: number; draw: string };
+  children?: LayerlingMcpShapeSummary[];
+};
+
+export type LayerlingMcpSceneSummary = {
+  projectId: string | null;
+  projectName: string;
+  notice: string;
+  selectedIds: string[];
+  shapeCount: number;
+  workspace: WorkplaneWorkspaceSettings;
+  snap: GridSize | null;
+  shapes: LayerlingMcpShapeSummary[];
+  /** The innermost group being edited, if any: its parts lie loose until it is closed. */
+  openGroup?: { groupId: string; name: string; partIds: string[] } | null;
+  /** Every group being edited, outermost first; each is a part of the one before. */
+  openGroups?: { groupId: string; name: string; partIds: string[] }[];
+  /** The active workplane: the base plate, or a plane set on a face; hidden means it still applies but is not drawn. */
+  workplane?: { onBase: boolean; hidden: boolean; origin: { x: number; y: number; z: number }; normal: { x: number; y: number; z: number } };
+  /** The files kept with the design (#820): what they are, never what they hold; layerling_get_attachment reads one. */
+  attachments?: { id: string; name: string; mediaType: string; bytes: number; sha256: string }[];
+  /** The selections kept under a name (layerling_select_objects with saveAs), with the ids each one remembers. */
+  selectionSets?: { name: string; ids: string[] }[];
+};
+
+export type LayerlingMcpEditorSummary = {
+  editorId: string;
+  editorNumber: number;
+  projectId: string | null;
+  projectName: string;
+  url: string;
+  focused: boolean;
+  shapeCount: number;
+  selectedCount: number;
+  notice: string;
+  lastError: string | null;
+  lastSeen: number;
+};
+
+export type LayerlingMcpCommandName =
+  | "get_scene"
+  | "list_objects"
+  | "select_objects"
+  | "hide_others"
+  | "rename_project"
+  | "delete_objects"
+  | "move_object"
+  | "create_shape"
+  | "import_mesh"
+  | "update_object"
+  | "align_objects"
+  | "lay_flat"
+  | "place_on_face"
+  | "perforate_face"
+  | "thread_insert"
+  | "magnet_pocket"
+  | "sweep_sketch"
+  | "push_face"
+  | "paint_object"
+  | "support_rib"
+  | "stencil_bridges"
+  | "scale_objects"
+  | "mate_faces"
+  | "open_group"
+  | "close_group"
+  | "add_to_group"
+  | "take_out_of_group"
+  | "group_objects"
+  | "ungroup_objects"
+  | "intersect_objects"
+  | "hull_objects"
+  | "cookie_cutter"
+  | "flexi_joints"
+  | "make_lid"
+  | "make_mold"
+  | "make_cable_channel"
+  | "loft_sketches"
+  | "boolean_cut"
+  | "separate_parts"
+  | "split_objects"
+  | "wrap_around_cylinder"
+  | "take_rotation_as_zero"
+  | "texture_surface"
+  | "simplify_mesh"
+  | "make_exact"
+  | "save_custom_shape"
+  | "new_design_from_selection"
+  | "list_custom_shapes"
+  | "insert_custom_shape"
+  | "delete_custom_shape"
+  | "list_edges"
+  | "apply_edge_treatment"
+  | "change_edge_treatment"
+  | "list_faces"
+  | "delete_faces"
+  | "hollow_object"
+  | "offset_object"
+  | "cut_out"
+  | "punch"
+  | "array_objects"
+  | "inspect_errors"
+  | "estimate_print"
+  | "check_clearance"
+  | "printer_play"
+  | "check_print"
+  | "check_layers"
+  | "split_bolt"
+  | "add_reference_points"
+  | "list_reference_points"
+  | "remove_reference_points"
+  | "list_notes"
+  | "add_note"
+  | "update_note"
+  | "remove_notes"
+  | "show_overhangs"
+  | "measure_section"
+  | "bundle_objects"
+  | "layer_text"
+  | "text_block"
+  | "layer_icon"
+  | "create_qr_code"
+  | "create_tool_insert"
+  | "create_sbc_board"
+  | "create_fan"
+  | "create_folding_handle"
+  | "reference_image"
+  | "set_section_view"
+  | "set_history_view"
+  | "restore_from_history"
+  | "clear_history"
+  | "delete_history_steps"
+  | "list_backups"
+  | "open_backup"
+  | "open_project"
+  | "show_workplane"
+  | "focus_mode"
+  | "detail_level"
+  | "saved_view"
+  | "build_plates"
+  | "measurements"
+  | "measure_angle"
+  | "export_section_svg"
+  | "sketch_from_section"
+  | "sketch_from_face"
+  | "sketch_from_outline"
+  | "export_drawing"
+  | "export_mesh"
+  | "save_project"
+  | "list_attachments"
+  | "get_attachment"
+  | "add_attachment"
+  | "rename_attachment"
+  | "remove_attachment"
+  | "import_file"
+  | "add_font"
+  | "list_fonts"
+  | "set_workplane"
+  | "capture_image";
+
+export type LayerlingMcpCommand = {
+  id: string;
+  action: LayerlingMcpCommandName;
+  params: Record<string, unknown>;
+  createdAt: number;
+};
+
+export type LayerlingMcpCommandResult = {
+  commandId: string;
+  ok: boolean;
+  data?: unknown;
+  error?: string;
+  completedAt?: number;
+};
+
+export type LayerlingMcpHeartbeatPayload = {
+  type: "heartbeat";
+  editor: Omit<LayerlingMcpEditorSummary, "lastSeen">;
+};
+
+/** The editor's page is being closed or reloaded. */
+export type LayerlingMcpLeavePayload = {
+  type: "leave";
+  editorId: string;
+};
+
+export type LayerlingMcpPollPayload = {
+  type: "poll";
+  editorId: string;
+};
+
+export type LayerlingMcpResultPayload = {
+  type: "result";
+  editorId: string;
+  result: LayerlingMcpCommandResult;
+};
+
+export type LayerlingMcpDispatchPayload = {
+  type: "command";
+  editorId?: string;
+  editorNumber?: number;
+  action: LayerlingMcpCommandName;
+  params?: Record<string, unknown>;
+  timeoutMs?: number;
+};
+
+export type LayerlingMcpApiPayload =
+  | LayerlingMcpHeartbeatPayload
+  | LayerlingMcpLeavePayload
+  | LayerlingMcpPollPayload
+  | LayerlingMcpResultPayload
+  | LayerlingMcpDispatchPayload;
+
+/**
+ * Validates an explicit MCP id / ids parameter. Left out (undefined or null) returns [] so the caller can apply its
+ * own default (selection, all items, or a required-parameter error); an empty array or any non-string / blank entry is
+ * refused so malformed parameters never quietly act on the whole project or current selection.
+ */
+export function mcpExplicitIds(value: unknown, label = "object ids", name = "ids"): string[] {
+  if (value === undefined || value === null) return [];
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  if (list.length === 0 || list.some((entry) => typeof entry !== "string" || entry.length === 0)) {
+    throw new Error(`${name} must be a list of ${label}, and not an empty one`);
+  }
+  return list as string[];
+}
+
+/** Validates an explicit MCP object id / ids parameter against the current pool of objects. */
+export function mcpResolveObjectIds<T extends { id: string }>(value: unknown, pool: readonly T[], name = "ids"): string[] {
+  const ids = mcpExplicitIds(value, "object ids", name);
+  if (ids.length === 0) return [];
+  const known = new Set(pool.map((shape) => shape.id));
+  const unknownId = ids.find((entry) => !known.has(entry));
+  if (unknownId !== undefined) throw new Error(`No object with the id ${unknownId}`);
+  return ids;
+}
+
+/**
+ * Resolves a single MCP target object: when id is omitted (undefined or null), falls back to the single selected
+ * object; when id is given, requires it to be a non-empty string matching an object in `pool` instead of falling back.
+ */
+export function mcpResolveTargetShape<T extends { id: string }>(
+  id: unknown,
+  pool: readonly T[],
+  selectedIds: readonly string[],
+): T | null {
+  if (id === undefined || id === null) {
+    return selectedIds.length === 1 ? pool.find((shape) => shape.id === selectedIds[0]) ?? null : null;
+  }
+  if (typeof id !== "string" || id.length === 0) {
+    throw new Error(`No object with the id ${String(id)}`);
+  }
+  const found = pool.find((shape) => shape.id === id) ?? null;
+  if (!found) throw new Error(`No object with the id ${id}`);
+  return found;
+}
+
+export type LayerlingMcpLiveProjectRefs = {
+  projectInfo: { projectId: string | null; projectName: string; projectCreatedAt: number };
+  projectModifiedAt: number;
+  snapGrid: GridSize;
+  placementElevation: number;
+  placementWorkplane: PlacementWorkplane;
+};
+
+export type LayerlingMcpHistoryViewPlacement = {
+  placementElevation: number;
+  placementWorkplane: PlacementWorkplane;
+} | null;
+
+/**
+ * Resolves live project metadata, snap grid, and active workplane from editor refs for MCP export/save handlers so
+ * `rename_project`, `set_grid`, and `set_workplane` changes take effect immediately without stale React closures.
+ */
+export function mcpLiveProjectSaveFields(
+  refs: LayerlingMcpLiveProjectRefs,
+  view: LayerlingMcpHistoryViewPlacement = null,
+) {
+  const workplane = view ? view.placementWorkplane : refs.placementWorkplane;
+  return {
+    projectName: refs.projectInfo.projectName,
+    createdAt: refs.projectInfo.projectCreatedAt,
+    modifiedAt: refs.projectModifiedAt,
+    snapGrid: refs.snapGrid,
+    placementElevation: view ? view.placementElevation : refs.placementElevation,
+    placementWorkplane: workplane,
+    sketchPlacementWorkplane: workplane,
+  };
+}

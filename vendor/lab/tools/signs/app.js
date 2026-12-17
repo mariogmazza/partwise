@@ -1,0 +1,1773 @@
+// OpenSign3D — main application: studio UI, three.js viewport, state.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import {
+  PARTS, layoutTextLetters, opentypeAdapter, typefaceAdapter,
+  buildParts, estimateBom, nestContours, contourLength, mergeGeometryList
+} from './geometry.js';
+import {
+  download, slug, importSvg, importDxf, importStl, import3mf, importStep,
+  build3mf, buildStlBlob, buildDxf, buildSvg, buildStep, buildPackage
+} from './io.js';
+
+// jumpstart-3d (Signs port): the default font is embedded in the page (window.__SIGNS_HELVETIKER__), no CDN.
+const PART_LABEL = { shell: 'Channel_Shell', base: 'Back_Base', face: 'Diffuser_Face' };
+const PART_EXPLODE = { base: -1, shell: 0, face: 1 };
+
+/* Overall-width override bounds (mm). The typed field used to accept
+   ANY value >= 10 with no upper bound and no finiteness check, so an
+   absurd entry (or a pasted "1e999") scaled the outlines by a huge or
+   non-finite factor and produced broken geometry. 10 mm is the
+   smallest legible sign; 5000 mm (5 m) is a generous ceiling — letter
+   height itself caps at 1000 mm, the width slider already stops at
+   2.5x natural, and no sheet/printer workflow this page targets comes
+   near 5 m wide. Everything the width field accepts is clamped into
+   [WIDTH_MIN_MM, WIDTH_MAX_MM] and the scale computation re-checks
+   Number.isFinite before touching a shape. */
+const WIDTH_MIN_MM = 10;
+const WIDTH_MAX_MM = 5000;
+const clampWidthMm = v => (typeof v === 'number' && Number.isFinite(v))
+  ? Math.min(WIDTH_MAX_MM, Math.max(WIDTH_MIN_MM, v)) : null;
+
+const state = {
+  target: 'printer',
+  expert: false,
+  text: 'OPEN',
+  height: 150,
+  depth: 60,
+  targetWidth: null,   // overall sign width override (mm); null = natural
+  naturalWidth: null,  // measured outline width at 100% for the current design
+  widthScale: 1,
+  wall: 2.4,
+  baseT: 3,
+  faceT: 3,
+  tolerance: 0.3,
+  spacing: 0,
+  colors: { shell: '#2f6fed', base: '#39424f', face: '#f5f7fa' },
+  ledColor: '#ffd9a0',
+  ledIntensity: 0.7,
+  sheet: { w: 600, h: 400, gap: 6 },
+  source: { kind: 'text' }, // text | shapes | mesh
+  shapes: null,             // outline shapes for shapes-source
+  importedGeos: null,       // geometries for mesh-source
+  design: null,             // buildParts result (aggregated, with .letters)
+  nesting: null,
+  visible: { shell: true, base: true, face: true },
+  letterLabels: [],         // display label per letter index
+  letterEdits: [],          // per letter: { scale %, dx, dy, solid }
+  letterVis: [],            // per letter: { shell, base, face } visibility
+  selectedLetter: -1,
+  ledVisible: true,
+  meshVis: [],              // per imported-mesh visibility (mesh source)
+  cut: 0,                   // cutaway amount 0..1 (0 = off) — view only
+  ghost: false,             // ghost shell — view only
+  signMats: [],             // sign materials (for clipping / ghost)
+  faceMat: null,
+  slice: { layerH: 0.2, layer: 1 }
+};
+
+const $ = id => document.getElementById(id);
+const els = {};
+['textInput', 'heightRange', 'heightNum', 'heightOut', 'depthRange', 'depthNum', 'depthOut',
+ 'widthRange', 'widthNum', 'widthOut', 'widthReset', 'targetBanner', 'targetCard', 'exportCard',
+ 'helpBtn', 'helpOverlay', 'helpClose', 'helpStart', 'epOutline', 'epParts', 'epNote', 'epDims',
+ 'fontSelect', 'dropzone', 'fileInput',
+ 'sourceLabel', 'expertToggle', 'themeSelect', 'installBtn', 'wallRange', 'wallOut', 'baseRange', 'baseOut',
+ 'faceRange', 'faceOut', 'tolRange', 'tolOut', 'spacingRange', 'spacingOut', 'colorShell', 'colorBase',
+ 'colorFace', 'gridToggle', 'axesToggle', 'explodeRange', 'ledColor', 'ledRange', 'ledOut', 'sheetCard',
+ 'sheetW', 'sheetH', 'sheetGap', 'nestingPreview', 'nestingInfo', 'exportFormat', 'formatWarning',
+ 'exportBtn', 'bomFilament', 'bomLed', 'bomPsu', 'bomSize', 'viewport', 'toast', 'svgImportHost', 'bgCustom',
+ 'bomLabelFilament', 'bomLabelLed', 'bomLabelPsu', 'bomLabelSize',
+ 'colorPop', 'colorPopTitle', 'colorPopHex', 'colorPopClose', 'popPreview', 'popH', 'popS', 'popL',
+ 'popHOut', 'popSOut', 'popLOut',
+ 'layersList', 'letterEditor', 'edTitle', 'edScaleRange', 'edScaleNum', 'edScaleOut',
+ 'edNudgeX', 'edNudgeY', 'edHollowBtn', 'edSolidBtn', 'resetEditsBtn', 'edModeHint',
+ 'cutRange', 'cutOut', 'ghostToggle',
+ 'sliceCard', 'sliceLayerH', 'sliceRange', 'sliceOut', 'sliceInfo', 'sliceCanvas',
+ 'lgShell', 'lgBase', 'lgFace'
+].forEach(id => els[id] = $(id));
+
+let toastTimer = null;
+function toast(msg, ms = 3400) {
+  els.toast.textContent = msg;
+  els.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.hidden = true, ms);
+}
+
+/* ------------------------------------------------------------------ */
+/* three.js scene                                                      */
+/* ------------------------------------------------------------------ */
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+els.viewport.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b0f17');
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 20000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+const GRID_THEMES = {
+  dark: [0x445577, 0x223349],
+  light: [0x7d8ea3, 0xaeb9c6],
+  blueprint: [0x7fa8e0, 0x2c5aa0]
+};
+function makeGrid([c1, c2]) {
+  const g = new THREE.GridHelper(2000, 40, c1, c2);
+  g.rotation.x = Math.PI / 2; // model space: XY plane is the sign face, Z is depth
+  return g;
+}
+let grid = makeGrid(GRID_THEMES.dark);
+function setGridTheme(name) {
+  const vis = grid.visible;
+  scene.remove(grid);
+  grid.geometry.dispose(); grid.material.dispose();
+  grid = makeGrid(GRID_THEMES[name] || GRID_THEMES.dark);
+  grid.visible = vis;
+  scene.add(grid);
+}
+scene.add(grid);
+const axes = new THREE.AxesHelper(120);
+axes.visible = false;
+scene.add(axes);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+keyLight.position.set(220, 320, 420);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xbfd4ff, 0.5);
+fillLight.position.set(-260, -120, 240);
+scene.add(fillLight);
+const ledLight = new THREE.PointLight(0xffd9a0, 0, 0); // distance 0 = infinite
+ledLight.decay = 0; // predictable glow regardless of sign size
+scene.add(ledLight);
+
+const signGroup = new THREE.Group();
+scene.add(signGroup);
+const partMeshes = {};
+/* Flat sheet-layout view shown in the viewport for the Laser / CNC
+   target: a sheet plate with the nested outlines lying on it. */
+const sheetGroup = new THREE.Group();
+sheetGroup.visible = false;
+scene.add(sheetGroup);
+
+/* Theme-appropriate default viewport backgrounds. Switching the UI
+   theme also re-skins the 3D view (a light theme with a near-black
+   viewport reads as "theme does not work"), and the grid colours
+   follow the background luminance so lines stay visible. */
+const THEME_BG = { dark: '#0b0f17', light: '#dfe5ec', blueprint: '#0a2a5e' };
+function gridThemeFor(hex) {
+  const c = new THREE.Color(hex);
+  const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  if (lum > 0.55) return 'light';
+  if (c.b > c.r + 0.08 && c.b > c.g + 0.03) return 'blueprint';
+  return 'dark';
+}
+function applyViewportBg(hex) {
+  scene.background.set(hex);
+  els.bgCustom.value = hex;
+  syncColorTrigger(els.bgCustom);
+  setGridTheme(gridThemeFor(hex));
+}
+
+function resize() {
+  const w = els.viewport.clientWidth || 600, h = els.viewport.clientHeight || 420;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+function focusObject() {
+  return (state.target === 'laser' && sheetGroup.children.length) ? sheetGroup : signGroup;
+}
+
+function frameCamera() {
+  if (!state.design && !state.importedGeos) return;
+  const box = new THREE.Box3().setFromObject(focusObject());
+  if (box.isEmpty()) return;
+  const center = new THREE.Vector3(); box.getCenter(center);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const r = Math.max(size.x, size.y, size.z, 50);
+  controls.target.copy(center);
+  camera.position.set(center.x + r * 0.9, center.y + r * 0.55, center.z + r * 1.15);
+  camera.near = Math.max(0.5, r / 100); camera.far = r * 40;
+  camera.updateProjectionMatrix();
+}
+
+const POVS = {
+  iso: (c, r) => [c.x + r * 0.9, c.y + r * 0.55, c.z + r * 1.15],
+  front: (c, r) => [c.x, c.y, c.z + r * 1.6],
+  back: (c, r) => [c.x, c.y, c.z - r * 1.6],
+  top: (c, r) => [c.x, c.y + r * 1.6, c.z + 0.01],
+  side: (c, r) => [c.x + r * 1.6, c.y, c.z]
+};
+function setPov(name) {
+  const box = new THREE.Box3().setFromObject(focusObject());
+  if (box.isEmpty()) return;
+  const c = new THREE.Vector3(); box.getCenter(c);
+  const s = new THREE.Vector3(); box.getSize(s);
+  const r = Math.max(s.x, s.y, s.z, 50);
+  const [x, y, z] = POVS[name](c, r);
+  camera.position.set(x, y, z);
+  controls.target.copy(c);
+}
+document.querySelectorAll('[data-pov]').forEach(btn => btn.addEventListener('click', () => setPov(btn.dataset.pov)));
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fonts                                                               */
+/* ------------------------------------------------------------------ */
+
+const fontAdapters = new Map(); // select value -> adapter
+let fontReady = false;
+
+async function loadDefaultFont() {
+  try {
+    const font = new FontLoader().parse(window.__SIGNS_HELVETIKER__);
+    fontAdapters.set('default', typefaceAdapter(font));
+    fontReady = true;
+    rebuild();
+  } catch (err) {
+    toast('Could not load the bundled font from CDN. Upload a .TTF font to continue.');
+    console.error(err);
+  }
+}
+
+function addUploadedFont(name, arrayBuffer) {
+  const font = window.opentype.parse(arrayBuffer);
+  const value = 'upload:' + name;
+  fontAdapters.set(value, opentypeAdapter(font));
+  const opt = document.createElement('option');
+  opt.value = value; opt.textContent = name;
+  els.fontSelect.appendChild(opt);
+  els.fontSelect.value = value;
+  fontReady = true;
+  toast(`Font "${name}" loaded.`);
+  refitOnRebuild = true;
+  rebuild();
+}
+
+/* ------------------------------------------------------------------ */
+/* Rebuild pipeline                                                    */
+/* ------------------------------------------------------------------ */
+
+function currentParams() {
+  return {
+    depth: state.depth, wall: state.wall, baseT: state.baseT,
+    faceT: state.faceT, tolerance: state.tolerance
+  };
+}
+
+function clearGroup() {
+  for (const key of Object.keys(partMeshes)) {
+    signGroup.remove(partMeshes[key]);
+    delete partMeshes[key];
+  }
+}
+
+function addPartMesh(key, geometry, material) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = PART_LABEL[key] || key;
+  partMeshes[key] = mesh;
+  signGroup.add(mesh);
+}
+
+/* Overall-width control: the letterforms are laid out at their natural
+   width, measured, and — when the user has set a target sign width —
+   scaled horizontally (X only) so the outline bounding box hits the
+   target. Height, depth and wall geometry are untouched; the scale
+   factor is shown next to the width field. Like any non-uniform scale,
+   extreme values distort letterforms: below ~50% strokes crowd and
+   channels can become too thin to hollow, above ~200% letters look
+   stretched. The useful range is roughly 60–180%. */
+function shapesBBox(shapes) {
+  let minX = Infinity, maxX = -Infinity;
+  for (const s of shapes) {
+    const pts = s.extractPoints(6);
+    for (const p of [...pts.shape, ...pts.holes.flat()]) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+    }
+  }
+  return { minX, maxX, width: maxX - minX };
+}
+function scaleShapesX(shapes, k, originX) {
+  // Defense in depth: a non-finite or non-positive factor must never
+  // reach the outline points — return the shapes untouched instead.
+  if (!Number.isFinite(k) || k <= 0 || !Number.isFinite(originX)) return shapes;
+  return shapes.map(s => {
+    const pts = s.extractPoints(6);
+    const map = p => new THREE.Vector2(originX + (p.x - originX) * k, p.y);
+    const out = new THREE.Shape(pts.shape.map(map));
+    for (const h of pts.holes) out.holes.push(new THREE.Path(h.map(map)));
+    return out;
+  });
+}
+function translateShapesX(shapes, tx) {
+  if (!tx || !Number.isFinite(tx)) return shapes;
+  return shapes.map(s => {
+    const pts = s.extractPoints(6);
+    const map = p => new THREE.Vector2(p.x + tx, p.y);
+    const out = new THREE.Shape(pts.shape.map(map));
+    for (const h of pts.holes) out.holes.push(new THREE.Path(h.map(map)));
+    return out;
+  });
+}
+/* ------------------------------------------------------------------ */
+/* Per-letter editing state                                            */
+/* ------------------------------------------------------------------ */
+
+const defaultLetterEdit = () => ({ scale: 100, dx: 0, dy: 0, solid: false });
+const defaultLetterVis = () => ({ shell: true, base: true, face: true });
+
+function clearLetterEdits() {
+  state.letterEdits = [];
+  state.letterVis = [];
+  state.selectedLetter = -1;
+}
+function ensureLetterState(n) {
+  while (state.letterEdits.length < n) state.letterEdits.push(defaultLetterEdit());
+  if (state.letterEdits.length > n) state.letterEdits.length = n;
+  while (state.letterVis.length < n) state.letterVis.push(defaultLetterVis());
+  if (state.letterVis.length > n) state.letterVis.length = n;
+  if (state.selectedLetter >= n) state.selectedLetter = -1;
+}
+
+/** Apply one letter's scale (about its own centre) and nudge to its shapes. */
+function applyLetterEdit(shapes, e) {
+  if (!e || (e.scale === 100 && !e.dx && !e.dy)) return shapes;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const s of shapes) {
+    const pts = s.extractPoints(6);
+    for (const p of [...pts.shape, ...pts.holes.flat()]) {
+      if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+    }
+  }
+  if (!isFinite(minX)) return shapes;
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, k = e.scale / 100;
+  return shapes.map(s => {
+    const pts = s.extractPoints(6);
+    const map = p => new THREE.Vector2(cx + (p.x - cx) * k + e.dx, cy + (p.y - cy) * k + e.dy);
+    const out = new THREE.Shape(pts.shape.map(map));
+    for (const h of pts.holes) out.holes.push(new THREE.Path(h.map(map)));
+    return out;
+  });
+}
+
+function rebuild() {
+  clearGroup();
+  clearSheetGroup(); // rebuilt by updateNesting below when a design exists
+  state.design = null;
+  state.nesting = null;
+  state.signMats = [];
+  state.faceMat = null;
+  if (selHelper) { signGroup.remove(selHelper); selHelper = null; }
+  if (selFill) { signGroup.remove(selFill); selFill = null; }
+
+  if (state.source.kind === 'mesh' && state.importedGeos) {
+    state.naturalWidth = null;
+    state.widthScale = 1;
+    state.letterLabels = [];
+    const mat = new THREE.MeshStandardMaterial({ color: state.colors.shell, roughness: 0.55, metalness: 0.05 });
+    state.signMats = [mat];
+    state.importedGeos.forEach((g, i) => {
+      addPartMesh('imported' + i, g, mat);
+      partMeshes['imported' + i].userData = { meshIndex: i };
+    });
+    applyVisibility();
+    applyViewFx();
+    frameCamera();
+    updateBom(null);
+    updateNesting();
+    renderLayers();
+    updateSlice();
+    return;
+  }
+
+  // Letters: grouped shapes per character (text) or per imported shape.
+  let letters = null;
+  if (state.source.kind === 'shapes' && state.shapes) {
+    letters = state.shapes.map((s, i) => ({ label: 'Shape ' + (i + 1), shapes: [s] }));
+  } else {
+    const adapter = fontAdapters.get(els.fontSelect.value) || fontAdapters.get('default');
+    if (!adapter || !state.text.trim()) {
+      state.naturalWidth = null; state.letterLabels = [];
+      updateBom(null); updateNesting(); renderLayers(); updateSlice();
+      return;
+    }
+    letters = layoutTextLetters(state.text, state.height, state.spacing, adapter.charShapes, adapter.advanceOf)
+      .letters.map(L => ({ label: L.char, shapes: L.shapes }));
+  }
+  if (!letters || !letters.length) { state.letterLabels = []; updateBom(null); updateNesting(); renderLayers(); updateSlice(); return; }
+
+  ensureLetterState(letters.length);
+  state.letterLabels = letters.map(L => L.label);
+
+  // Per-letter edits first (scale about the letter's own centre, then
+  // nudge), then the global width override measured on the edited
+  // layout — the same order a parametric CAD stack would apply them.
+  let edited = letters.map((L, i) => ({ label: L.label, shapes: applyLetterEdit(L.shapes, state.letterEdits[i]) }));
+  const flat = edited.flatMap(L => L.shapes);
+  const nb = shapesBBox(flat);
+  state.naturalWidth = (Number.isFinite(nb.width) && nb.width > 0) ? nb.width : null;
+  state.widthScale = 1;
+  // Clamp + finiteness-guard the width override before it can scale
+  // anything (see WIDTH_MIN_MM/WIDTH_MAX_MM). A rejected override
+  // falls back to the natural width.
+  const targetW = clampWidthMm(state.targetWidth);
+  if (targetW !== null) state.targetWidth = targetW;
+  if (targetW && state.naturalWidth) {
+    const k = targetW / state.naturalWidth;
+    if (Number.isFinite(k) && k > 0) {
+      state.widthScale = k;
+      if (Math.abs(k - 1) > 1e-4) {
+        edited = edited.map((L, i) => {
+          let shapes = scaleShapesX(L.shapes, k, nb.minX);
+          // Per-letter nudge WYSIWYG: the nudge was applied in
+          // pre-scale space, so the X scale would multiply it too
+          // (a 10 mm nudge moving 20 mm at 200% width while the UI
+          // reports 10 mm). Translate back by dx*(1-k) so the final
+          // displacement is exactly the reported dx. (Y is never
+          // scaled — the width override is X-only — so dy is exact
+          // already.)
+          const dx = state.letterEdits[i] ? state.letterEdits[i].dx : 0;
+          if (dx) shapes = translateShapesX(shapes, dx * (1 - k));
+          return { label: L.label, shapes };
+        });
+      }
+    }
+  }
+
+  // Build each letter separately so mixed states (one letter solid,
+  // the rest hollow) stay exact, then aggregate for BOM / exports.
+  const params = currentParams();
+  const merged = { shell: [], base: [], face: [] };
+  const allContours = [];
+  let perimeter = 0;
+  const bounds = new THREE.Box3();
+  const letterDesigns = edited.map((L, i) => {
+    const d = buildParts(L.shapes, { ...params, solid: !!state.letterEdits[i].solid });
+    for (const p of PARTS) if (d.geometries[p]) merged[p].push(d.geometries[p]);
+    allContours.push(...d.contours);
+    perimeter += d.perimeter;
+    bounds.union(d.bounds);
+    return d;
+  });
+  const design = {
+    geometries: {
+      shell: mergeGeometryList(merged.shell),
+      base: mergeGeometryList(merged.base),
+      face: mergeGeometryList(merged.face)
+    },
+    contours: allContours,
+    perimeter,
+    bounds,
+    letters: letterDesigns
+  };
+  // Per-letter outline polygons (final edited + width-scaled shapes, in
+  // design space) — the slice preview fills solid slabs from these.
+  design.letters.forEach((d, i) => {
+    d.outline = edited[i].shapes.map(s => {
+      const pts = s.extractPoints(6);
+      return { outer: pts.shape, holes: pts.holes };
+    });
+  });
+  state.design = design;
+
+  const mats = {
+    shell: new THREE.MeshStandardMaterial({ color: state.colors.shell, roughness: 0.5, metalness: 0.05 }),
+    base: new THREE.MeshStandardMaterial({ color: state.colors.base, roughness: 0.7, metalness: 0.05 }),
+    face: new THREE.MeshStandardMaterial({
+      color: state.colors.face, roughness: 0.35, metalness: 0.0,
+      emissive: new THREE.Color(state.ledColor), emissiveIntensity: state.ledIntensity * 0.55,
+      transparent: true, opacity: 0.96
+    })
+  };
+  state.signMats = [mats.shell, mats.base, mats.face];
+  state.faceMat = mats.face;
+  edited.forEach((L, i) => {
+    for (const p of PARTS) {
+      const g = letterDesigns[i].geometries[p];
+      if (g) {
+        addPartMesh(`L${i}:${p}`, g, mats[p]);
+        partMeshes[`L${i}:${p}`].userData = { letter: i, part: p };
+      }
+    }
+  });
+  applyVisibility();
+  applyExplode();
+  applyViewFx();
+  applyLed();
+  // LED light sits just in front of the sign centre.
+  const c = new THREE.Vector3(); design.bounds.getCenter(c);
+  ledLight.position.set(c.x, c.y, c.z + 60);
+  ledLight.color.set(state.ledColor);
+  ledLight.intensity = state.ledIntensity * 1.6;
+
+  updateNesting();
+  updateBom(estimateBom(design, currentParams()));
+  renderLayers();
+  updateSlice();
+  // Refit only when the layout itself changed (text / font / size /
+  // import) — never yank the camera for a fabrication slider tweak,
+  // and never for per-letter edits.
+  if (refitOnRebuild) { refitOnRebuild = false; frameCamera(); }
+}
+
+/* Mesh keys: "L<letter>:<part>" for built letters, "imported<i>" for
+   imported meshes. Visibility = global part toggle AND per-letter
+   toggle AND target rule. */
+function applyVisibility() {
+  for (const [key, mesh] of Object.entries(partMeshes)) {
+    if (key.startsWith('imported')) {
+      mesh.visible = state.meshVis[+key.slice(8)] !== false;
+      continue;
+    }
+    const sep = key.indexOf(':');
+    if (sep > 0) {
+      const i = +key.slice(1, sep), p = key.slice(sep + 1);
+      const lv = state.letterVis[i];
+      mesh.visible = state.visible[p] && targetShowsPart(p) && (!lv || lv[p] !== false);
+    }
+  }
+  updateSelHelper();
+}
+function targetShowsPart(p) {
+  if (state.target === 'laser') return p !== 'shell'; // sheet goods: base + face outlines
+  return true;
+}
+function applyExplode() {
+  const e = parseFloat(els.explodeRange.value) * state.depth * 0.9;
+  for (const [key, mesh] of Object.entries(partMeshes)) {
+    const sep = key.indexOf(':');
+    const p = sep > 0 ? key.slice(sep + 1) : null;
+    mesh.position.z = p ? (PART_EXPLODE[p] || 0) * e : 0;
+  }
+}
+function applyLed() {
+  ledLight.visible = state.ledVisible;
+  if (state.faceMat) {
+    state.faceMat.emissiveIntensity = state.ledVisible ? state.ledIntensity * 0.55 : 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Cut view + ghost shell — VIEW ONLY. A local clipping plane slices   */
+/* the front off the sign so the channels and LED cavity show. Neither */
+/* touches the built geometries, so exports are never cut.             */
+/* ------------------------------------------------------------------ */
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+function applyViewFx() {
+  const mats = state.signMats || [];
+  let b = state.design ? state.design.bounds : null;
+  if (!b && state.importedGeos) {
+    const bb = new THREE.Box3().setFromObject(signGroup);
+    if (!bb.isEmpty()) b = bb;
+  }
+  if (state.cut > 0 && b) {
+    // Keep everything at z <= constant: the front of the sign is
+    // sliced away progressively as the slider moves.
+    clipPlane.constant = b.max.z - state.cut * Math.max(1, b.max.z - b.min.z);
+    renderer.localClippingEnabled = true;
+    for (const m of mats) m.clippingPlanes = [clipPlane];
+  } else {
+    for (const m of mats) m.clippingPlanes = null;
+  }
+  const shell = mats[0];
+  if (shell) {
+    shell.transparent = state.ghost;
+    shell.opacity = state.ghost ? 0.25 : 1;
+    shell.needsUpdate = true;
+  }
+}
+els.cutRange.addEventListener('input', () => {
+  state.cut = parseFloat(els.cutRange.value);
+  els.cutOut.textContent = state.cut <= 0 ? 'Off' : Math.round(state.cut * 100) + '%';
+  applyViewFx();
+});
+els.ghostToggle.addEventListener('change', () => {
+  state.ghost = els.ghostToggle.checked;
+  applyViewFx();
+});
+
+/* ------------------------------------------------------------------ */
+/* Letter selection — panel click or viewport click, Box3 outline      */
+/* ------------------------------------------------------------------ */
+
+let selHelper = null;
+let selFill = null;
+function updateSelHelper() {
+  if (selHelper) {
+    signGroup.remove(selHelper);
+    selHelper.geometry.dispose();
+    if (selHelper.material) selHelper.material.dispose();
+    selHelper = null;
+  }
+  if (selFill) {
+    signGroup.remove(selFill);
+    selFill.geometry.dispose();
+    selFill.material.dispose();
+    selFill = null;
+  }
+  const i = state.selectedLetter;
+  if (i >= 0 && state.design && state.design.letters && state.design.letters[i]) {
+    const b = state.design.letters[i].bounds;
+    selHelper = new THREE.Box3Helper(b, 0xffd23e);
+    signGroup.add(selHelper);
+    // A faint tint inside the outline box so the selected letter reads
+    // as highlighted even on light viewport backgrounds.
+    const size = new THREE.Vector3(); b.getSize(size);
+    const ctr = new THREE.Vector3(); b.getCenter(ctr);
+    selFill = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.max(size.x, 0.1), Math.max(size.y, 0.1), Math.max(size.z, 0.1)),
+      new THREE.MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0.10, depthWrite: false }));
+    selFill.position.copy(ctr);
+    signGroup.add(selFill);
+  }
+}
+function selectLetter(i) {
+  state.selectedLetter = i;
+  renderLayers();
+  // Bring the editor into view — on a long panel it opens below the
+  // letter list, and without the scroll the click looks like a no-op.
+  if (i >= 0) requestAnimationFrame(() => {
+    if (!els.letterEditor.hidden) els.letterEditor.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+
+const raycaster = new THREE.Raycaster();
+const ndcPointer = new THREE.Vector2();
+let downX = 0, downY = 0;
+renderer.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return; // it was a drag/orbit
+  const r = renderer.domElement.getBoundingClientRect();
+  ndcPointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndcPointer, camera);
+  const hits = raycaster.intersectObjects(
+    signGroup.children.filter(m => m.visible && m.userData && m.userData.letter !== undefined), false);
+  selectLetter(hits.length ? hits[0].object.userData.letter : -1);
+});
+
+/* ------------------------------------------------------------------ */
+/* Layers panel + per-letter editor                                    */
+/* ------------------------------------------------------------------ */
+
+function eyeBtn(on, title, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'eye-btn' + (on ? '' : ' off');
+  b.textContent = '👁';
+  b.title = title;
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', title);
+  b.addEventListener('click', ev => { ev.stopPropagation(); onClick(); });
+  return b;
+}
+
+function renderLayers() {
+  const host = els.layersList;
+  host.innerHTML = '';
+  // Reset only makes sense once at least one letter actually differs.
+  els.resetEditsBtn.disabled = !state.letterEdits.some(
+    e => e && (e.scale !== 100 || e.dx !== 0 || e.dy !== 0 || e.solid));
+
+  if (state.source.kind === 'mesh' && state.importedGeos) {
+    state.importedGeos.forEach((g, i) => {
+      const group = document.createElement('div');
+      group.className = 'layer-group';
+      const row = document.createElement('div');
+      row.className = 'layer-row';
+      const span = document.createElement('span');
+      span.textContent = `Imported part ${i + 1}`;
+      row.append(span, eyeBtn(state.meshVis[i] !== false, `Show or hide imported part ${i + 1}`, () => {
+        state.meshVis[i] = state.meshVis[i] === false ? true : false;
+        applyVisibility();
+        renderLayers();
+      }));
+      group.appendChild(row);
+      host.appendChild(group);
+    });
+    renderEditor();
+    return;
+  }
+
+  if (!state.design || !state.design.letters) {
+    host.innerHTML = '<p class="hint">Type some text above — every letter gets its own layers here.</p>';
+    renderEditor();
+    return;
+  }
+
+  state.design.letters.forEach((d, i) => {
+    const e = state.letterEdits[i] || defaultLetterEdit();
+    const group = document.createElement('div');
+    group.className = 'layer-group' + (i === state.selectedLetter ? ' selected' : '');
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'layer-head';
+    head.title = 'Select this letter to edit it';
+    const label = state.letterLabels[i] || ('Letter ' + (i + 1));
+    head.innerHTML = '';
+    head.append(document.createTextNode(`Letter “${label}” `));
+    if (e.solid) {
+      const badge = document.createElement('span');
+      badge.className = 'solid-badge';
+      badge.textContent = '· Solid';
+      head.appendChild(badge);
+    }
+    head.addEventListener('click', () => selectLetter(i === state.selectedLetter ? -1 : i));
+    group.appendChild(head);
+    for (const p of PARTS) {
+      const row = document.createElement('div');
+      row.className = 'layer-row';
+      const span = document.createElement('span');
+      span.textContent = EP_PART_NAME[p];
+      const vis = !state.letterVis[i] || state.letterVis[i][p] !== false;
+      row.append(span, eyeBtn(vis, `Show or hide the ${EP_PART_NAME[p].toLowerCase()} of letter ${label}`, () => {
+        if (!state.letterVis[i]) state.letterVis[i] = defaultLetterVis();
+        state.letterVis[i][p] = !vis;
+        applyVisibility();
+        renderLayers();
+      }));
+      group.appendChild(row);
+    }
+    host.appendChild(group);
+  });
+
+  // Global LED glow entry.
+  const ledRow = document.createElement('div');
+  ledRow.className = 'layer-row led-row';
+  const ledSpan = document.createElement('span');
+  ledSpan.textContent = 'LED glow';
+  ledRow.append(ledSpan, eyeBtn(state.ledVisible, 'Show or hide the LED glow', () => {
+    state.ledVisible = !state.ledVisible;
+    applyLed();
+    renderLayers();
+  }));
+  host.appendChild(ledRow);
+  renderEditor();
+}
+
+function renderEditor() {
+  const i = state.selectedLetter;
+  const ok = i >= 0 && state.design && state.design.letters && !!state.design.letters[i] &&
+    state.source.kind !== 'mesh';
+  els.letterEditor.hidden = !ok;
+  if (!ok) { updateSelHelper(); return; }
+  const e = state.letterEdits[i];
+  els.edTitle.textContent = `Letter “${state.letterLabels[i] || (i + 1)}”`;
+  if (document.activeElement !== els.edScaleRange) els.edScaleRange.value = e.scale;
+  if (document.activeElement !== els.edScaleNum) els.edScaleNum.value = e.scale;
+  els.edScaleOut.textContent = `${e.scale}%`;
+  if (document.activeElement !== els.edNudgeX) els.edNudgeX.value = e.dx;
+  if (document.activeElement !== els.edNudgeY) els.edNudgeY.value = e.dy;
+  els.edHollowBtn.classList.toggle('active', !e.solid);
+  els.edSolidBtn.classList.toggle('active', !!e.solid);
+  els.edModeHint.textContent = e.solid
+    ? 'Solid letter — filled, with no channel and no LED cavity.'
+    : 'Hollow channel — room inside for the LED strip.';
+  updateSelHelper();
+}
+
+function currentEdit() {
+  return state.selectedLetter >= 0 ? state.letterEdits[state.selectedLetter] : null;
+}
+els.edScaleRange.addEventListener('input', () => {
+  const e = currentEdit(); if (!e) return;
+  e.scale = +els.edScaleRange.value;
+  els.edScaleNum.value = e.scale;
+  els.edScaleOut.textContent = `${e.scale}%`;
+  scheduleRebuild();
+});
+els.edScaleNum.addEventListener('change', () => {
+  const e = currentEdit(); if (!e) return;
+  e.scale = Math.min(200, Math.max(50, parseFloat(els.edScaleNum.value) || 100));
+  scheduleRebuild();
+});
+for (const [el, key] of [[els.edNudgeX, 'dx'], [els.edNudgeY, 'dy']]) {
+  el.addEventListener('input', () => {
+    const e = currentEdit(); if (!e) return;
+    const v = parseFloat(el.value);
+    e[key] = isFinite(v) ? Math.min(500, Math.max(-500, v)) : 0;
+    scheduleRebuild();
+  });
+}
+els.edHollowBtn.addEventListener('click', () => {
+  const e = currentEdit(); if (!e) return;
+  e.solid = false;
+  scheduleRebuild();
+});
+els.edSolidBtn.addEventListener('click', () => {
+  const e = currentEdit(); if (!e) return;
+  e.solid = true;
+  scheduleRebuild();
+});
+els.resetEditsBtn.addEventListener('click', () => {
+  state.letterEdits = state.letterEdits.map(() => defaultLetterEdit());
+  scheduleRebuild();
+  toast('Letter edits reset — every letter is back to natural size, position and hollow.');
+});
+
+/* ------------------------------------------------------------------ */
+/* Slice preview — the real cross-section of the built geometries at   */
+/* one layer's Z, from triangle/plane intersections. Simulation only.  */
+/* ------------------------------------------------------------------ */
+
+function sliceLayerCount() {
+  if (!state.design) return 0;
+  const s = new THREE.Vector3();
+  state.design.bounds.getSize(s);
+  return Math.max(1, Math.ceil(s.z / state.slice.layerH));
+}
+function crossSectionSegments(geo, z, out) {
+  if (!geo) return;
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const pos = g.attributes.position;
+  const tri = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < pos.count; i += 3) {
+    for (let k = 0; k < 3; k++) tri[k].fromBufferAttribute(pos, i + k);
+    const pts = [];
+    for (let e = 0; e < 3; e++) {
+      const p = tri[e], q = tri[(e + 1) % 3];
+      const dp = p.z - z, dq = q.z - z;
+      if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) {
+        const t = dp / (dp - dq);
+        pts.push([p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t]);
+      }
+    }
+    if (pts.length === 2) out.push(pts);
+  }
+}
+// Part colours are material colours — near-black shells and white
+// faces both vanish on some canvas background. Blend extremes toward
+// mid-range so every part stays visible in every theme.
+function sliceColor(hex) {
+  const c = new THREE.Color(hex);
+  const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  if (lum < 0.30) c.lerp(new THREE.Color('#ffffff'), 0.55);
+  else if (lum > 0.78) c.lerp(new THREE.Color('#000000'), 0.35);
+  return '#' + c.getHexString();
+}
+function drawSlice() {
+  const cv = els.sliceCanvas;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // Canvas follows the viewport background (theme-coupled), not a
+  // hardcoded dark panel.
+  ctx.fillStyle = '#' + scene.background.getHexString();
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!state.design) {
+    els.sliceOut.textContent = '—';
+    els.sliceInfo.textContent = 'Type some text to preview its print layers.';
+    return;
+  }
+  const M = sliceLayerCount();
+  const layer = Math.min(Math.max(1, state.slice.layer), M);
+  const b = state.design.bounds;
+  const z = b.min.z + (layer - 0.5) * state.slice.layerH;
+  const pad = 12;
+  const s = Math.min(
+    (cv.width - 2 * pad) / Math.max(1, b.max.x - b.min.x),
+    (cv.height - 2 * pad) / Math.max(1, b.max.y - b.min.y));
+  const ox = pad + (cv.width - 2 * pad - (b.max.x - b.min.x) * s) / 2;
+  const oy = pad + (cv.height - 2 * pad - (b.max.y - b.min.y) * s) / 2;
+  const X = x => ox + (x - b.min.x) * s;
+  const Y = y => cv.height - (oy + (y - b.min.y) * s);
+  // Legend dots always show the true material colours.
+  els.lgShell.style.background = state.colors.shell;
+  els.lgBase.style.background = state.colors.base;
+  els.lgFace.style.background = state.colors.face;
+  // Solid slabs at this height are FILLED from the letters' real
+  // outlines: the back base (bottom), the diffuser face (top), and any
+  // solid letter in between. Hollow channel layers stay outlines only.
+  const zRel = z - b.min.z;
+  const total = b.max.z - b.min.z;
+  const slabPart = zRel < state.baseT ? 'base' : (zRel >= total - state.faceT ? 'face' : null);
+  state.design.letters.forEach((L, i) => {
+    const fillPart = slabPart || (state.letterEdits[i] && state.letterEdits[i].solid ? 'shell' : null);
+    if (!fillPart || !L.outline) return;
+    ctx.beginPath();
+    for (const sub of L.outline) {
+      for (const ring of [sub.outer, ...sub.holes]) {
+        ring.forEach((pt, k) => { if (k) ctx.lineTo(X(pt.x), Y(pt.y)); else ctx.moveTo(X(pt.x), Y(pt.y)); });
+        ctx.closePath();
+      }
+    }
+    ctx.fillStyle = sliceColor(state.colors[fillPart]);
+    ctx.globalAlpha = 0.88;
+    ctx.fill('evenodd');
+    ctx.globalAlpha = 1;
+  });
+  for (const p of PARTS) {
+    const segs = [];
+    crossSectionSegments(state.design.geometries[p], z, segs);
+    if (!segs.length) continue;
+    ctx.strokeStyle = sliceColor(state.colors[p]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (const [[x1, y1], [x2, y2]] of segs) { ctx.moveTo(X(x1), Y(y1)); ctx.lineTo(X(x2), Y(y2)); }
+    ctx.stroke();
+  }
+  els.sliceOut.textContent = `Layer ${layer} of ${M}`;
+  els.sliceInfo.textContent =
+    `Layer ${layer} of ${M} · layer height ${state.slice.layerH.toFixed(2)} mm · cross-section at z = ${z.toFixed(2)} mm. ` +
+    'Simulation only — not G-code. Export the 3MF or STL and open it in OrcaSlicer to slice for real.';
+}
+function updateSlice() {
+  const M = sliceLayerCount();
+  els.sliceRange.max = Math.max(1, M);
+  if (state.slice.layer > M) state.slice.layer = Math.max(1, M);
+  if (state.slice.layer < 1) state.slice.layer = 1;
+  els.sliceRange.value = state.slice.layer;
+  drawSlice();
+}
+els.sliceLayerH.addEventListener('change', () => {
+  state.slice.layerH = parseFloat(els.sliceLayerH.value) || 0.2;
+  state.slice.layer = 1;
+  updateSlice();
+});
+els.sliceRange.addEventListener('input', () => {
+  state.slice.layer = +els.sliceRange.value;
+  drawSlice();
+});
+
+function updateBom(bom) {
+  state.lastBom = bom;
+  const laser = state.target === 'laser';
+  els.bomLabelFilament.textContent = laser ? 'Sheets needed:' : 'Filament:';
+  els.bomLabelLed.textContent = laser ? 'Sheet size:' : 'LED strip:';
+  els.bomLabelPsu.textContent = laser ? 'Cut length:' : '12V PSU:';
+  if (!bom) {
+    els.bomFilament.textContent = els.bomLed.textContent = els.bomPsu.textContent = els.bomSize.textContent = '–';
+    refreshMeta();
+    return;
+  }
+  els.bomSize.textContent = `${bom.widthMm.toFixed(0)} × ${bom.heightMm.toFixed(0)} × ${bom.depthMm.toFixed(0)} mm`;
+  if (laser && state.design) {
+    // Sheet-goods BOM: sheets consumed, sheet size, total cut length.
+    let cutMm = 0;
+    for (const c of state.design.contours) {
+      cutMm += contourLength(c.outer);
+      for (const h of c.holes) cutMm += contourLength(h);
+    }
+    els.bomFilament.textContent = `${state.nesting ? state.nesting.sheets : 1}`;
+    els.bomLed.textContent = `${state.sheet.w} × ${state.sheet.h} mm`;
+    els.bomPsu.textContent = `${(cutMm / 1000).toFixed(2)} m`;
+    refreshMeta();
+    return;
+  }
+  els.bomFilament.textContent = `${bom.filamentG.toFixed(0)} g`;
+  els.bomLed.textContent = `${bom.ledM.toFixed(2)} m`;
+  els.bomPsu.textContent = `${bom.psuW} W`;
+  refreshMeta();
+}
+
+/* Design-derived UI that must track every rebuild: the export preview
+   panel and the width controls (natural width changes with the design). */
+function refreshMeta() {
+  updateExportPreview();
+  syncWidthUI();
+}
+
+/* ------------------------------------------------------------------ */
+/* Nesting preview (Laser / CNC and Hybrid)                            */
+/* ------------------------------------------------------------------ */
+
+/* Multi-sheet layouts: nestContours reports sheet-LOCAL placements
+   (each sheet restarts at its own origin), so any combined view or
+   export must offset sheet N's items by N sheet pitches or every
+   sheet overlays the first. Sheets sit side by side along X with a
+   fixed gap between sheet frames; the nesting card, the 3D sheet
+   view and the DXF/SVG exports all use these same offsets. */
+const SHEET_SPACING_MM = 25;
+const sheetOffsetX = sheetIdx => (sheetIdx || 0) * (state.sheet.w + SHEET_SPACING_MM);
+const sheetsSpanW = sheets => sheets > 0
+  ? sheets * state.sheet.w + (sheets - 1) * SHEET_SPACING_MM
+  : state.sheet.w;
+
+function nestedContourList() {
+  if (!state.design) return { list: [], sheets: 0, w: state.sheet.w, h: state.sheet.h };
+  const flat = [];
+  for (const c of state.design.contours) flat.push({ outer: c.outer, holes: c.holes });
+  const nesting = nestContours(flat, state.sheet.w, state.sheet.h, state.sheet.gap);
+  state.nesting = nesting;
+  const byIdx = new Map(nesting.items.map(it => [it.idx, it]));
+  const list = [];
+  flat.forEach((c, idx) => {
+    const it = byIdx.get(idx);
+    if (!it) return;
+    const dx = it.dx + sheetOffsetX(it.sheet || 0);
+    list.push({ pts: c.outer, dx, dy: it.dy - 0, layer: 'FACE', sheet: it.sheet || 0, overflow: !!it.overflow, colorHex: state.colors.face });
+    // SVG/DXF space below uses y-up sheet coords; holes ride along.
+    for (const h of c.holes) list.push({ pts: h, dx, dy: it.dy, layer: 'FACE', sheet: it.sheet || 0, overflow: !!it.overflow, colorHex: state.colors.face });
+  });
+  return { list, sheets: nesting.sheets, overflowCount: nesting.overflowCount || 0, w: sheetsSpanW(nesting.sheets), h: state.sheet.h };
+}
+
+function clearSheetGroup() {
+  while (sheetGroup.children.length) {
+    const c = sheetGroup.children.pop();
+    sheetGroup.remove(c);
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) c.material.dispose();
+  }
+}
+
+/* Build the in-viewport sheet view (Laser target): the sheet plate plus
+   the nested outlines as flat shapes, using the same placements as the
+   nesting card and the DXF/SVG exports, centred on the origin. */
+function buildSheetGroup() {
+  clearSheetGroup();
+  if (!state.design || !state.nesting) return;
+  const { w, h } = state.sheet;
+  const sheets = Math.max(1, state.nesting.sheets || 1);
+  const totalW = sheetsSpanW(sheets);
+  // One plate per sheet, laid side by side with the same per-sheet
+  // X offsets the nesting card and the DXF/SVG exports use — a single
+  // plate with every sheet's items on it would overlay the sheets.
+  for (let s = 0; s < sheets; s++) {
+    const cx = sheetOffsetX(s) + w / 2 - totalW / 2;
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ color: 0xf2f5f8, roughness: 0.9 })
+    );
+    plate.position.set(cx, 0, -0.6);
+    sheetGroup.add(plate);
+    const rect = [
+      new THREE.Vector3(cx - w / 2, -h / 2, 0.2), new THREE.Vector3(cx + w / 2, -h / 2, 0.2),
+      new THREE.Vector3(cx + w / 2, h / 2, 0.2), new THREE.Vector3(cx - w / 2, h / 2, 0.2)
+    ];
+    sheetGroup.add(new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(rect),
+      new THREE.LineBasicMaterial({ color: 0x8899aa })
+    ));
+  }
+  const byIdx = new Map(state.nesting.items.map(it => [it.idx, it]));
+  const faceMat = new THREE.MeshStandardMaterial({ color: state.colors.face, roughness: 0.6, side: THREE.DoubleSide });
+  const overMat = new THREE.MeshStandardMaterial({ color: 0xdc3545, roughness: 0.6, side: THREE.DoubleSide });
+  state.design.contours.forEach((c, idx) => {
+    const it = byIdx.get(idx);
+    if (!it) return;
+    const map = p => new THREE.Vector2(p.x + it.dx + sheetOffsetX(it.sheet || 0) - totalW / 2, p.y + it.dy - h / 2);
+    const shape = new THREE.Shape(c.outer.map(map));
+    for (const hole of c.holes) shape.holes.push(new THREE.Path(hole.map(map)));
+    sheetGroup.add(new THREE.Mesh(new THREE.ShapeGeometry(shape, 4), it.overflow ? overMat : faceMat));
+  });
+}
+
+function updateNesting() {
+  const show = state.target !== 'printer';
+  // The nesting preview is a core Laser/Hybrid feature, not an expert
+  // extra: the sheet card follows the target, not the Expert toggle.
+  els.sheetCard.hidden = !show;
+  if (!show || !state.design) {
+    // Nothing to lay out: clear the card AND the 3D sheet view, so an
+    // emptied/unsupported design never leaves stale laser geometry
+    // on screen.
+    els.nestingPreview.innerHTML = ''; els.nestingInfo.textContent = '';
+    clearSheetGroup();
+    return;
+  }
+  const { list, sheets, overflowCount, w, h } = nestedContourList();
+  buildSheetGroup();
+  const paths = list.map(({ pts, dx, dy, overflow }) =>
+    `<polygon points="${pts.map(p => `${(p.x + dx).toFixed(1)},${(h - (p.y + dy)).toFixed(1)}`).join(' ')}" fill="${overflow ? 'rgba(220,53,69,.25)' : 'rgba(47,111,237,.18)'}" stroke="${overflow ? '#dc3545' : '#2f6fed'}" stroke-width="1"/>`
+  ).join('');
+  // One frame per sheet, at the same side-by-side offsets the items
+  // (and the DXF/SVG exports) use; w is the full multi-sheet span.
+  const sheetRects = Array.from({ length: Math.max(1, sheets) }, (_, s) =>
+    `<rect x="${sheetOffsetX(s)}" y="0" width="${state.sheet.w}" height="${h}" fill="#ffffff" stroke="#999"/>`).join('');
+  els.nestingPreview.innerHTML =
+    `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Sheet nesting layout">${sheetRects}${paths}</svg>`;
+  els.nestingInfo.textContent = `${list.length} outlines nested on ${sheets} sheet${sheets > 1 ? 's' : ''} (${state.sheet.w} × ${h} mm each). DXF/SVG exports use this layout${sheets > 1 ? ', sheets side by side' : ''}.` +
+    (overflowCount ? ` Warning: ${overflowCount} outline${overflowCount > 1 ? 's are' : ' is'} larger than the sheet (shown in red) and will not fit — increase the sheet size or reduce the letter height.` : '');
+}
+
+/* ------------------------------------------------------------------ */
+/* Exports                                                             */
+/* ------------------------------------------------------------------ */
+
+function exportParts() {
+  if (!state.design) return null;
+  return PARTS.filter(p => state.design.geometries[p]).map(p => ({
+    id: p, name: PART_LABEL[p], geometry: state.design.geometries[p], colorHex: state.colors[p]
+  }));
+}
+
+function cutContours() {
+  // Nested face outlines for laser/hybrid; plain outlines for printer target.
+  if (state.target === 'printer' || !state.design) {
+    if (!state.design) return { list: [], w: 0, h: 0 };
+    const list = [];
+    let maxX = 0, maxY = 0;
+    for (const c of state.design.contours) {
+      list.push({ pts: c.outer, layer: 'FACE', colorHex: state.colors.face });
+      for (const h of c.holes) list.push({ pts: h, layer: 'FACE', colorHex: state.colors.face });
+      for (const p of c.outer) { maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); }
+    }
+    return { list, w: maxX, h: maxY };
+  }
+  const { list, w, h } = nestedContourList();
+  return { list, w, h };
+}
+
+const FORMAT_NOTES = {
+  stl: '⚠ STL stores geometry only — it cannot save part colours or part names. Use .3MF if you want the shell / base / diffuser colours preserved.',
+  dxf: 'ℹ DXF is a 2D format: it carries the flat outlines only, with no Z-depth and no materials. Channel depth is set on the machine / by the printed shell.',
+  svg: 'ℹ SVG is a 2D format: it carries the flat outlines only, with no Z-depth and no materials.',
+  step: 'ℹ STEP export is faceted (one planar face per triangle) and experimental. For fabrication, prefer .3MF or .STL.'
+};
+
+function updateFormatWarning() {
+  const note = FORMAT_NOTES[els.exportFormat.value];
+  els.formatWarning.hidden = !note;
+  els.formatWarning.textContent = note || '';
+}
+
+/* ------------------------------------------------------------------ */
+/* Export preview + action-named export button                         */
+/* ------------------------------------------------------------------ */
+
+const EXPORT_BTN_LABEL = {
+  '3mf': 'Export 3MF — 3D print',
+  stl: 'Export STL — 3D print',
+  dxf: 'Export DXF — Laser/CNC',
+  svg: 'Export SVG — Laser/CNC',
+  step: 'Export STEP — CAD solid',
+  zip: 'Export ZIP — full package'
+};
+function updateExportButton() {
+  els.exportBtn.textContent = EXPORT_BTN_LABEL[els.exportFormat.value] || 'Export sign';
+}
+
+const FORMAT_WHAT = {
+  '3mf': 'You get: one 3MF file with the shell, back base and diffuser as separate parts, with your colours saved in the file.',
+  stl: 'You get: one STL per visible part — geometry only, no colours (STL cannot store them).',
+  step: 'You get: one STEP file with the three parts as a faceted solid (experimental).',
+  zip: 'You get: a ZIP with the 3MF model, per-part STLs, DXF + SVG cut files and a BOM text file.'
+};
+function formatWhat() {
+  const f = els.exportFormat.value;
+  if (f === 'dxf' || f === 'svg') {
+    const kind = f.toUpperCase();
+    return state.target === 'printer'
+      ? `You get: one ${kind} file with the flat outlines of the sign face, ready to cut.`
+      : `You get: one ${kind} file with the flat outlines laid out on the sheet (see the sheet layout), ready to cut.`;
+  }
+  return FORMAT_WHAT[f] || '';
+}
+
+const EP_PART_NAME = { shell: 'Channel shell', base: 'Back base', face: 'Diffuser face' };
+function contourPathD(pts) {
+  return pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${(-p.y).toFixed(1)}`).join(' ') + ' Z';
+}
+function updateExportPreview() {
+  els.epNote.textContent = formatWhat();
+  if (state.source.kind === 'mesh') {
+    els.epDims.textContent = '';
+    els.epParts.innerHTML = '';
+    els.epOutline.innerHTML = '<p class="hint">Imported mesh — what you see in the 3D view is what exports (STL or 3MF).</p>';
+    return;
+  }
+  if (!state.design) {
+    els.epDims.textContent = '';
+    els.epParts.innerHTML = '';
+    els.epOutline.innerHTML = '<p class="hint">Type some text to see the outline here.</p>';
+    return;
+  }
+  const b = state.design.bounds;
+  const w = Math.max(1, b.max.x - b.min.x), h = Math.max(1, b.max.y - b.min.y);
+  const paths = state.design.contours.map(c =>
+    `<path d="${contourPathD(c.outer)}${c.holes.map(contourPathD).join('')}" fill="${state.colors.face}" fill-rule="evenodd" stroke="#39424f" stroke-width="${Math.max(w, h) / 220}"/>`
+  ).join('');
+  els.epOutline.innerHTML =
+    `<svg viewBox="${b.min.x.toFixed(1)} ${(-b.max.y).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="img" aria-label="Top view outline of the current design">${paths}</svg>`;
+  const size = new THREE.Vector3(); b.getSize(size);
+  els.epDims.textContent = `${size.x.toFixed(0)} × ${size.y.toFixed(0)} × ${size.z.toFixed(0)} mm overall`;
+  els.epParts.innerHTML = PARTS.map(p => {
+    const g = state.design.geometries[p];
+    if (!g || !g.boundingBox) return '';
+    const s = new THREE.Vector3(); g.boundingBox.getSize(s);
+    return `<li>${EP_PART_NAME[p]}: ${s.x.toFixed(0)} × ${s.y.toFixed(0)} × ${s.z.toFixed(0)} mm</li>`;
+  }).join('');
+}
+
+async function doExport() {
+  const format = els.exportFormat.value;
+  const name = state.text.trim() || 'sign';
+  try {
+    if (state.source.kind === 'mesh') {
+      if (!state.importedGeos) { toast('Nothing to export yet.'); return; }
+      if (format === 'stl') {
+        download(buildStlBlob(state.importedGeos[0]), `${slug(name)}-imported.stl`);
+      } else if (format === '3mf') {
+        const parts = state.importedGeos.map((g, i) => ({ id: 'm' + i, name: 'Imported_' + (i + 1), geometry: g, colorHex: state.colors.shell }));
+        download(await build3mf(parts, name), `${slug(name)}.3mf`);
+      } else {
+        toast('Imported meshes can be re-exported as .STL or .3MF only.');
+      }
+      return;
+    }
+
+    const parts = exportParts();
+    if (!parts) { toast('Design is empty — type some text or import artwork first.'); return; }
+
+    if (format === '3mf') {
+      download(await build3mf(parts, name), `${slug(name)}.3mf`);
+    } else if (format === 'stl') {
+      const visible = parts.filter(p => state.visible[p.id] && targetShowsPart(p.id));
+      const use = visible.length ? visible : parts;
+      for (const p of use) download(buildStlBlob(p.geometry), `${slug(name)}-${p.name}.stl`);
+      toast('STL exported (geometry only — colours are not stored in STL).');
+    } else if (format === 'dxf') {
+      const { list } = cutContours();
+      download(new Blob([buildDxf(list)], { type: 'application/dxf' }), `${slug(name)}-cut.dxf`);
+    } else if (format === 'svg') {
+      const { list, w, h } = cutContours();
+      download(new Blob([buildSvg(list, w, h)], { type: 'image/svg+xml' }), `${slug(name)}-cut.svg`);
+    } else if (format === 'step') {
+      download(new Blob([buildStep(parts, name)], { type: 'model/step' }), `${slug(name)}.step`);
+    } else if (format === 'zip') {
+      const { list, w, h } = cutContours();
+      const blob = await buildPackage({
+        parts, name,
+        contoursNested: list, svgW: w, svgH: h,
+        bom: estimateBom(state.design, currentParams()),
+        dxfText: buildDxf(list), svgText: buildSvg(list, w, h)
+      });
+      download(blob, `${slug(name)}-fabrication.zip`);
+    }
+    toast(`Exported ${format.toUpperCase()} package for “${name}”.`);
+  } catch (err) {
+    console.error(err);
+    toast('Export failed: ' + err.message);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* File import                                                         */
+/* ------------------------------------------------------------------ */
+
+function normalizeShapesToHeight(shapes, targetH) {
+  const box = new THREE.Box3();
+  for (const s of shapes) {
+    const pts = s.extractPoints(6);
+    for (const p of [...pts.shape, ...pts.holes.flat()]) box.expandByPoint(new THREE.Vector3(p.x, p.y, 0));
+  }
+  const size = new THREE.Vector3(); box.getSize(size);
+  if (!size.y) return shapes;
+  const k = targetH / size.y;
+  const cx = (box.min.x + box.max.x) / 2, cy = (box.min.y + box.max.y) / 2;
+  return shapes.map(s => {
+    const pts = s.extractPoints(6);
+    const map = p => new THREE.Vector2((p.x - cx) * k, (p.y - cy) * k);
+    const out = new THREE.Shape(pts.shape.map(map));
+    for (const h of pts.holes) out.holes.push(new THREE.Path(h.map(map)));
+    return out;
+  });
+}
+
+async function handleFile(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  try {
+    if (['ttf', 'otf', 'woff'].includes(ext)) {
+      addUploadedFont(file.name, await file.arrayBuffer());
+      return;
+    }
+    if (ext === 'svg') {
+      const shapes = importSvg(await file.text(), els.svgImportHost);
+      state.source = { kind: 'shapes' };
+      state.shapes = normalizeShapesToHeight(shapes, state.height);
+      els.sourceLabel.textContent = `Source: ${file.name} (SVG artwork)`;
+    } else if (ext === 'dxf') {
+      const shapes = importDxf(await file.text());
+      state.source = { kind: 'shapes' };
+      state.shapes = normalizeShapesToHeight(shapes, state.height);
+      els.sourceLabel.textContent = `Source: ${file.name} (DXF artwork)`;
+    } else if (ext === 'stl') {
+      state.source = { kind: 'mesh' };
+      state.importedGeos = [importStl(await file.arrayBuffer())];
+      els.sourceLabel.textContent = `Source: ${file.name} (STL mesh)`;
+    } else if (ext === '3mf') {
+      state.source = { kind: 'mesh' };
+      state.importedGeos = await import3mf(await file.arrayBuffer());
+      els.sourceLabel.textContent = `Source: ${file.name} (3MF mesh)`;
+    } else if (ext === 'step' || ext === 'stp') {
+      toast('STEP import is not included in this build yet — for import, use the same part as STL or 3MF.', 5000);
+      state.source = { kind: 'mesh' };
+      state.importedGeos = await importStep(await file.arrayBuffer());
+      els.sourceLabel.textContent = `Source: ${file.name} (STEP mesh)`;
+    } else {
+      toast('Unsupported file type: .' + ext);
+      return;
+    }
+    state.targetWidth = null;
+    clearLetterEdits(); // imported artwork resets per-letter edits
+    refitOnRebuild = true;
+    rebuild();
+  } catch (err) {
+    console.error(err);
+    toast('Import failed: ' + err.message);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* UI wiring                                                           */
+/* ------------------------------------------------------------------ */
+
+let rebuildTimer = null;
+let refitOnRebuild = true; // the initial build frames the camera
+function scheduleRebuild(refit = false) {
+  if (refit) refitOnRebuild = true;
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(rebuild, 120);
+}
+
+els.textInput.addEventListener('input', () => {
+  state.text = els.textInput.value;
+  state.targetWidth = null; // new words get their natural width first
+  clearLetterEdits(); // new text resets per-letter edits
+  if (state.source.kind !== 'text') {
+    state.source = { kind: 'text' };
+    els.sourceLabel.textContent = 'Source: typed text';
+  }
+  scheduleRebuild(true);
+});
+
+/* --- Step 2 · Size: height, overall width, depth (sliders + typing) --- */
+function setHeight(v) {
+  state.height = v;
+  els.heightRange.value = v;
+  els.heightNum.value = v;
+  els.heightOut.textContent = `${v} mm`;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', +b.dataset.height === v));
+  state.targetWidth = null; // a height change resets the width override
+  if (state.source.kind === 'shapes' && state.shapes) {
+    state.shapes = normalizeShapesToHeight(state.shapes, state.height);
+  }
+  scheduleRebuild(true);
+}
+els.heightRange.addEventListener('input', () => setHeight(+els.heightRange.value));
+els.heightNum.addEventListener('change', () => {
+  const v = parseFloat(els.heightNum.value);
+  if (v >= 20 && v <= 1000) setHeight(v); else els.heightNum.value = state.height;
+});
+document.querySelectorAll('.preset-btn').forEach(btn => btn.addEventListener('click', () => {
+  els.heightRange.value = btn.dataset.height;
+  els.heightRange.dispatchEvent(new Event('input'));
+}));
+
+function setDepth(v) {
+  state.depth = v;
+  els.depthRange.value = v;
+  els.depthNum.value = v;
+  els.depthOut.textContent = `${v} mm`;
+  applyExplode();
+  scheduleRebuild();
+}
+els.depthRange.addEventListener('input', () => setDepth(+els.depthRange.value));
+els.depthNum.addEventListener('change', () => {
+  const v = parseFloat(els.depthNum.value);
+  if (v >= 5 && v <= 500) setDepth(v); else els.depthNum.value = state.depth;
+});
+
+function syncWidthUI() {
+  const nat = state.naturalWidth;
+  const dis = !nat || state.source.kind === 'mesh';
+  els.widthRange.disabled = dis;
+  els.widthNum.disabled = dis;
+  els.widthReset.disabled = dis;
+  if (dis) { els.widthOut.textContent = '—'; return; }
+  const target = clampWidthMm(state.targetWidth) || nat;
+  els.widthRange.min = Math.max(WIDTH_MIN_MM, Math.floor(nat * 0.4));
+  els.widthRange.max = Math.min(WIDTH_MAX_MM, Math.ceil(nat * 2.5));
+  els.widthNum.min = WIDTH_MIN_MM;
+  els.widthNum.max = WIDTH_MAX_MM;
+  if (document.activeElement !== els.widthRange) els.widthRange.value = Math.round(target);
+  if (document.activeElement !== els.widthNum) els.widthNum.value = Math.round(target);
+  els.widthOut.textContent = `${Math.round(target)} mm · ${Math.round(target / nat * 100)}%`;
+}
+function widthOutLive(v) {
+  if (state.naturalWidth && Number.isFinite(v)) {
+    els.widthOut.textContent = `${Math.round(v)} mm · ${Math.round(v / state.naturalWidth * 100)}%`;
+  }
+}
+els.widthRange.addEventListener('input', () => {
+  const v = clampWidthMm(+els.widthRange.value);
+  if (v === null) return;
+  state.targetWidth = v;
+  els.widthNum.value = v;
+  widthOutLive(v);
+  scheduleRebuild();
+});
+els.widthRange.addEventListener('change', () => { refitOnRebuild = true; rebuild(); });
+els.widthNum.addEventListener('input', () => {
+  // Live-accept only in-range values; out-of-range typing is clamped
+  // on 'change' (below), where the field snaps back to the clamp —
+  // the same pattern the height/depth number fields use.
+  const v = parseFloat(els.widthNum.value);
+  if (Number.isFinite(v) && v >= WIDTH_MIN_MM && v <= WIDTH_MAX_MM) {
+    state.targetWidth = v; widthOutLive(v); scheduleRebuild();
+  }
+});
+els.widthNum.addEventListener('change', () => {
+  const v = clampWidthMm(parseFloat(els.widthNum.value));
+  if (v !== null) {
+    state.targetWidth = v;
+    els.widthNum.value = Math.round(v); // snap the field to the accepted (clamped) value
+    refitOnRebuild = true; rebuild();
+  }
+  else syncWidthUI();
+});
+els.widthReset.addEventListener('click', () => {
+  state.targetWidth = null;
+  refitOnRebuild = true;
+  rebuild();
+});
+const libFontLoading = new Set();
+async function ensureLibFont(value) {
+  if (!value.startsWith('lib:') || fontAdapters.has(value) || libFontLoading.has(value)) return;
+  libFontLoading.add(value);
+  try {
+    // jumpstart-3d (Signs port): bundled fonts are embedded in the page as base64
+    const b64 = (window.__SIGNS_FONTS__ || {})[value.slice(4)];
+    if (!b64) throw new Error('That font is not embedded in this build.');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const font = window.opentype.parse(bytes.buffer);
+    fontAdapters.set(value, opentypeAdapter(font));
+    fontReady = true;
+  } catch (err) {
+    console.error(err);
+    toast('Could not load that bundled font.');
+  } finally {
+    libFontLoading.delete(value);
+  }
+}
+els.fontSelect.addEventListener('change', async () => {
+  await ensureLibFont(els.fontSelect.value);
+  state.targetWidth = null; // a new font gets its natural width first
+  clearLetterEdits(); // a new font resets per-letter edits
+  scheduleRebuild(true);
+});
+
+const bindExpert = (range, out, fmt, apply) => {
+  els[range].addEventListener('input', () => {
+    const v = parseFloat(els[range].value);
+    els[out].textContent = fmt(v);
+    apply(v);
+    scheduleRebuild();
+  });
+};
+bindExpert('wallRange', 'wallOut', v => `${v.toFixed(1)} mm`, v => state.wall = v);
+bindExpert('baseRange', 'baseOut', v => `${v} mm`, v => state.baseT = v);
+bindExpert('faceRange', 'faceOut', v => `${v} mm`, v => state.faceT = v);
+bindExpert('tolRange', 'tolOut', v => `${v.toFixed(2)} mm`, v => state.tolerance = v);
+bindExpert('spacingRange', 'spacingOut', v => `${v} mm`, v => { state.spacing = v; state.targetWidth = null; clearLetterEdits(); });
+
+els.colorShell.addEventListener('input', () => { state.colors.shell = els.colorShell.value; scheduleRebuild(); });
+els.colorBase.addEventListener('input', () => { state.colors.base = els.colorBase.value; scheduleRebuild(); });
+els.colorFace.addEventListener('input', () => { state.colors.face = els.colorFace.value; scheduleRebuild(); });
+els.gridToggle.addEventListener('change', () => grid.visible = els.gridToggle.checked);
+els.axesToggle.addEventListener('change', () => axes.visible = els.axesToggle.checked);
+
+els.expertToggle.addEventListener('change', () => {
+  state.expert = els.expertToggle.checked;
+  document.querySelectorAll('.expert-only').forEach(el => {
+    if (el.id === 'sheetCard') return; // handled by updateNesting
+    el.hidden = !state.expert;
+  });
+  updateNesting();
+});
+els.themeSelect.addEventListener('change', () => {
+  document.documentElement.dataset.theme = els.themeSelect.value;
+  applyViewportBg(THEME_BG[els.themeSelect.value] || THEME_BG.dark);
+});
+/* --- Step 3 · Fabrication target: switching is deliberately loud ---
+   the banner restates what the mode does, the viewport presentation
+   changes (Laser = flat sheet view face-on, Hybrid = 3D letters plus
+   the sheet-layout card, Printer = 3D view), the export button names
+   the action, and the affected cards flash so the eye catches it. */
+const TARGET_INFO = {
+  printer: {
+    banner: '3D Printer — hollow channel letters you print in 3D. Exports a 3MF model with the shell, back base and diffuser in your colours.',
+    flash: 'exportCard'
+  },
+  laser: {
+    banner: 'Laser / CNC — flat parts cut from sheet. Exports DXF/SVG outlines.',
+    flash: 'sheetCard'
+  },
+  hybrid: {
+    banner: 'Hybrid — 3D-printed channel shells with laser-cut flat fronts. Exports the 3MF model plus the sheet layout for the fronts.',
+    flash: 'sheetCard'
+  }
+};
+function flashCard(el) {
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth; // restart the animation on repeat clicks
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 950);
+}
+function applyGroupVisibility() {
+  signGroup.visible = state.target !== 'laser';
+  sheetGroup.visible = state.target === 'laser';
+}
+function setTarget(t) {
+  state.target = t;
+  document.querySelectorAll('.target-selector .target-btn').forEach(b => b.classList.toggle('active', b.dataset.target === t));
+  els.targetBanner.textContent = TARGET_INFO[t].banner;
+  // Slice preview simulates print layers — meaningless for sheet work.
+  els.sliceCard.hidden = t === 'laser';
+  renderEditor();
+  // Laser work is 2D: default the export to DXF (SVG stays one click
+  // away). Hybrid keeps the printer behaviour and format choice.
+  if (t === 'laser') els.exportFormat.value = 'dxf';
+  updateFormatWarning();
+  updateExportButton();
+  updateNesting();
+  applyGroupVisibility();
+  applyVisibility();
+  if (t === 'laser') setPov('front'); else frameCamera();
+  updateBom(state.lastBom);
+  flashCard(els[TARGET_INFO[t].flash]);
+  flashCard(els.exportCard);
+  flashCard(els.targetBanner);
+}
+// Scoped to the Step 3 selector group: the letter editor's Hollow /
+// Solid buttons reuse the .target-btn styling but are NOT targets.
+document.querySelectorAll('.target-selector .target-btn').forEach(btn => btn.addEventListener('click', () => setTarget(btn.dataset.target)));
+
+document.querySelectorAll('#partChecks input').forEach(cb => cb.addEventListener('change', () => {
+  state.visible[cb.dataset.part] = cb.checked;
+  applyVisibility();
+}));
+els.explodeRange.addEventListener('input', applyExplode);
+els.ledColor.addEventListener('input', () => { state.ledColor = els.ledColor.value; scheduleRebuild(); });
+els.ledRange.addEventListener('input', () => {
+  state.ledIntensity = parseFloat(els.ledRange.value);
+  els.ledOut.textContent = `${Math.round(state.ledIntensity * 100)}%`;
+  scheduleRebuild();
+});
+
+for (const id of ['sheetW', 'sheetH', 'sheetGap']) {
+  els[id].addEventListener('input', () => {
+    state.sheet = { w: +els.sheetW.value || 600, h: +els.sheetH.value || 400, gap: +els.sheetGap.value || 0 };
+    updateNesting();
+    updateBom(state.lastBom);
+  });
+}
+
+document.querySelectorAll('.swatch').forEach(sw => sw.addEventListener('click', () => {
+  applyViewportBg(sw.dataset.bg);
+}));
+els.bgCustom.addEventListener('input', () => applyViewportBg(els.bgCustom.value));
+
+/* ------------------------------------------------------------------ */
+/* Colour popover — one shared editor for every colour control.        */
+/* The native colour popup anchors to its input and renders mostly     */
+/* off-screen for controls in the left panel, so the real <input       */
+/* type="color"> elements stay hidden (.color-proxy) as value/event    */
+/* holders, trigger buttons show the current colour, and this popover  */
+/* (HSL sliders + hex + presets) edits them. It is positioned with     */
+/* anchor + clamp logic so it always opens fully inside the viewport.  */
+/* ------------------------------------------------------------------ */
+
+function hexToHsl(hex) {
+  const n = parseInt(String(hex || '#000000').slice(1), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (max === min) return [0, 0, Math.round(l * 100)];
+  const d = max - min, s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return [Math.round(h * 60), Math.round(s * 100), Math.round(l * 100)];
+}
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const to = x => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${to(f(0))}${to(f(8))}${to(f(4))}`;
+}
+function syncColorTrigger(input) {
+  const btn = document.querySelector(`.color-trigger[data-color-input="${input.id}"]`);
+  if (!btn) return;
+  btn.querySelector('.color-chip').style.background = input.value;
+  btn.querySelector('.color-hex').textContent = input.value;
+}
+function syncAllColorTriggers() {
+  for (const id of ['bgCustom', 'colorShell', 'colorBase', 'colorFace', 'ledColor']) syncColorTrigger(els[id]);
+}
+
+const popState = { input: null, trigger: null };
+function setPopFromHex(hex) {
+  const [h, s, l] = hexToHsl(hex);
+  els.popH.value = h; els.popS.value = s; els.popL.value = l;
+  els.popHOut.textContent = `${h}°`; els.popSOut.textContent = `${s}%`; els.popLOut.textContent = `${l}%`;
+  els.colorPopHex.value = hex;
+  els.popPreview.style.background = hex;
+}
+function popApply(hex) {
+  if (!popState.input) return;
+  els.popPreview.style.background = hex;
+  els.colorPopHex.value = hex;
+  popState.input.value = hex;
+  popState.input.dispatchEvent(new Event('input', { bubbles: true }));
+  syncColorTrigger(popState.input);
+}
+function openColorPop(trigger) {
+  const input = els[trigger.dataset.colorInput];
+  if (!input) return;
+  popState.input = input; popState.trigger = trigger;
+  els.colorPopTitle.textContent = trigger.dataset.colorTitle || 'Colour';
+  setPopFromHex(input.value);
+  els.colorPop.hidden = false;
+  // Anchor under the trigger, then clamp so the whole popover — on
+  // desktop and mobile widths alike — stays inside the viewport.
+  const pw = els.colorPop.offsetWidth, ph = els.colorPop.offsetHeight;
+  const r = trigger.getBoundingClientRect();
+  let left = Math.max(8, Math.min(r.left, window.innerWidth - pw - 8));
+  let top = r.bottom + 6;
+  if (top + ph > window.innerHeight - 8) top = r.top - ph - 6;
+  top = Math.max(8, Math.min(top, window.innerHeight - ph - 8));
+  els.colorPop.style.left = `${left}px`;
+  els.colorPop.style.top = `${top}px`;
+}
+function closeColorPop() {
+  els.colorPop.hidden = true;
+  popState.input = null; popState.trigger = null;
+}
+document.querySelectorAll('.color-trigger').forEach(btn => btn.addEventListener('click', e => {
+  e.preventDefault();
+  if (popState.trigger === btn && !els.colorPop.hidden) closeColorPop();
+  else openColorPop(btn);
+}));
+for (const id of ['popH', 'popS', 'popL']) {
+  els[id].addEventListener('input', () => {
+    els.popHOut.textContent = `${els.popH.value}°`;
+    els.popSOut.textContent = `${els.popS.value}%`;
+    els.popLOut.textContent = `${els.popL.value}%`;
+    popApply(hslToHex(+els.popH.value, +els.popS.value, +els.popL.value));
+  });
+}
+els.colorPopHex.addEventListener('input', () => {
+  const v = els.colorPopHex.value.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(v)) { setPopFromHex(v); popApply(v); }
+});
+document.querySelectorAll('.pop-swatch').forEach(sw => sw.addEventListener('click', () => {
+  setPopFromHex(sw.dataset.hex);
+  popApply(sw.dataset.hex);
+}));
+els.colorPopClose.addEventListener('click', closeColorPop);
+document.addEventListener('pointerdown', e => {
+  if (els.colorPop.hidden) return;
+  if (els.colorPop.contains(e.target) || (popState.trigger && popState.trigger.contains(e.target))) return;
+  closeColorPop();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeColorPop(); });
+
+els.exportFormat.addEventListener('change', () => {
+  updateFormatWarning();
+  updateExportButton();
+  updateExportPreview();
+});
+els.exportBtn.addEventListener('click', doExport);
+document.querySelectorAll('[data-part-export]').forEach(btn => btn.addEventListener('click', () => {
+  if (!state.design) { toast('Nothing to export yet.'); return; }
+  const name = state.text.trim() || 'sign';
+  const kind = btn.dataset.partExport;
+  if (kind.endsWith('-dxf') || kind.endsWith('-svg')) {
+    const part = kind.split('-')[0];
+    const list = [];
+    for (const c of state.design.contours) {
+      // Face/back outlines only; both share the same outline in v1.
+      list.push({ pts: c.outer, layer: part.toUpperCase(), colorHex: state.colors[part] || state.colors.face });
+      for (const h of c.holes) list.push({ pts: h, layer: part.toUpperCase(), colorHex: state.colors[part] || state.colors.face });
+    }
+    let maxX = 0, maxY = 0;
+    for (const c of list) for (const p of c.pts) { maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); }
+    if (kind.endsWith('-dxf')) download(new Blob([buildDxf(list)], { type: 'application/dxf' }), `${slug(name)}-${part}.dxf`);
+    else download(new Blob([buildSvg(list, maxX, maxY)], { type: 'image/svg+xml' }), `${slug(name)}-${part}.svg`);
+  } else {
+    const geo = state.design.geometries[kind];
+    if (geo) download(buildStlBlob(geo), `${slug(name)}-${PART_LABEL[kind]}.stl`);
+  }
+}));
+
+/* Dropzone */
+els.dropzone.addEventListener('click', () => els.fileInput.click());
+els.dropzone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') els.fileInput.click(); });
+els.fileInput.addEventListener('change', () => {
+  if (els.fileInput.files[0]) handleFile(els.fileInput.files[0]);
+  els.fileInput.value = '';
+});
+for (const evt of ['dragover', 'dragenter']) {
+  els.dropzone.addEventListener(evt, e => { e.preventDefault(); els.dropzone.classList.add('drag'); });
+}
+for (const evt of ['dragleave', 'drop']) {
+  els.dropzone.addEventListener(evt, e => { e.preventDefault(); els.dropzone.classList.remove('drag'); });
+}
+els.dropzone.addEventListener('drop', e => {
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+/* ------------------------------------------------------------------ */
+/* Quick-start help overlay — auto-shown on the first visit only       */
+/* ------------------------------------------------------------------ */
+
+function openHelp() { els.helpOverlay.hidden = false; }
+function closeHelp() { els.helpOverlay.hidden = true; }
+els.helpBtn.addEventListener('click', openHelp);
+els.helpClose.addEventListener('click', closeHelp);
+els.helpStart.addEventListener('click', closeHelp);
+els.helpOverlay.addEventListener('pointerdown', e => { if (e.target === els.helpOverlay) closeHelp(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
+try {
+  if (!window.localStorage.getItem('js3d-signs-help-seen')) {
+    window.localStorage.setItem('js3d-signs-help-seen', '1');
+    openHelp();
+  }
+} catch { /* storage unavailable (private mode): just skip the auto-show */ }
+
+/* Install prompt */
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  els.installBtn.hidden = false;
+});
+els.installBtn.addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null;
+  els.installBtn.hidden = true;
+});
+
+/* jumpstart-3d (Signs port): no service worker here — JumpStart's own worker keeps the app offline. */
+
+/* Boot */
+resize();
+updateFormatWarning();
+updateExportButton();
+updateExportPreview();
+syncAllColorTriggers();
+loadDefaultFont();
+animate();

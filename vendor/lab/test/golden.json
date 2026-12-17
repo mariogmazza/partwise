@@ -1,0 +1,484 @@
+{
+  "advanced-bool-cut.json": {
+    "volumes": {
+      "b1 Box": 29738.1
+    },
+    "stlTriangles": 520,
+    "stl": "af22f1cdf9d55dc03d93ee2600fd7d85cda2398bd8ca9e2391dd50c324920c7f",
+    "obj": "8728c07d3ef8851b059fc3a85e734c5df1eaa2097ed34fe3cda257178476f523",
+    "3mf": "29909e6c8e69beb49a1841201b6eca917ea45c73a0908ae6ad20e391ec16495d",
+    "step": "b8cf4782a205fc8d4863819554c3bd21bdfbd96e3f52f2f7fcd4a7acc1b9120e"
+  },
+  "advanced-coil.json": {
+    "volumes": {
+      "b1 b1": 988.6
+    },
+    "stlTriangles": 213138,
+    "stl": "203d08c285dca8fa733c3ad80cf22ab054f0a0b98360502c720c080cb817478c",
+    "obj": "b9b5ed83f955feca1142f523c774f45a5f3d1eee6183ed515b879c9d86ef4b45",
+    "3mf": "784dd7072db6c91f6dde196824667c80b5f6a7604d5a8f7d92160a18235bc431",
+    "step": "88a49b1f300709c728c0e78bf4cfd2a37768077b680c7a7dc2cb71de600c88c7"
+  },
+  "advanced-emboss.json": {
+    "volumes": {
+      "b1 b1": 24033.1
+    },
+    "stlTriangles": 56,
+    "stl": "72339ae24d6c0bb271ecc25b7cecb46aa4e210f4f1650258d2eed3e70cc47c0d",
+    "obj": "c9a54ada9cf30ea2be49a1ad90e75b9092e09a1c2b2a6c5bc72eca1013e0bf2d",
+    "3mf": "4676126ec62f6accfc1947bb9ca0c607872871c14a0f14e9676fab2a93f66a24",
+    "step": "a471383bbc79c22b21fdb3fd514be9d42fcf4d3d9b455dae97052f9d6c6d4226"
+  },
+  "advanced-hole.json": {
+    "volumes": {
+      "b1 b1": 23434.5
+    },
+    "stlTriangles": 520,
+    "stl": "09f83caaa5725fd287af551a5e9f81763d63bac8b1d96afb4626ef82ca1d0553",
+    "obj": "f51947f1104df51a948692a90e31a7ad6d1cb68028e60c05eeb8d4ed16b09778",
+    "3mf": "1d7236896c137b938752f477a7c8dee34c4c3dd64178ce519df235a949bb7769",
+    "step": "985d06eac31b24cc8f112b0cb66ae0c740559173c6a62aae8459b7adb0e350be"
+  },
+  "advanced-loft.json": {
+    "volumes": {
+      "b1 b1": 28000
+    },
+    "stlTriangles": 3260,
+    "stl": "6032b88102f13bb04244e2204f381c0958a187250b132548b0cece622b5379aa",
+    "obj": "cc92cb22c1d30ca93506fb81efe7c6b5ac25247e5b31f286aa3d567ccb32cb09",
+    "3mf": "73b9a1e6f2581f59f55a4eaa98a6d1400ace61e3811537533e39ee8a1d8fe780",
+    "step": "ab015cd7812ae1f2188d4ec7634d431168cf969b9d9a533be15a3d486226c40c",
+    "dxf": "5d11321db31f60d0eeacae202fe102ae16c697c25c268438f7625b70f1cf3a1d"
+  },
+  "advanced-mirror.json": {
+    "volumes": {
+      "b1 b1": 24000,
+      "b2 b2": 24000
+    },
+    "stlTriangles": 24,
+    "stl": "5a3a8b9b28d2cbdf55b04efdae0a2264b326db2cda9bcb124ffb7438f70baab0",
+    "obj": "7e0a131b0b4b7d5af5afd08313146feb041eac302309f2dbb8a4db5457a57d4e",
+    "3mf": "cf977d4a650b2b46c4cd4e099f71a20e567d4480ea56b0d40d06a69f9aad8966",
+    "step": "7cbfd68fbb574d39250545324ac341c5e2eebf28665dc854e009374912c67cf8"
+  },
+  "advanced-pattern.json": {
+    "volumes": {
+      "b1 b1": 4000,
+      "b2 b2": 4000,
+      "b3 b3": 4000
+    },
+    "stlTriangles": 36,
+    "stl": "8a56367a948cec605ed3f6be31f54ede7278994b715dac21aa4d2213ef9fc885",
+    "obj": "440b6b467680f7cfee65868253296f4cd7d45098eb2254f7c19a794af43e47f3",
+    "3mf": "f232e9e300181c58fb10ee73f94619fe736180d2e20b0c6cec5e61095274c8b3",
+    "step": "dd87ef3196d1074e8e84b11ed532eaf484ed587864c8088ab7627f925a903ed8"
+  },
+  "advanced-pipe.json": {
+    "volumes": {
+      "b1 b1": 1413.7
+    },
+    "stlTriangles": 816,
+    "stl": "6908121f3fa874d93da4593bd897c914b19be298d286c43bcfc85c59c1c9ae25",
+    "obj": "f829aace40bb8fd6c79db4056cfda15fa63800310308b9aa192a074c74a35028",
+    "3mf": "7a9964c70e0e0b6f1d99489631ce7e3d87d7b2d988fb22f299d3fd632051ccd4",
+    "step": "6cf938511baefcee75568394cd4d823112684320bc30028b88b8e40dc8669779",
+    "dxf": "4ed66e347e50f2bb23303ab6972997fb331e9afa05e6668dd78cacfe9a09d870"
+  },
+  "advanced-revolve.json": {
+    "volumes": {
+      "b1 b1": 12566.4
+    },
+    "stlTriangles": 1008,
+    "stl": "0ee5f3f23bcc5ef8058817e844a02406a9c8dc806c32c84fbf16ecf64b3f1fbf",
+    "obj": "678bc21bb63176e105ec6a41dc668b2ea3ba2e03549d6959eccd0397c25bfc56",
+    "3mf": "1b795bd76ec6e631ff49209867653cb807ec5001cf0231dd37fa3371a7e08d98",
+    "step": "5fdf91c49c82a84fee3fcc3ae246ab7b4ed3d37e04753d93855ab21863672d08",
+    "dxf": "89ee2f9e79b7cabd771e278d64f306bbef189f8c074692ab804eab0d5c7b11a4"
+  },
+  "advanced-scale.json": {
+    "volumes": {
+      "b1 b1": 48000
+    },
+    "stlTriangles": 12,
+    "stl": "d75de32369f033bf5f55b604551943609668f6d7d639c41d156e49ee404a75f0",
+    "obj": "c54a0ef021508f828dd2a5f4ff8a2f452f38e4588d9e17404a92a65f62f8c463",
+    "3mf": "be104e30b1753a18da6b91197bd6419c238ce6a5227f77cc1c57fb78fc3d2353",
+    "step": "cb46a11484d4e717de450e7ae480beb441e68f483e02e7225c5bad92e20ea785"
+  },
+  "advanced-shell.json": {
+    "volumes": {
+      "b1 b1": 7152
+    },
+    "stlTriangles": 28,
+    "stl": "d3df6ee379cf7e0894434af1cc5e6b12585dfdf32101801e3ecb7be374fbe76b",
+    "obj": "c72aea4177f2916988ef68494289b34b319aa95f9b623a46ea09185703518818",
+    "3mf": "1d52024cd1197e56e1b4c2a0c30c2995636892b46056e4830f583f5d85b42d7c",
+    "step": "e8656a970da17970d7ae3b3567f77b88ce107957551997cae4a7e63381d84e0d"
+  },
+  "advanced-sketch-extrude.json": {
+    "volumes": {
+      "b1 Plate": 9000
+    },
+    "stlTriangles": 12,
+    "stl": "6f00297e6ae4d67004a6517403abedceecadd0472b6fcf7d5d583a2e8972e0e6",
+    "obj": "e6b854f3dd1e3ebcf4c109483b7418c8a2c7d54aa4c784db567a10b70fc4af78",
+    "3mf": "a87226f06c412c1616326ff91a2d4615f676d7ff9f332feacf8ce0723ccea0e3",
+    "step": "8f151da80e2b4cf99ad9009891804db26811993ec0242f4acca99533d544fb2a",
+    "dxf": "e295a1fcc75d2ba4ac35eef48f30d9a6e1990f8cf8314e2d8861df31559bb43e"
+  },
+  "advanced-sweep.json": {
+    "volumes": {
+      "b1 b1": 3927
+    },
+    "stlTriangles": 808,
+    "stl": "fabfc2daf215dea6040e2938393a7003d16b9c3f9ac23a01c5c03cd63f968692",
+    "obj": "49804ae0368fd9c77a4b72983f055878313225ab7ddef9cd3bd0391a835f89b5",
+    "3mf": "fa670fca0ce2229ac43e16a9ac44fe0ea776235535c5a1506a52f4c221e53b8a",
+    "step": "915f77627a93989a0b62dd3983bcde271c522905e64b734fa2beebd34e93d746",
+    "dxf": "f51aba1dc1828bc42d1a6e5e3cc764c0f41e3abfd637d164707dadb4d0a2cf34"
+  },
+  "advanced-text.json": {
+    "volumes": {
+      "b1 b1": 404.6
+    },
+    "stlTriangles": 2000,
+    "stl": "6eda7ea95506f27f48e327a8d7a3d2ba93248d0bc13b9840bdc3c76aa4a81872",
+    "obj": "85b6824dced7182dd30b2b585872a3e6e295d14d8792bc6bc00bc6f5588170da",
+    "3mf": "e1df2de0d1da581a519a63a6f40962f53937c9744dd50ecaa036e434b19c7971",
+    "step": "39ca791c346f0cb3229593a258dec1c78c5245385b6797c41f0f918c584ff58a"
+  },
+  "advanced-thread.json": {
+    "volumes": {
+      "b1 b1": 1291.1
+    },
+    "stlTriangles": 22708,
+    "stl": "63467fc03f6f897463c80f78594d1071b97577631850c337ad96ab1d9c8d8412",
+    "obj": "2b263ce99e9769d1af96485a0309047630427daa2d18a37b8129ba0503c1e0d6",
+    "3mf": "dd796b58edaba32c4b70fd8ed395d64052b88ecd7a92d196c29698edbc0800fe",
+    "step": "9710adbb9afb764816f9e6d70c550f893ee3f66478c9f92ec6ea86c33bd6aed3"
+  },
+  "advanced-wall-bracket.json": {
+    "volumes": {
+      "b1 Bracket": 10027.9
+    },
+    "stlTriangles": 2424,
+    "stl": "97a63aca5e844d5c959c8533cf2010487dc30cf2a4e757ee17debdd28525ec06",
+    "obj": "f45c51d144d90662621c33e1922360a7801482c1f0563d560b2ba4cabad07dc8",
+    "3mf": "2f011fb94919bab6375bf5cdcf04595d1b8ec6a30102832abf208353fca1975d",
+    "step": "d7d099279392a335e8b7dc6c45a81c72aa95effdb731d1ef717b47976c918e3f",
+    "dxf": "61b125e17a36a58173e83e4d4acf872742c6ce67e1911d3574f0183e442b00b1"
+  },
+  "beginner-box.json": {
+    "volumes": {
+      "b1 Box": 8000
+    },
+    "stlTriangles": 12,
+    "stl": "704741e88a33c5ad29870a99645d88b70b5eb5a6690b97c18737bc34614d0deb",
+    "obj": "b87e196903ff6cd2bf044c4fc29a5943e6d394219a630b16d7c47601e4fe190b",
+    "3mf": "6c5febf4288a97550a9cac7c81fca1f6269d5d98a940e0cd26c76d94da499229",
+    "step": "dbbfa1389e1093e0a90cb36ebe046665aee8d0f36d4933442921c254c24bf9d0"
+  },
+  "beginner-peg-block.json": {
+    "volumes": {
+      "b1 Peg block": 7076.4,
+      "b2 Cone 1": 1583.4,
+      "b3 Sphere 1": 1436.8
+    },
+    "stlTriangles": 19572,
+    "stl": "2a0ec595b440dd027d605914582d16a6efb0e59fecaebf01a6c4bdfcbc19e54d",
+    "obj": "e644bf7c00437a25bbcac51b56bf48b6f329efe55f9c3db50618be7153dae26f",
+    "3mf": "881a4b0ac36a8507e595f76ed4e3c14e4ed49245d947b5787ebe7a954970d93e",
+    "step": "6c745005516da8198b1c7c4c4c950ce1e8456b9d335c16a4346a0291aadbce33"
+  },
+  "import-step.json": {
+    "volumes": {
+      "b1 b1": 1000
+    },
+    "stlTriangles": 12,
+    "stl": "d8faba2f6e88fef601905298f479eff9fb8d2eb0cf3453a9fa8e4cd99abc1bbb",
+    "obj": "69135711d01a13019c67a040687b7b96b54af80a277d179d727c17b3167623ca",
+    "3mf": "c97d9556416c5f827447deeebb9d2707e8dc2d8d3922c76a6b74290cd755531c",
+    "step": "feb960eba68d7b532323d778bc3b63e79c00656e69c62dc0db1e509c03920815"
+  },
+  "import-stl-mesh.json": {
+    "volumes": {
+      "b1 b1": 1000
+    },
+    "stlTriangles": 12,
+    "stl": "a3ccfcf7e6c7dbee0bf18d7086d4a66f45b0e65cb8e17364e3496a7b52ba5ee6",
+    "obj": "9c6d7c5c9459f97804bcaeef62953da0a850e894839a8f9ebc171decb7fe9248",
+    "3mf": "80c1db34e0ee9ad4e0b79349d4a932954cd9bb55c63061a3314277732fbc76d3",
+    "step": "782f988cbf28c2ba519f2111790055259d6c548dc27b5399de387ccb11e53ec2"
+  },
+  "advanced-fillet-chamfer.json": {
+    "volumes": {
+      "b1 Box": 7921.4
+    },
+    "stlTriangles": 144,
+    "stl": "08357d84b59d2d630e183842d3b06037a36bc5a5ddca0593419d004cbb18df4f",
+    "obj": "d2e141a58840452c267c113889a2afd66c6eb2a598c44b0d627382e64b59001b",
+    "3mf": "eeb1492c6d791ced0ec67136377c969ed12fa5d334212582305ba700bcb0dd3b",
+    "step": "63a0099eca92f8f11aece6123135908679272ff367a17f65aafbb9c86f95536f"
+  },
+  "advanced-tapped-hole.json": {
+    "volumes": {
+      "b1 b1": 23339.1
+    },
+    "stlTriangles": 23352,
+    "stl": "acecc2296224e5daed018d61095dacfed7f997700d121a03d36fc5a29fc3d8ab",
+    "obj": "22a8881ef2b5a8827148fdb6b6678d1f2c1288a66268376d1c3c087269b99c70",
+    "3mf": "5dbda9049e764f005281862793b1bf22f7d766e3266ec133d54c94bfa5e8b043",
+    "step": "bdca41897c222031044b751e8a0b7ed74ba3f7fe2b8795cd08f5ee4bcc15810d"
+  },
+  "parametric-plate.json": {
+    "volumes": {
+      "b1 Plate": 12000
+    },
+    "stlTriangles": 12,
+    "stl": "5dcfb3ab8a431fdebb16bcd3765e165045126f145986e4a0973205bc9286027a",
+    "obj": "a4fa7e1da86b537697bc9d834d1a3a5112c93aeaf77d66260de7566a31c416b4",
+    "3mf": "94c49da1d4a26886771b0719cc8baaacb08a8cb0c547c7f0fb3d941d0fad56bb",
+    "step": "773c867de15772c8b34ad3e1772f7eb01054a423ed8c16d74e0dc98fee62508d",
+    "dxf": "f5a3b603c5149eb2c2b0b881504efbfdafd6babc23799b732fdda0e249398d73"
+  },
+  "advanced-3d-sketch-tube.json": {
+    "volumes": {
+      "b1 3D sketch": 1893.1
+    },
+    "stlTriangles": 56406,
+    "stl": "1330a10d69a79c81401e24e72adc1d3dc6857f42b53e565a2d4e59d44dfb279f",
+    "obj": "569b2e502e649ba2a95849bbb3ff27d6705294bc348396967046c123c8dd1890",
+    "3mf": "b1c09218a2d7adb7c3606138a1723867d3c1a60754e70427ff2472041702a262",
+    "step": "56385fb2560078f9b65e628fe2c8f75bb7a1a6a1a89ad4b1bb7ac28c0955f762"
+  },
+  "advanced-bricks.json": {
+    "volumes": {
+      "b1 Brick 2x2 · layer 1": 1102.8,
+      "b2 Brick 1x2 · layer 2": 681.5
+    },
+    "stlTriangles": 4592,
+    "stl": "6f6bf83361b15a86f5466362e6b2b0b439b208a4c344bf4b98d5c82bcb855eae",
+    "obj": "192b463cd42ab332a2d8e25aeb1554fb8981f883ce5bf641fb09d71a6c818fda",
+    "3mf": "2818232111a1984e4fb0b71a09d54531c8d6a9cfd399f192acf8bfb78b401bf0",
+    "step": "3c56ec8dfb369b156708c2d562d69291962f5986dbb945487e75b32312d79bc2"
+  },
+  "advanced-overlap-extrude.json": {
+    "volumes": {
+      "b1 Union plate": 6056.6
+    },
+    "stlTriangles": 260,
+    "stl": "6bed7a02feffe58314a9a54af44080082e2374e59fa31b8b622008cf17e2c0a5",
+    "obj": "f65c43dd71b888c62d94890b5eb93cf9b979b6e703f876257cbe6f19387cec7d",
+    "3mf": "81547758008c63e10bd8f3e46491214a0444c17f2e5bbaa3081dd5cc3b8e091f",
+    "step": "03975a9545e61240f91721e1fc64d24c3917bdd0d701ad3ead4227d765e30c7e",
+    "dxf": "068addd2c013ced0fec987d169219b099e86f053f32ee49fe35e0aac5d55bb91"
+  },
+  "advanced-pattern-feature.json": {
+    "volumes": {
+      "b1 Bar": 22638.6
+    },
+    "stlTriangles": 2108,
+    "stl": "0c06f6ccc6ea380bc53431abaaf963d07a7b0b9c64080b3013d49ea6327468bb",
+    "obj": "06835029d679a793c2b5db197bf44f19846b9027626f6facff8ba0e4965b620c",
+    "3mf": "50a1dca007187f2f60b3d0b575d6740ed19404a81e5e3f5b7c974c8f9accea81",
+    "step": "fe1ac94c65666db748e546fc42d7f9fb71841a5672f79cfa2968220bf094cba5",
+    "dxf": "c6a1e4b14fa21d431e538bc37917b9fe732372bb592df4646639b5f8336af3a0"
+  },
+  "advanced-pattern-path.json": {
+    "volumes": {
+      "b1 Box": 240,
+      "b2 Box 2": 240,
+      "b3 Box 3": 240,
+      "b4 Box 4": 240,
+      "b5 Box 5": 240
+    },
+    "stlTriangles": 60,
+    "stl": "a04b5b5ab1ade07b48442949ef0b74435b74c94a14415bc8ed546d1b7d9d2402",
+    "obj": "3844856b33ccdba2167ef10ac47671660f5fbac379c77b34ee662c2dd414736e",
+    "3mf": "ba2b353f078e47dca1bf5f834a0c83c391720cc32f7df6adb09ec142e2d733d1",
+    "step": "3fa1d6418420ec2e37ffad48464d62417ad9ed6aff3d5384966bef5d632bbd15",
+    "dxf": "be99f22067dece7c20e85a786ef9b651f1cc954d3afcfec86f5f9c08c8a7598a"
+  },
+  "parametric-features.json": {
+    "volumes": {
+      "b1 Plate": 11563
+    },
+    "stlTriangles": 648,
+    "stl": "c2684b32d68d10c5b7c6bd3e0c28fa08e2a7de0ab5a5ea6edf37a63c89deec84",
+    "obj": "6a7179290fb702ef0351063f6a68108f9cac31c5eec8f635bf501cac0e1da125",
+    "3mf": "a9569218a443f97f73efaba2850d00b84aae8d0340ecf7862394cec40e81420d",
+    "step": "d27a2040335e805e21b39386a861931064044e1417e6f5b9d3e02e8a160fad7b",
+    "dxf": "f5a3b603c5149eb2c2b0b881504efbfdafd6babc23799b732fdda0e249398d73"
+  },
+  "parametric-beginner.json": {
+    "volumes": {
+      "b1 Plate": 14429.2
+    },
+    "stlTriangles": 520,
+    "stl": "f5ba1f834bf070f03a2b7d4dc026b06a4982ac871d2bb5251d49f56314989666",
+    "obj": "7cebc0b29c6d9a8f0c52e8ef87f4ab13bbcc22afddb5ccd099cb4887288367df",
+    "3mf": "2d6756c2b58025f1cd880ea9f974902f91f875446ec5a78c35327811879f5f19",
+    "step": "16b45ece394f695b94ba8a0af15aea18c8fdb7e5ea1814568fd861847c4c242f"
+  },
+  "advanced-pattern-mod.json": {
+    "volumes": {
+      "b1 Bar": 22869,
+      "b2 Ring": 6000
+    },
+    "stlTriangles": 2116,
+    "stl": "9834eeb388530a8703ed535a6254ddbdc5815a309c8b2bd702ad4cf28143c03a",
+    "obj": "1920166eab405e33ed9bf806c4fa960536fc9af1505a370a0c3bc43cb5d9f087",
+    "3mf": "13eaa5931621f00fdbd85a30c77dce265cb24aa7536eec02bf5eb45174cc0733",
+    "step": "aa2ba3bd5f828ea03d7c26b65dcc1edef14ed7176e1ab9c58b82618a2394e02a"
+  },
+  "fasteners.json": {
+    "volumes": {
+      "b1 M8×30 bolt": 2010.1,
+      "b2 M8 nut": 714,
+      "b3 1/4-20×40 threaded rod": 973.7,
+      "b4 M8 tapped block": 5385.4
+    },
+    "stlTriangles": 82418,
+    "stl": "2f80ece7b65b7f959188d4c97943bf39f6f84d8a6ee6ff81b90120c6a4ebd167",
+    "obj": "113f4f30a7efe91c37a5b1e8fc4191889e48946e9ba2fa74b7ed9d5b25652476",
+    "3mf": "76c68d7c52c47855801c10cc5593fb6a659c3576f094aad976cb581d3a90a5c9",
+    "step": "1a9c05c7fc2e60f8fb95feeb1550fa687c888d55007439e1246c0ff4ee79a4f8"
+  },
+  "holepattern.json": {
+    "volumes": {
+      "b1 Plate": 74370.7
+    },
+    "stlTriangles": 17252,
+    "stl": "9cf0647e2fccf8e227d65abe38b2041a9c314cdc3ea3c1a3a90e81447797805a",
+    "obj": "2f46e946071facf533649cb0b5bd3a47a896ab1229b8b0795f46a33e8863af04",
+    "3mf": "26ba255a1d20fba3167393c36b9859cc48e54b2ea2982c97a07685c4003b7f8d",
+    "step": "c7ec77361b653f3c2c9c92c8a20d3499ece57c1dce71432fe9413994dd8bdce9"
+  },
+  "holepattern-shapes.json": {
+    "volumes": {
+      "b1wno12c726 Plate": 240697.5
+    },
+    "stlTriangles": 5528,
+    "stl": "0c6a21c371d66da7b358eb53c844e2af1c917432a8ff05e6209427adbeca73e3",
+    "obj": "0bd174bcda1cc8e6b59c65f278dade6f9effc145937c53121162fe9cae13ee7e",
+    "3mf": "b0ee938f0fa4d44be4e13e167230f286c1575299e1a49a6c626d7a12a6c5b4ae",
+    "step": "f9b3c9463efa4876989a7537045e6ba5ce34e83dcac8d7eb8869ced93c0d00e5",
+    "dxf": "d0749316c3de165b27dbd5f10d18dfe0a58691d79e5a1dd860e73cdb594b57ac"
+  },
+  "gears.json": {
+    "volumes": {
+      "b5574g3rttig Spur gear 18 teeth m2": 7418,
+      "b55753zj9b1ej Bevel gear 16 teeth m2": 3440.7,
+      "b55758qaph1h2 Rack 10 teeth m2": 3673.8
+    },
+    "stlTriangles": 5520,
+    "stl": "be46a4533ef93aa6d79082822e1b062fb74cf4325864ecc8930799d5f791fbc1",
+    "obj": "9a87cfcfca3762adf7d6fc2e84bbfd84510e50f60d6f20e3882ae168a663c7bf",
+    "3mf": "f9bea3d52e5d75d8be22d7d3296bf117b032fa994fd307e60d76c5c4f643b5d8",
+    "step": "5189b11c0822425f5aa87dbbac671fe52c149ba32afb13f20b2f6b0df8f76376",
+    "dxf": "9f3251cd1b6006553eb9cabce2ac7658b47fd911dd78cedb79c385e9786ec2c9"
+  },
+  "nameplate.json": {
+    "volumes": {
+      "b81pgymqqrt Name plate Max": 2042,
+      "b81pgytbv5u Name plate Max text": 166.2,
+      "b81ph4om7n1a Name plate Workshop 12": 4466.4
+    },
+    "stlTriangles": 13518,
+    "stl": "f063b52d6514b9d6eb373ab264c03ccae8ddddcf55a98e412ae3b9282b1653e6",
+    "obj": "0d3a2bcf3c81eb8ef7e802a2c815f2e564fab4b0f4080413332fc41f7b54fbcd",
+    "3mf": "a9e5e084f502e5af8d0d0be41a6a4463521eb1ece5e90bf58070738b162429fa",
+    "step": "c49042144963bbfd239e25226deeebe26878bea526d38bff91e7cb9c4dc217ad",
+    "dxf": "d52d8151c6b8e838cadcf6f8e7c103d09d7194667c0a37b82814ded1a61ac621"
+  },
+  "advanced-chord-fillet-cone.json": {
+    "volumes": {
+      "b1 Cone": 3655.8
+    },
+    "stlTriangles": 8564,
+    "stl": "c3b2d2014104ac79834ced08b055568f108d64c27d44f4f7ea7c7d5690b6f938",
+    "obj": "daccb483dd35eabb76cb3d60e7b1ae8f98d7cc9ea258bc92713e906fba11cd3e",
+    "3mf": "797f5255d4f2c14ff1fa4bf34f32d21ae56527f520bfb7ac2d6ef0608a126878",
+    "step": "d09b5fef2ff4698a611117f7608b85a235d207dd09ecc569334f11b040d77848"
+  },
+  "advanced-shell-chain-cone.json": {
+    "volumes": {
+      "b1 Cone": 1629.1
+    },
+    "stlTriangles": 3380,
+    "stl": "01dac5cf5915f8e316ee96fcda3794acb945b47325292dca53ce3b3252112b5e",
+    "obj": "1b862275e022bc2d8d11ea5abf1435974d49d575151363c276f43009d2924c46",
+    "3mf": "ad499913fffceb7e8ff267e5f8defeceb33e048cef1d7eb0495c5092bbe6061e",
+    "step": "72061a8c05cb120f181e33baae6a1c48fd84dcb4fcfafaa07180169a04097f3c"
+  },
+  "painted-cube.json": {
+    "volumes": {
+      "b1 Cube": 8000
+    },
+    "stlTriangles": 12,
+    "stl": "704741e88a33c5ad29870a99645d88b70b5eb5a6690b97c18737bc34614d0deb",
+    "obj": "250e61e153e01975331572717f35ef65ae2a25db523fd4e4b91637527b43bcab",
+    "3mf": "8b5dc0598cacd12becbac374bc4ef7e61cedd3b676c14363b6866722b7142e0b",
+    "step": "dbbfa1389e1093e0a90cb36ebe046665aee8d0f36d4933442921c254c24bf9d0"
+  },
+  "gears-helical.json": {
+    "volumes": {
+      "b8za7c3bot34d Helical gear 16 teeth m2": 8760.3,
+      "b8zab5i68w7sl Helical gear 24 teeth m2": 19531.5
+    },
+    "stlTriangles": 11348,
+    "stl": "f5d994863d0a197b204a9cf7d35968004d3121a917b6313708c3f14bf45c73a3",
+    "obj": "17552987be8503f2b2197f6d546b3cd6da4a147ccfd4f7b99b71090cbbab9b29",
+    "3mf": "54bd1253cfe51dce05afd205b009849090efdf76e652e98e4a927ed0a8d39cd8",
+    "step": "944ae65a86b5f30cc8cf8f25d1ff3bed9e7659dee0a04795aaae0c6133d659b1",
+    "dxf": "1b9b0105e9eeac700dec1cc095d70a5e6fd48f0b2844166a6673d71dc9d9fd2b"
+  },
+  "knurl.json": {
+    "volumes": {
+      "b3y1vjo0rq6x Knurled knob 20 x 15": 4168.9,
+      "b3y1vx85axhb Hex knob": 7145.1,
+      "b3y1w3a8auk6 D knob": 663.1,
+      "b3y1wkg4ftxk Fine knob": 24471.5
+    },
+    "stlTriangles": 3280,
+    "stl": "52a9ef42b041e089f274ed296ec4489a2139012f9aa40f5339ccb39ced1ef5a7",
+    "obj": "fe765f1bdf398539e7a87cda565178671176e0044959eb1200b10b26327affc9",
+    "3mf": "d140e64fc15d5dbff015a4b9765aa003d3a4a4bf8969e0483b2b0e1872b8cebb",
+    "step": "2a013002c11f0cb943cee78ec7a16466c163e0d07d47df2b164781a645aba774",
+    "dxf": "eb6326c48fc24821a54cef40fcca977d1a16e73cfbc61245e8f3b0ecee58b174"
+  },
+  "codecad.json": {
+    "volumes": {
+      "b1 L bracket 1": 13213.8
+    },
+    "stlTriangles": 1036,
+    "stl": "c99e331c5b95b15d638bb8bea8ef145f1a1cad2b647e61fc1fbc93e9aadf6aed",
+    "obj": "8c393a0f5d2b291fab031894528d65999e537ce614467a616e56b4602f7f474a",
+    "3mf": "5aa9a4f29986147aa34de9dcb92c3974086802394d1d0c91cf5370f64c6466a5",
+    "step": "94ad7d1a5420b1d72993c45a7a2225872e9b568cc87badb14c4c557c1cfb0c2a"
+  },
+  "spring.json": {
+    "volumes": {
+      "b0 Open spring": 892.6,
+      "b1 Flat spring": 880.7,
+      "b2 Fine left spring": 215.4,
+      "b3 Heavy spring": 2728.1
+    },
+    "stlTriangles": 866944,
+    "stl": "c7ee11285cc064acdac72328120fe7a22bc7353a013c3d589e6dfd2a9ec30589",
+    "obj": "a1db5a21bf4a206318583f3be2119750ea36b6317a907c004f3cbc92bc0c2478",
+    "3mf": "266f3fc84ddaab01e069650ba91c151acd64741ddf8e1835fafbb0f36b8b4c20",
+    "step": "1299eae9c78158bca6be4ab803ed872c147d5e1144b664c8e74b2035890917f0"
+  },
+  "import-stl-mesh-join-cut.json": {
+    "volumes": {
+      "b1 b1": 5255.1,
+      "b2 b2": 5260.2
+    },
+    "stlTriangles": 420,
+    "stl": "2a52e58bbb9ba2497f2aa3a55b398a0e31de63f52371fe4adda46b0f70ab91ba",
+    "obj": "96601ba666b8f4dce6df9b47c75d67cb870eb463e5825d9760d2c50619e3deb0",
+    "3mf": "f11b2647343857ce72c049b48af3d0446f727f8fa37cc71ff521e13500f7f5b4",
+    "step": "4ef12cc8b54bba2a1225dcba97af3155e72f0226d0f4e03f9643f470ff13be23"
+  }
+}

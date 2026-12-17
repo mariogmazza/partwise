@@ -1,0 +1,1018 @@
+// The pictures of the user guide. Each scene builds one situation in the
+// running editor and takes its screenshots. `ctx` comes from
+// guide-screenshots.mjs: ctx.t(key) is the interface's own wording in the
+// current language, ctx.mcp(action, params) drives the editor, ctx.shot(name)
+// writes docs/guide/images/<language>/<name>.webp.
+
+import { readFileSync } from "node:fs";
+
+const BLUE = "#3f8fd2";
+const ORANGE = "#e0793a";
+const GREEN = "#5aa469";
+
+/** Opens the editor on an empty plate. */
+async function freshEditor(ctx) {
+  await ctx.goto("/?editor=1");
+  await ctx.clearScene();
+}
+
+/** The status pill fades by itself; waiting keeps it out of the picture. */
+async function quiet(ctx, ms = 4500) {
+  await ctx.wait(ms);
+}
+
+async function create(ctx, params) {
+  // Named the way the editor names a shape a person drops in, in the reader's language.
+  const name = params.name ?? ctx.t(`shape.${params.kind}`);
+  const created = await ctx.mcp("create_shape", { ...params, name });
+  return created.object?.id ?? created.id;
+}
+
+async function select(ctx, ids) {
+  await ctx.mcp("select_objects", { ids });
+  await ctx.wait(500);
+}
+
+/**
+ * Frames areas of the editor and names them with the interface's own words, for the labelled overview.
+ * `top` cuts the frame off above (the ribbon without the title row); `place` puts the name below, left or right of it.
+ */
+async function labelAreas(ctx, areas) {
+  const named = areas.map((area) => ({ ...area, text: ctx.t(area.key) }));
+  const missing = await ctx.evaluate(`(() => {
+    const areas = ${JSON.stringify(named)};
+    const layer = document.createElement("div");
+    layer.style.cssText = "position:fixed;inset:0;z-index:100000;pointer-events:none;font:600 13px system-ui,sans-serif";
+    document.body.append(layer);
+    const missing = [];
+    for (const area of areas) {
+      const element = document.querySelector(area.selector);
+      const box = element?.getBoundingClientRect();
+      if (!box || box.width === 0) { missing.push(area.selector); continue; }
+      const top = Math.max(box.top, area.top ?? 0);
+      const frame = document.createElement("div");
+      frame.style.cssText = "position:absolute;border:2px solid #d9480f;border-radius:8px;box-sizing:border-box;"
+        + "left:" + (box.left + 1) + "px;top:" + (top + 1) + "px;width:" + (box.width - 2) + "px;height:" + (box.bottom - top - 2) + "px";
+      const label = document.createElement("div");
+      label.textContent = area.text;
+      label.style.cssText = "position:absolute;background:#d9480f;color:#fff;padding:2px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)";
+      layer.append(frame, label);
+      const size = label.getBoundingClientRect();
+      const middle = (box.left + box.right) / 2;
+      const position = area.place === "right" ? [box.right + 8, (top + box.bottom - size.height) / 2]
+        : area.place === "left" ? [box.left - size.width - 8, top + 12]
+        : [Math.max(4, Math.min(innerWidth - size.width - 4, area.selector === ".view-cube" || area.selector === ".camera-controls" ? box.left : middle - size.width / 2)), box.bottom + 3];
+      label.style.left = position[0] + "px";
+      label.style.top = position[1] + "px";
+    }
+    return missing;
+  })()`);
+  if (missing.length) throw new Error(`Not on screen: ${missing.join(", ")}`);
+}
+
+/** A small, good-looking starting point: a plate with a few bodies. */
+async function sampleParts(ctx) {
+  const box = await create(ctx, { kind: "box", x: -20, z: 0, width: 30, depth: 30, height: 20, color: BLUE });
+  const cylinder = await create(ctx, { kind: "cylinder", x: 22, z: 4, width: 26, depth: 26, height: 30, color: ORANGE });
+  return { box, cylinder };
+}
+
+export const scenes = {
+  async "start-page"(ctx) {
+    await ctx.goto("/", 5000);
+    await ctx.shot("start-page");
+  },
+
+  async "editor-overview"(ctx) {
+    await freshEditor(ctx);
+    const { box } = await sampleParts(ctx);
+    await select(ctx, [box]);
+    await quiet(ctx);
+    await ctx.shot("editor-overview");
+  },
+
+  async "editor-areas"(ctx) {
+    await freshEditor(ctx);
+    const { box } = await sampleParts(ctx);
+    await ctx.wait(2500);
+    await ctx.click(ctx.t("editor.tool.showOutliner"));
+    await select(ctx, [box]);
+    await quiet(ctx);
+    // The status pill is hidden for every other picture; here it is one of the areas, so a copy puts a message in it.
+    await ctx.evaluate(`[...document.querySelectorAll("style")].filter((style) => style.textContent.includes(".editor-status{display:none")).forEach((style) => style.remove()); true`);
+    await ctx.key("c", 2);
+    await labelAreas(ctx, [
+      { selector: ".secondary-toolbar", key: "area.ribbon", top: 46, place: "below" },
+      { selector: ".view-cube", key: "view.cube", place: "below" },
+      { selector: ".camera-controls", key: "camera.controls", place: "below" },
+      { selector: ".editor-status", key: "area.statusMessage", place: "right" },
+      { selector: ".outliner-panel", key: "area.objectList", place: "below" },
+      { selector: ".shape-inspector", key: "inspector.properties", place: "left" },
+    ]);
+    await ctx.shot("editor-areas");
+  },
+
+  async "shape-menu"(ctx) {
+    await freshEditor(ctx);
+    const { box, cylinder } = await sampleParts(ctx);
+    // Two custom shapes, so the picture shows that section filled.
+    await ctx.mcp("save_custom_shape", { ids: [box, cylinder], name: ctx.language === "de" ? "Halter" : "Bracket", location: "browser" });
+    await ctx.mcp("save_custom_shape", { ids: [cylinder], name: ctx.language === "de" ? "Abstandshülse" : "Spacer", location: "browser" });
+    await select(ctx, []);
+    await ctx.clickSelector(".shape-menu-trigger");
+    await ctx.wait(800);
+    await ctx.shot("shape-menu");
+  },
+
+  async "hole-before"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 40, depth: 40, height: 20, color: BLUE });
+    const hole = await create(ctx, { kind: "cylinder", x: 0, z: 0, width: 16, depth: 16, height: 30, color: ORANGE });
+    await ctx.mcp("update_object", { id: hole, hole: true });
+    await select(ctx, [hole]);
+    await quiet(ctx);
+    await ctx.shot("hole-before");
+    await ctx.mcp("group_objects", { ids: [box, hole] });
+    await ctx.wait(2500);
+    await select(ctx, []);
+    await ctx.shot("hole-after");
+  },
+
+  async "fillet-tool"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 40, depth: 40, height: 25, color: BLUE });
+    await select(ctx, [box]);
+    await ctx.click(ctx.t("editor.tool.fillet"));
+    await ctx.wait(4500);
+    await ctx.shot("fillet-tool");
+    await ctx.click(ctx.t("edge.allSharpEdges"));
+    await ctx.setField(ctx.t("edge.radius"), 4);
+    await ctx.wait(3500);
+    await ctx.shot("fillet-preview");
+  },
+
+  async "hollow-tool"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 44, depth: 44, height: 30, color: GREEN });
+    await select(ctx, [box]);
+    await ctx.click(ctx.t("editor.tool.hollow"));
+    await ctx.wait(1200);
+    await ctx.shot("hollow-panel");
+  },
+
+  async "hollow-result"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 44, depth: 44, height: 30, color: GREEN });
+    await ctx.mcp("hollow_object", { id: box, thickness: 3, openings: "top", edges: "round" });
+    await ctx.wait(5000);
+    await select(ctx, []);
+    await ctx.shot("hollow-result");
+  },
+
+  // The Hollow tool leaves any side open: a drawer slot from a box.
+  async "hollow-sides"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 44, depth: 44, height: 30, color: GREEN });
+    await ctx.mcp("hollow_object", { id: box, thickness: 3, openings: ["front"], edges: "round" });
+    await ctx.wait(5000);
+    await select(ctx, []);
+    await ctx.shot("hollow-sides");
+  },
+
+  // A group cut with a hole, in its parts' colours (the Multicolor switch).
+  async "group-multicolor"(ctx) {
+    await freshEditor(ctx);
+    const body = await create(ctx, { kind: "box", x: 0, z: 0, width: 44, depth: 44, height: 24, color: ORANGE });
+    const peg = await create(ctx, { kind: "cylinder", x: 12, z: -12, width: 18, depth: 18, height: 40, color: BLUE });
+    const hole = await create(ctx, { kind: "cylinder", x: -8, z: 8, width: 18, depth: 18, height: 40, color: GREEN });
+    await ctx.mcp("update_object", { id: hole, hole: true });
+    const group = await ctx.mcp("group_objects", { ids: [body, peg, hole] });
+    const id = group.object?.id ?? group.id;
+    await ctx.mcp("update_object", { id, multicolor: true });
+    await ctx.wait(4000);
+    await select(ctx, [id]);
+    await ctx.wait(1500);
+    await ctx.shot("group-multicolor");
+  },
+
+  // A plate made 40 mm longer whose group keeps its holes and small parts (Discussion #526): the corner holes
+  // stay round, 5 mm from the corners, the slot stays in the middle, and the setting shows in the group's card.
+  async "group-keep-parts"(ctx) {
+    await freshEditor(ctx);
+    const plate = await create(ctx, { kind: "box", x: 0, z: 0, width: 100, depth: 60, height: 4, color: BLUE });
+    const holes = [];
+    for (const [x, z] of [[-42, -22], [42, -22], [-42, 22], [42, 22]]) holes.push(await create(ctx, { kind: "cylinder", x, z, width: 6, depth: 6, height: 4, color: GREEN }));
+    holes.push(await create(ctx, { kind: "box", x: 0, z: 0, width: 24, depth: 6, height: 4, color: GREEN }));
+    for (const hole of holes) await ctx.mcp("update_object", { id: hole, hole: true });
+    const group = await ctx.mcp("group_objects", { ids: [plate, ...holes] });
+    const id = group.object?.id ?? group.id;
+    await ctx.mcp("update_object", { id, groupResize: "keepParts", width: 140 });
+    await ctx.wait(2500);
+    await select(ctx, [id]);
+    await ctx.click(ctx.t("view.top"));
+    await ctx.wait(1500);
+    await ctx.click(ctx.t("camera.focusSelection")).catch(() => {});
+    await quiet(ctx, 3000);
+    await ctx.shot("group-keep-parts");
+  },
+
+  // Align faces: the part that moves is selected and the tool is open.
+  async "mate-faces"(ctx) {
+    await freshEditor(ctx);
+    const left = await create(ctx, { kind: "box", x: -26, z: 0, width: 30, depth: 30, height: 24, color: BLUE });
+    await create(ctx, { kind: "box", x: 24, z: 6, width: 30, depth: 30, height: 30, color: ORANGE, rotation: 20 });
+    await select(ctx, [left]);
+    await ctx.click(ctx.t("editor.tool.mateFaces"));
+    await ctx.wait(1500);
+    await ctx.shot("mate-faces");
+  },
+
+  // A turned body shows its angles under it, and the Rotation card in its settings takes them.
+  async "rotation-card"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 36, depth: 24, height: 20, color: GREEN, rotation: 35, rotationX: 0, rotationZ: 12 });
+    await select(ctx, [box]);
+    await ctx.wait(1500);
+    await ctx.evaluate(`(() => { const card = [...document.querySelectorAll("button, summary, h3, strong")].find((el) => el.textContent.trim() === ${JSON.stringify(ctx.t("inspector.rotation"))}); card?.click(); return Boolean(card); })()`);
+    await ctx.wait(1000);
+    await ctx.evaluate(`(() => { const card = [...document.querySelectorAll("button, summary, h3, strong")].find((el) => el.textContent.trim() === ${JSON.stringify(ctx.t("inspector.rotation"))}); card?.scrollIntoView({ block: "start" }); return Boolean(card); })()`);
+    await ctx.wait(600);
+    await ctx.shot("rotation-card");
+  },
+
+  async "pattern-tool"(ctx) {
+    await freshEditor(ctx);
+    const plate = await create(ctx, { kind: "cylinder", x: 0, z: 0, width: 60, depth: 60, height: 6, color: BLUE });
+    const hole = await create(ctx, { kind: "cylinder", x: 20, z: 0, width: 6, depth: 6, height: 10, color: ORANGE });
+    await ctx.mcp("update_object", { id: hole, hole: true });
+    await select(ctx, [hole]);
+    await ctx.click(ctx.t("editor.tool.array"));
+    await ctx.wait(800);
+    await ctx.click(ctx.t("array.mode.circle"));
+    await ctx.wait(1500);
+    await ctx.shot("pattern-tool");
+  },
+
+  async "object-list"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 40, depth: 40, height: 20, name: ctx.language === "de" ? "Grundplatte" : "Base plate", color: BLUE });
+    const hole = await create(ctx, { kind: "cylinder", x: 0, z: 0, width: 14, depth: 14, height: 30, name: ctx.language === "de" ? "Bohrung" : "Bore", color: ORANGE });
+    await ctx.mcp("update_object", { id: hole, hole: true });
+    await create(ctx, { kind: "sphere", x: 45, z: 5, width: 20, depth: 20, height: 20, color: GREEN });
+    await ctx.mcp("group_objects", { ids: [box, hole] });
+    await ctx.wait(2500);
+    await ctx.click(ctx.t("editor.tool.showOutliner"));
+    await ctx.wait(1000);
+    await ctx.shot("object-list");
+  },
+
+  async "settings-printer"(ctx) {
+    await freshEditor(ctx);
+    await sampleParts(ctx);
+    await ctx.evaluate(`window.dispatchEvent(new Event("layerling:open-workspace-settings")); true`);
+    await ctx.wait(1000);
+    await ctx.click(ctx.t("workspace.workplane"), "button, [role=tab]");
+    await ctx.wait(800);
+    await ctx.chooseOption("Bambu Lab A1");
+    await ctx.shot("settings-workplane");
+  },
+
+  async "export-panel"(ctx) {
+    await freshEditor(ctx);
+    const { box } = await sampleParts(ctx);
+    await select(ctx, [box]);
+    await ctx.click(ctx.t("editor.export"));
+    await ctx.wait(1200);
+    await ctx.shot("export-panel");
+  },
+
+  async "import-panel"(ctx) {
+    await freshEditor(ctx);
+    await ctx.click(ctx.t("editor.import"));
+    await ctx.wait(1200);
+    await ctx.shot("import-panel");
+  },
+
+  async "shortcuts"(ctx) {
+    await freshEditor(ctx);
+    await sampleParts(ctx);
+    await ctx.click(ctx.t("editor.keyboardShortcuts"));
+    await ctx.wait(1000);
+    await ctx.shot("shortcuts");
+  },
+
+  async "curved-text"(ctx) {
+    await freshEditor(ctx);
+    await create(ctx, { kind: "cylinder", x: 0, z: 0, width: 64, depth: 64, height: 4, color: BLUE });
+    const text = await create(ctx, { kind: "text", x: 0, z: 0, elevation: 4, height: 3, text: "layerling", color: ORANGE });
+    await ctx.mcp("update_object", { id: text, textCurved: true, textRadius: 20, textSize: 8 });
+    await select(ctx, [text]);
+    await ctx.click(ctx.t("view.top"));
+    await ctx.wait(1500);
+    await ctx.reveal(ctx.t("prop.textFlipped"));
+    await ctx.shot("curved-text");
+  },
+
+  // A name tag turned over: the card's Back side with its text, and the text sunk into the underside.
+  async "name-tag-back"(ctx) {
+    await freshEditor(ctx);
+    // Capitals: the plate is one block then, and two lines fit on it.
+    const text = await create(ctx, { kind: "text", x: 0, z: 0, height: 2, text: "ANNA", color: "#ffffff" });
+    await ctx.mcp("layer_text", { id: text, keyring: true, back: { text: "0151 2345678\nanna@example.com", fill: "#ffffff" } });
+    await ctx.wait(2500);
+    const tag = (await ctx.mcp("get_scene")).shapes?.[0]?.id;
+    await select(ctx, [tag]);
+    await ctx.click(ctx.t("tagBack.back"));
+    await ctx.wait(800);
+    // With Back chosen the editor itself shows the tag turned over; from above its underside is seen.
+    await ctx.click(ctx.t("view.top"));
+    await quiet(ctx, 3000);
+    await ctx.shot("name-tag-back");
+  },
+
+  // Split into several pieces at once: four on a box 100 mm tall, as the chapter's example has it.
+  async "split-pieces"(ctx) {
+    await freshEditor(ctx);
+    const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 40, depth: 40, height: 100, color: BLUE });
+    await select(ctx, [box]);
+    await ctx.click(ctx.t("camera.focusSelection")).catch(() => {});
+    await ctx.click(ctx.t("camera.zoomOut")).catch(() => {});
+    await ctx.click(ctx.t("editor.tool.split"));
+    await ctx.wait(1200);
+    // The field after the label "Pieces": setField would take the first field of the panel, the plane's position.
+    const set = await ctx.evaluate(`(() => {
+      const wanted = ${JSON.stringify(ctx.t("split.pieces"))};
+      const label = [...document.querySelectorAll("label, span, div, strong")].find((candidate) => candidate.children.length === 0 && candidate.textContent.trim() === wanted && candidate.getBoundingClientRect().width > 0);
+      if (!label) return "no label";
+      const input = [...document.querySelectorAll("input:not([type=range]):not([type=checkbox])")].find((candidate) => label.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (!input) return "no input";
+      input.focus();
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value").set.call(input, "4");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      input.blur();
+      label.scrollIntoView({ block: "center" });
+      return "ok";
+    })()`);
+    if (set !== "ok") throw new Error(`split-pieces: ${set}`);
+    await quiet(ctx, 2500);
+    await ctx.shot("split-pieces");
+  },
+
+  async "thread-screw"(ctx) {
+    await freshEditor(ctx);
+    const screw = await create(ctx, { kind: "thread", threadRole: "screw", threadDiameter: 8, height: 30, color: ORANGE });
+    await select(ctx, [screw]);
+    await quiet(ctx, 1500);
+    await ctx.shot("thread-screw");
+  },
+};
+
+
+/** Opens the sketch editor for an extruded sketch and draws an L-shaped outline. */
+async function drawOutline(ctx) {
+  await ctx.goto("/?editor=1");
+  await ctx.click(ctx.t("editor.modeSketch"));
+  await ctx.wait(1500);
+  // The "Sketch to 3D" menu is gone: the sketch ribbon offers the extrude button itself.
+  await ctx.click(ctx.t("sketch.extrude"), undefined, true);
+  await ctx.wait(2500);
+  const points = [[430, 250], [640, 250], [640, 400], [540, 400], [540, 560], [430, 560], [430, 250]];
+  for (const [x, y] of points) await ctx.mouse(x, y);
+}
+
+scenes["sketch"] = async (ctx) => {
+  await drawOutline(ctx);
+  await ctx.shot("sketch-outline");
+  await ctx.click(ctx.t("sketch.filletCorner"));
+  await ctx.setField(ctx.t("sketch.filletRadius"), 12);
+  await ctx.shot("sketch-fillet");
+  await ctx.clickSelector("button[aria-label='" + ctx.t("sketch.apply") + "']").catch(() => ctx.click(ctx.t("sketch.apply")));
+  await ctx.wait(800);
+  await ctx.click(ctx.t("sketch.finishSketch"));
+  await ctx.wait(3500);
+  await ctx.shot("sketch-result");
+};
+
+// Trace on a drawn house with a tree behind it (scripts/guide-assets/trace-house.webp, free to use): traced as the
+// object with the threshold lowered for its light wall, the tree cut away with the magnetic lasso, the eight window
+// panes picked as holes; then the house as a body. Points are given in the picture's 1254-pixel original.
+const TRACE_HOUSE = readFileSync(new URL("./guide-assets/trace-house.webp", import.meta.url)).toString("base64");
+const TRACE_HOUSE_LASSO = [
+  [441, 414], [446, 340], [432, 262], [395, 190], [330, 140], [255, 130], [180, 152], [112, 222], [54, 330], [31, 450],
+  [38, 580], [78, 690], [128, 768], [188, 812], [200, 818], [196, 866], [193, 930], [194, 998], [226, 998], [229, 950],
+  [236, 922], [270, 920], [274, 800], [274, 684], [222, 680], [172, 676], [166, 660], [250, 586], [340, 503], [441, 414],
+];
+const TRACE_HOUSE_PANES = [[355, 733], [455, 733], [355, 830], [455, 830], [810, 733], [910, 733], [810, 830], [910, 830]];
+
+scenes["trace-house"] = async (ctx) => {
+  await ctx.goto("/?editor=1");
+  await ctx.click(ctx.t("editor.modeSketch"));
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("sketch.extrude"), undefined, true);
+  await ctx.wait(2500);
+  await ctx.click(ctx.t("sketch.select"));
+  // The picture as if chosen with Add image.
+  await ctx.evaluate(`(() => {
+    const bytes = Uint8Array.from(atob(${JSON.stringify(TRACE_HOUSE)}), (character) => character.charCodeAt(0));
+    const input = document.querySelector('input.hidden-file-input[accept^="image/png"]');
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], "house.webp", { type: "image/webp" }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  })()`);
+  await ctx.wait(2500);
+  await ctx.key("f");
+  await ctx.wait(1200);
+  await ctx.click(ctx.t("sketch.traceImage"));
+  await ctx.wait(3500);
+  await ctx.click(ctx.t("sketch.traceObject"));
+  await ctx.wait(2000);
+  await ctx.setField(ctx.t("sketch.traceThreshold"), 4);
+  await ctx.wait(2500);
+  const box = JSON.parse(await ctx.evaluate(`JSON.stringify(document.querySelector(".sketch-reference-images image").getBoundingClientRect())`));
+  const at = ([x, y]) => [box.x + (box.width * x) / 1254, box.y + (box.height * y) / 1254];
+  await ctx.click(ctx.t("sketch.traceLasso"));
+  await ctx.wait(1200);
+  for (const point of TRACE_HOUSE_LASSO) await ctx.mouse(...at(point));
+  await ctx.wait(2500);
+  await ctx.chooseOption(ctx.t("sketch.traceTrim"));
+  await ctx.wait(2000);
+  await ctx.click(ctx.t("sketch.tracePickAreas"));
+  for (const point of TRACE_HOUSE_PANES) {
+    await ctx.mouse(...at(point));
+    await ctx.wait(700);
+  }
+  await ctx.click(ctx.t("sketch.tracePickAreas"));
+  await ctx.wait(1500);
+  await ctx.mouse(box.x + box.width + 40, box.y + box.height + 40, "move");
+  await ctx.shot("trace-house");
+  await ctx.click(ctx.t("sketch.traceApply"));
+  await ctx.wait(3000);
+  // Off the picture, so the new points are no longer selected and Finish sketch builds the body.
+  await ctx.mouse(box.x + box.width + 60, box.y + box.height / 2);
+  await ctx.wait(800);
+  await ctx.click(ctx.t("sketch.finishSketch"));
+  // Building the exact body from the traced curves takes a while: wait until the sketch ribbon has gone.
+  for (let tries = 0; tries < 60; tries += 1) {
+    await ctx.wait(1000);
+    if (!(await ctx.evaluate(`Boolean(document.querySelector(".sketch-edit-section"))`))) break;
+  }
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("camera.focusSelection")).catch(() => {});
+  await ctx.wait(1500);
+  await ctx.mcp("select_objects", { ids: [] }).catch(() => {});
+  await quiet(ctx, 2000);
+  await ctx.shot("trace-house-body");
+};
+
+// A straight side bent into a curve, with its two handles.
+scenes["sketch-curve"] = async (ctx) => {
+  await drawOutline(ctx);
+  await ctx.mouse(485, 560);
+  await ctx.wait(600);
+  await ctx.click(ctx.t("sketch.curveLine"));
+  await ctx.wait(800);
+  await ctx.shot("sketch-curve");
+};
+
+scenes["tape-measure"] = async (ctx) => {
+  await freshEditor(ctx);
+  const { box } = await sampleParts(ctx);
+  await select(ctx, []);
+  await ctx.clickSelector(".tape-trigger");
+  await ctx.wait(800);
+  await ctx.shot("tape-menu");
+};
+
+scenes["open-group"] = async (ctx) => {
+  await freshEditor(ctx);
+  const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 40, depth: 40, height: 20, name: ctx.language === "de" ? "Grundplatte" : "Base plate", color: BLUE });
+  const hole = await create(ctx, { kind: "cylinder", x: 0, z: 0, width: 14, depth: 14, height: 30, name: ctx.language === "de" ? "Bohrung" : "Bore", color: ORANGE });
+  await ctx.mcp("update_object", { id: hole, hole: true });
+  await ctx.mcp("group_objects", { ids: [box, hole] });
+  await ctx.wait(2500);
+  // The object list is open from the start; a click is needed only when it was hidden.
+  await ctx.click(ctx.t("editor.tool.showOutliner")).catch(() => {});
+  await ctx.click(ctx.t("group.edit"));
+  await ctx.wait(2500);
+  await ctx.shot("open-group");
+};
+
+scenes["align"] = async (ctx) => {
+  await freshEditor(ctx);
+  const a = await create(ctx, { kind: "box", x: -20, z: -10, width: 30, depth: 20, height: 15, color: BLUE });
+  // A box, not a cylinder: the outline of a selected cylinder is drawn as many thin lines and looks striped in the picture.
+  const b = await create(ctx, { kind: "box", x: 25, z: 15, width: 24, depth: 24, height: 25, color: ORANGE });
+  await select(ctx, [a, b]);
+  await ctx.click(ctx.t("editor.tool.align"));
+  await ctx.wait(1200);
+  await ctx.shot("align");
+};
+
+scenes["printer-overhang"] = async (ctx) => {
+  await freshEditor(ctx);
+  await create(ctx, { kind: "box", x: 0, z: 0, width: 210, depth: 50, height: 30, color: BLUE });
+  await ctx.evaluate(`window.dispatchEvent(new Event("layerling:open-workspace-settings")); true`);
+  await ctx.wait(1000);
+  await ctx.click(ctx.t("workspace.workplane"), "button, [role=tab]");
+  // The A1 mini, as the guide says: its plate is narrower than the box, the A1's is not.
+  await ctx.chooseOption("Bambu Lab A1 mini");
+  await ctx.click(ctx.t("workspace.close"));
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("view.top"));
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("camera.home"));
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("camera.zoomOut"));
+  await ctx.click(ctx.t("camera.zoomOut"));
+  await ctx.wait(1500);
+  await ctx.mcp("select_objects", { ids: [] });
+  await ctx.shot("printer-overhang");
+};
+
+scenes["print-check"] = async (ctx) => {
+  await freshEditor(ctx);
+  // A tray open at the top: walls of 2 mm, the one on the right only 0.6 mm - too thin for a 0.4 mm nozzle.
+  const tray = await create(ctx, { kind: "box", x: 0, z: 0, width: 30, depth: 20, height: 20, color: "#c9ced6" });
+  const hollow = await create(ctx, { kind: "box", x: 0.7, z: 0, elevation: 2, width: 27.4, depth: 16, height: 20, hole: true });
+  const group = await ctx.mcp("group_objects", { ids: [tray, hollow] });
+  await ctx.mcp("update_object", { id: group.object?.id ?? group.id, name: ctx.t("shape.box") });
+  await ctx.mcp("select_objects", { ids: [] });
+  await ctx.evaluate(`localStorage.setItem("layerling.printCheck", JSON.stringify({ nozzle: 0.4 })); true`);
+  await ctx.click(ctx.t("editor.tool.printCheck"));
+  await ctx.wait(6000);
+  await ctx.click(`${ctx.t("printCheck.show")}: ${ctx.t("printCheck.thin.title")}`);
+  await quiet(ctx, 3000);
+  await ctx.shot("print-check");
+  await ctx.key("Escape");
+};
+
+scenes.paint = async (ctx) => {
+  await freshEditor(ctx);
+  // A box painted with the three tools: its top filled, a round patch on the front, a star drawn round on the side.
+  const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 40, depth: 40, height: 30, color: "#1c7ed6" });
+  const star = Array.from({ length: 24 }, (_, index) => {
+    const angle = (index / 24) * Math.PI * 2;
+    const reach = index % 2 ? 4 : 10;
+    return [Math.cos(angle) * reach, 15 + Math.sin(angle) * reach];
+  });
+  await ctx.mcp("paint_object", { id: box, strokes: [
+    { mode: "fill", color: "#f2cf10", point: [0, 30, 0] },
+    { mode: "circle", color: "#ffffff", point: [0, 15, 20], diameter: 14 },
+    { mode: "lasso", color: "#2f9e44", view: "right", outline: star },
+  ] });
+  await select(ctx, [box]);
+  await ctx.click(ctx.t("paint.title"));
+  await quiet(ctx, 4500);
+  await ctx.shot("paint");
+  await ctx.key("Escape");
+};
+
+scenes["editor-dark"] = async (ctx) => {
+  await freshEditor(ctx);
+  await sampleParts(ctx);
+  await ctx.evaluate(`localStorage.setItem("layerling.theme", "dark"); true`);
+  try {
+    await ctx.goto("/?editor=1", 6000);
+    await ctx.clearScene();
+    await sampleParts(ctx);
+    await select(ctx, []);
+    await ctx.shot("editor-dark");
+  } finally {
+    await ctx.evaluate(`localStorage.setItem("layerling.theme", "light"); true`);
+  }
+};
+
+scenes["quick-guide"] = async (ctx) => {
+  await freshEditor(ctx);
+  await sampleParts(ctx);
+  await ctx.click(ctx.t("editor.guide"));
+  await ctx.wait(1200);
+  await ctx.shot("quick-guide");
+};
+
+/** Switches the settings switch for edge lines on, through the open settings window. */
+async function switchEdgeLinesOn(ctx) {
+  const done = await ctx.evaluate(`(() => {
+    const wanted = ${JSON.stringify(ctx.t("workspace.edgeLines"))};
+    const row = [...document.querySelectorAll(".workspace-modal-body label, .workspace-modal-body div")].find((element) =>
+      element.textContent.trim().startsWith(wanted) && element.querySelector("input[type=checkbox]"));
+    const box = row?.querySelector("input[type=checkbox]");
+    if (!box) return false;
+    if (!box.checked) box.click();
+    return true;
+  })()`);
+  if (!done) throw new Error("Edge lines switch not found");
+  await ctx.wait(800);
+}
+
+/** Types a value into a panel slider's number field, which takes it when the field is left. */
+async function setSliderValue(ctx, label, value) {
+  const done = await ctx.evaluate(`(() => {
+    const wanted = ${JSON.stringify(label)};
+    const name = [...document.querySelectorAll(".array-panel label, .array-panel span, .array-panel div")].find((element) =>
+      element.children.length < 3 && element.textContent.trim() === wanted && element.getBoundingClientRect().width > 0);
+    let scope = name;
+    let input = null;
+    for (let depth = 0; depth < 4 && !input; depth += 1) {
+      scope = scope?.parentElement;
+      input = scope?.querySelector("input:not([type=range]):not([type=checkbox])");
+    }
+    if (!input) return false;
+    input.focus();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    setter.call(input, ${JSON.stringify(String(value))});
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.blur();
+    return true;
+  })()`);
+  if (!done) throw new Error(`Slider "${label}" not found`);
+  await ctx.wait(700);
+}
+
+scenes["pattern-spiral"] = async (ctx) => {
+  await freshEditor(ctx);
+  const post = await create(ctx, { kind: "box", x: 22, z: 0, width: 10, depth: 10, height: 6, color: ORANGE });
+  await select(ctx, [post]);
+  await ctx.click(ctx.t("editor.tool.array"));
+  // The development server builds the panel the first time it is opened.
+  await ctx.wait(3000);
+  await ctx.click(ctx.t("array.mode.circle"));
+  await ctx.wait(800);
+  await setSliderValue(ctx, ctx.t("array.count"), 14);
+  await setSliderValue(ctx, ctx.t("array.rise"), 3);
+  await setSliderValue(ctx, ctx.t("array.radiusChange"), 1);
+  await ctx.wait(1500);
+  await ctx.shot("pattern-spiral");
+};
+
+scenes["property-reset"] = async (ctx) => {
+  // A taller window, so the arrows and the two buttons at the bottom of Properties are in one picture.
+  const width = ctx.WIDTH ?? 1280;
+  const height = ctx.HEIGHT ?? 800;
+  const setSize = ctx.setViewportSize
+    ?? ((w, h) => ctx.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false, screenWidth: w + 640, screenHeight: h + 400 }));
+  await setSize(width, 1180);
+  try {
+    await freshEditor(ctx);
+    // A cone as the toolbar makes it, then two values moved away from their defaults: each gets its arrow.
+    const cone = await create(ctx, { kind: "cone", x: 0, z: 0, color: BLUE });
+    await ctx.mcp("update_object", { id: cone, height: 34, topRadius: 5 });
+    await select(ctx, [cone]);
+    await quiet(ctx);
+    await ctx.shot("property-reset");
+  } finally {
+    await setSize(width, height);
+  }
+};
+
+scenes["settings-appearance"] = async (ctx) => {
+  await freshEditor(ctx);
+  await sampleParts(ctx);
+  await ctx.evaluate(`window.dispatchEvent(new Event("layerling:open-workspace-settings")); true`);
+  await ctx.wait(1000);
+  await ctx.click(ctx.t("workspace.appearance"), "button, [role=tab]");
+  await ctx.wait(800);
+  await switchEdgeLinesOn(ctx);
+  await ctx.shot("settings-appearance");
+};
+
+scenes["edge-lines"] = async (ctx) => {
+  await freshEditor(ctx);
+  await ctx.evaluate(`window.dispatchEvent(new Event("layerling:open-workspace-settings")); true`);
+  await ctx.wait(1000);
+  await ctx.click(ctx.t("workspace.appearance"), "button, [role=tab]");
+  await ctx.wait(800);
+  await switchEdgeLinesOn(ctx);
+  await ctx.click(ctx.t("workspace.close"));
+  await ctx.wait(800);
+  await create(ctx, { kind: "box", x: -34, z: 0, width: 28, depth: 28, height: 24, color: "#1f3a5f" });
+  await create(ctx, { kind: "cylinder", x: 4, z: 0, width: 28, depth: 28, height: 24, color: "#2e5e3e" });
+  await create(ctx, { kind: "cone", x: 42, z: 0, width: 28, depth: 28, height: 24, color: "#6b1f2a" });
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("edge-lines");
+};
+
+scenes["motor-shaft-bore"] = async (ctx) => {
+  await freshEditor(ctx);
+  const pulley = await create(ctx, { kind: "pulley", x: 0, z: 0, color: ORANGE });
+  await select(ctx, [pulley]);
+  // A pulley is small beside the grid: zoom in so its toothed rim and bore can be seen.
+  for (let step = 0; step < 3; step += 1) await ctx.click(ctx.t("camera.zoomIn"));
+  await ctx.wait(1500);
+  // The shaft list names the motors in every language alike (NEMA 17, 28BYJ-48 ...), so the entry is found by its name.
+  await ctx.chooseOption("NEMA 17");
+  await ctx.wait(1000);
+  // The bore settings lie further down the property panel: bring them into the picture.
+  await ctx.evaluate(`(() => { const select = [...document.querySelectorAll("select")].find((s) => [...s.options].some((o) => o.textContent.includes("NEMA 17"))); select?.scrollIntoView({ block: "center" }); return true; })()`);
+  await quiet(ctx, 1500);
+  await ctx.shot("motor-shaft-bore");
+};
+
+scenes["section-view"] = async (ctx) => {
+  await freshEditor(ctx);
+  const box = await create(ctx, { kind: "box", x: 0, z: 0, width: 44, depth: 44, height: 24, color: BLUE });
+  const hole = await create(ctx, { kind: "cylinder", x: 0, z: 0, width: 18, depth: 18, height: 30, color: ORANGE });
+  await ctx.mcp("update_object", { id: hole, hole: true });
+  await ctx.mcp("group_objects", { ids: [box, hole] });
+  await ctx.wait(2500);
+  await select(ctx, []);
+  await ctx.click(ctx.t("camera.sectionView"));
+  await ctx.wait(1500);
+  await ctx.wait(1000);
+  await ctx.shot("section-view");
+};
+
+scenes["settings-ribbon"] = async (ctx) => {
+  await freshEditor(ctx);
+  await ctx.evaluate(`window.dispatchEvent(new Event("layerling:open-workspace-settings")); true`);
+  await ctx.wait(1000);
+  await ctx.click(ctx.t("workspace.ribbon"), "button, [role=tab]");
+  await ctx.wait(1000);
+  await ctx.shot("settings-ribbon");
+};
+
+scenes["editor-silver"] = async (ctx) => {
+  // The theme is chosen before the one load of the editor, so no second load is needed.
+  await ctx.evaluate(`localStorage.setItem("layerling.theme", "silver"); true`);
+  try {
+    await freshEditor(ctx);
+    await sampleParts(ctx);
+    await select(ctx, []);
+    await ctx.shot("editor-silver");
+  } finally {
+    await ctx.evaluate(`localStorage.setItem("layerling.theme", "light"); true`);
+  }
+};
+
+// Chapter 8: the text settings, a name tag on two lines on a plate, and the QR code window.
+scenes["text-settings"] = async (ctx) => {
+  await freshEditor(ctx);
+  const text = await create(ctx, { kind: "text", x: 0, z: 0, height: 3, text: "layerling", color: ORANGE });
+  await select(ctx, [text]);
+  await ctx.wait(1500);
+  await ctx.reveal(ctx.t("prop.font"));
+  await quiet(ctx, 1500);
+  await ctx.shot("text-settings");
+};
+
+scenes["name-tag-plate"] = async (ctx) => {
+  await freshEditor(ctx);
+  const text = await create(ctx, { kind: "text", x: 0, z: 0, height: 2, text: "Anna Maria", color: "#ffffff" });
+  await ctx.mcp("layer_text", { id: text, keyring: true });
+  await ctx.wait(2500);
+  const tag = (await ctx.mcp("get_scene")).shapes?.[0]?.id;
+  await select(ctx, [tag]);
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("nameTag.twoLines"));
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("nameTag.plate"));
+  await ctx.wait(2500);
+  await ctx.reveal(ctx.t("nameTag.plate"));
+  await quiet(ctx, 1500);
+  await ctx.shot("name-tag-plate");
+};
+
+scenes["qr-code"] = async (ctx) => {
+  await freshEditor(ctx);
+  await ctx.clickSelector(".shape-menu-trigger");
+  await ctx.wait(1000);
+  await ctx.click(ctx.t("shape.qrCode"));
+  await ctx.wait(1500);
+  // The one text area of the QR window, found without its label (a label can be set out differently in a language).
+  await ctx.evaluate(`(() => { const area = document.querySelector("textarea"); if (!area) return false; area.focus(); const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; setter.call(area, "https://layerling.com"); area.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await ctx.wait(2000);
+  await ctx.shot("qr-code");
+};
+// Chapter 10: the framing square placed beside a body, and the protractor measuring an angle on the plate.
+scenes["framing-square"] = async (ctx) => {
+  await freshEditor(ctx);
+  await create(ctx, { kind: "box", x: 0, z: 0, width: 50, depth: 30, height: 16, color: BLUE });
+  await select(ctx, []);
+  await ctx.click(ctx.t("camera.cornerRulerTool"));
+  await ctx.wait(800);
+  await ctx.mouse(480, 520);
+  await ctx.wait(1500);
+  await quiet(ctx, 2000);
+  await ctx.shot("framing-square");
+};
+
+scenes["protractor"] = async (ctx) => {
+  await freshEditor(ctx);
+  await create(ctx, { kind: "box", x: -10, z: -6, width: 40, depth: 24, height: 12, color: BLUE });
+  await select(ctx, []);
+  await ctx.click(ctx.t("view.top"));
+  await ctx.wait(1500);
+  await ctx.click(ctx.t("camera.protractor"));
+  await ctx.wait(800);
+  await ctx.mouse(560, 470);
+  await ctx.mouse(780, 470);
+  await ctx.mouse(700, 280);
+  await ctx.wait(1500);
+  await quiet(ctx, 2000);
+  await ctx.shot("protractor");
+};
+// Chapter 9: a loft as a hose adapter: square at the bottom, round at the top, a wall, straight collars and a smooth transition.
+scenes["loft"] = async (ctx) => {
+  await freshEditor(ctx);
+  const loft = await create(ctx, { kind: "loft", x: 0, z: 0, height: 50, color: BLUE });
+  await ctx.mcp("update_object", {
+    id: loft,
+    loftBottomOutline: "rectangle", loftBottomWidth: 40, loftBottomDepth: 40, loftBottomCorner: 5,
+    loftTopOutline: "round", loftTopWidth: 22, loftTopDepth: 22,
+    loftWall: 2, loftBottomLip: 6, loftTopLip: 10, loftSmooth: 100,
+  });
+  await ctx.wait(2500);
+  await select(ctx, [loft]);
+  await ctx.wait(1500);
+  await ctx.reveal(ctx.t("prop.loftSmooth"));
+  await quiet(ctx, 2000);
+  await ctx.shot("loft");
+};
+// Pictures for sections that had none: a tool or a shape a reader wants to see before reading about it.
+
+/** Brings the selected part into the middle of the picture and as large as it fits. */
+async function frameSelection(ctx) {
+  await ctx.click(ctx.t("camera.focusSelection"));
+  await ctx.wait(1500);
+}
+
+/** One shape of the library with its settings beside it. */
+function shapeScene(name, params) {
+  scenes[name] = async (ctx) => {
+    await freshEditor(ctx);
+    const id = await create(ctx, { x: 0, z: 0, ...params });
+    await ctx.wait(2500);
+    await select(ctx, [id]);
+    await frameSelection(ctx);
+    await quiet(ctx);
+    await ctx.shot(name);
+  };
+}
+
+// Chapter 3
+shapeScene("vase", { kind: "vase", color: BLUE });
+shapeScene("picture-frame", { kind: "pictureFrame", color: ORANGE });
+shapeScene("pipe-clamp", { kind: "pipeClamp", color: ORANGE });
+
+scenes["surface-texture"] = async (ctx) => {
+  await freshEditor(ctx);
+  const box = await create(ctx, { kind: "cylinder", x: -28, z: 0, width: 40, depth: 40, height: 45, color: BLUE });
+  const cup = await create(ctx, { kind: "cylinder", x: 28, z: 0, width: 40, depth: 40, height: 45, color: ORANGE });
+  await ctx.mcp("texture_surface", { id: box, pattern: "honeycomb" });
+  await ctx.mcp("texture_surface", { id: cup, pattern: "knurl" });
+  await ctx.wait(3000);
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("surface-texture");
+};
+
+// Chapter 4
+scenes["hole-pattern"] = async (ctx) => {
+  await freshEditor(ctx);
+  const plate = await create(ctx, { kind: "box", x: 0, z: 0, width: 70, depth: 50, height: 6, color: BLUE });
+  await ctx.mcp("perforate_face", { targetId: plate, targetFace: "top", form: "hexagon", size: 6, spacing: 8, arrangement: "staggered", margin: 4 });
+  await ctx.wait(3000);
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("hole-pattern");
+};
+
+scenes["history-view"] = async (ctx) => {
+  await freshEditor(ctx);
+  const { box, cylinder } = await sampleParts(ctx);
+  await ctx.mcp("update_object", { id: box, height: 34 });
+  await ctx.mcp("move_object", { id: cylinder, x: 30, z: -12 });
+  await create(ctx, { kind: "cone", x: 0, z: 34, width: 20, depth: 20, height: 24, color: GREEN });
+  await ctx.mcp("set_history_view", { index: 3 });
+  await ctx.wait(1500);
+  await ctx.shot("history-view");
+  await ctx.mcp("set_history_view", { open: false });
+};
+
+// Chapter 2
+scenes["build-plates"] = async (ctx) => {
+  await freshEditor(ctx);
+  const { cylinder } = await sampleParts(ctx);
+  await ctx.mcp("build_plates", { action: "add" });
+  await ctx.mcp("build_plates", { action: "move_objects", ids: [cylinder], plate: 2 });
+  await select(ctx, []);
+  await ctx.click(ctx.t("camera.home"));
+  for (let step = 0; step < 4; step += 1) await ctx.click(ctx.t("camera.zoomOut"));
+  await quiet(ctx);
+  await ctx.shot("build-plates");
+  await ctx.mcp("build_plates", { action: "remove", plate: 2 });
+};
+
+// Chapter 6
+scenes["lid"] = async (ctx) => {
+  await freshEditor(ctx);
+  const box = await create(ctx, { kind: "box", x: -30, z: 0, width: 50, depth: 40, height: 26, color: BLUE });
+  const hollow = await ctx.mcp("hollow_object", { id: box, thickness: 2, openings: ["top"] });
+  await ctx.mcp("make_lid", { ids: [hollow.object?.id ?? hollow.id ?? box] });
+  await ctx.wait(3000);
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("lid");
+};
+
+scenes["mold"] = async (ctx) => {
+  await freshEditor(ctx);
+  const ball = await create(ctx, { kind: "sphere", x: 0, z: 0, width: 36, depth: 36, height: 36, color: ORANGE });
+  await ctx.mcp("make_mold", { ids: [ball], kind: "twoPart" });
+  await ctx.wait(4000);
+  await select(ctx, ((await ctx.mcp("get_scene")).shapes ?? []).map((shape) => shape.id));
+  await frameSelection(ctx);
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("mold");
+};
+
+// Chapter 8
+scenes["stencil"] = async (ctx) => {
+  await freshEditor(ctx);
+  const plate = await create(ctx, { kind: "box", x: 0, z: 0, width: 90, depth: 36, height: 2, color: BLUE });
+  const text = await create(ctx, { kind: "text", x: 0, z: 0, height: 6, text: "BOAT", color: ORANGE });
+  await ctx.mcp("update_object", { id: text, hole: true });
+  await ctx.mcp("stencil_bridges", { ids: [plate, text] });
+  await ctx.wait(2500);
+  await select(ctx, [(await ctx.mcp("get_scene")).shapes?.[0]?.id]);
+  await frameSelection(ctx);
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("stencil");
+};
+
+scenes["icon-tag"] = async (ctx) => {
+  await freshEditor(ctx);
+  const heart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21 C5 15 2 12 2 8 A5 5 0 0 1 12 6 A5 5 0 0 1 22 8 C22 12 19 15 12 21 Z"/></svg>`;
+  await ctx.mcp("layer_icon", { svg: heart, name: ctx.t("shape.iconTag"), width: 40, keyring: true });
+  await ctx.wait(3000);
+  const tag = (await ctx.mcp("get_scene")).shapes?.[0]?.id;
+  await select(ctx, [tag]);
+  await frameSelection(ctx);
+  await quiet(ctx);
+  await ctx.shot("icon-tag");
+};
+
+// Chapter 9
+shapeScene("gear", { kind: "gear", color: ORANGE });
+shapeScene("gridfinity", { kind: "gridfinity", color: BLUE });
+shapeScene("hinge", { kind: "hinge", color: BLUE });
+shapeScene("snap-fit", { kind: "snapFit", rotation: 90, color: ORANGE });
+
+scenes["flexi-joints"] = async (ctx) => {
+  await freshEditor(ctx);
+  const body = await create(ctx, { kind: "box", x: 0, z: 0, width: 110, depth: 22, height: 10, color: GREEN });
+  await ctx.mcp("flexi_joints", { ids: [body] });
+  await ctx.wait(4000);
+  await select(ctx, [(await ctx.mcp("get_scene")).shapes?.[0]?.id]);
+  await frameSelection(ctx);
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("flexi-joints");
+};
+
+// Chapter 10
+scenes["notes"] = async (ctx) => {
+  await freshEditor(ctx);
+  const { box } = await sampleParts(ctx);
+  await ctx.mcp("add_note", { objectId: box, text: "M4 × 12" });
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("notes");
+};
+
+// Chapter 11
+scenes["support-rib"] = async (ctx) => {
+  await freshEditor(ctx);
+  // A plate standing on its long edge at 45 degrees, as such a part prints; the rib goes under the face that looks down.
+  const part = await create(ctx, { kind: "box", x: 0, z: 0, width: 40, depth: 50, height: 5, rotationZ: 45, color: BLUE });
+  await ctx.mcp("update_object", { id: part, elevation: (45 * Math.SQRT1_2 - 5) / 2 });
+  await ctx.mcp("support_rib", { targetId: part, targetFace: "bottom" });
+  await ctx.wait(2500);
+  await select(ctx, []);
+  await quiet(ctx);
+  await ctx.shot("support-rib");
+};
+
+scenes["layer-view"] = async (ctx) => {
+  await freshEditor(ctx);
+  const ball = await create(ctx, { kind: "sphere", x: 0, z: 0, width: 50, depth: 50, height: 50, color: BLUE });
+  await select(ctx, [ball]);
+  await ctx.click(ctx.t("editor.tool.layerCheck"));
+  await ctx.wait(4000);
+  await ctx.shot("layer-view");
+};
+
+// Chapter 13
+scenes["command-search"] = async (ctx) => {
+  await freshEditor(ctx);
+  await sampleParts(ctx);
+  await ctx.key("k", 2);
+  await ctx.wait(1500);
+  await ctx.shot("command-search");
+};

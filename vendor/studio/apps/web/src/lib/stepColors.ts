@@ -1,0 +1,172 @@
+import { normalizeHexColor } from "@/lib/coloredImport";
+
+/**
+ * The colours a STEP file gives its bodies, read from the file's text (#830): the kernel's XCAF document leaves out the
+ * colours that sit on a body (a STYLED_ITEM on a MANIFOLD_SOLID_BREP or a SHELL_BASED_SURFACE_MODEL), so the import
+ * follows them itself, from the product through its shape representations to the bodies in the order the file lists
+ * them, which is the order the kernel hands out the bodies of that entry.
+ */
+
+/** The kinds of item that are a body of their own. */
+const BODY_ITEMS = /^(MANIFOLD_SOLID_BREP|BREP_WITH_VOIDS|FACETED_BREP|SHELL_BASED_SURFACE_MODEL)\b/;
+
+/** The few colours a file can name instead of giving their numbers. */
+const NAMED_COLORS: Record<string, string> = {
+  red: "#ff0000", green: "#00ff00", blue: "#0000ff", yellow: "#ffff00", magenta: "#ff00ff", cyan: "#00ffff", black: "#000000", white: "#ffffff",
+};
+
+/** A quoted text of the file: ISO 10303-21 writes an apostrophe inside it twice. */
+const STRING = "'((?:[^']|'')*)'";
+
+/** The text of a quoted string: doubled apostrophes and ISO 10303-21 escapes decoded to match occt-wasm XCAF names. */
+function unquoted(text: string) {
+  return text
+    .replace(/''/g, "'")
+    .replace(/\\\\|\\N\\|\\X2\\([0-9a-fA-F]+)\\X0\\|\\X4\\([0-9a-fA-F]+)\\X0\\|\\X\\([0-9a-fA-F]{2})|\\S\\(.)/g, (match, x2?: string, x4?: string, x1?: string, s?: string) => {
+      if (match === "\\\\") return "\\";
+      if (match === "\\N\\") return "\n";
+      if (x2) {
+        let out = "";
+        for (let i = 0; i + 4 <= x2.length; i += 4) out += String.fromCharCode(Number.parseInt(x2.slice(i, i + 4), 16));
+        return out;
+      }
+      if (x4) {
+        let out = "";
+        for (let i = 0; i + 8 <= x4.length; i += 8) {
+          const cp = Number.parseInt(x4.slice(i, i + 8), 16);
+          if (cp <= 0x10ffff) out += String.fromCodePoint(cp);
+        }
+        return out;
+      }
+      if (x1) return String.fromCharCode(Number.parseInt(x1, 16));
+      if (s) return String.fromCharCode(s.charCodeAt(0) + 0x80);
+      return match;
+    });
+}
+
+/** Strips ISO 10303-21 block comments outside quoted strings so apostrophes inside comments cannot corrupt entity boundaries. */
+function withoutComments(text: string) {
+  if (!text.includes("/*")) return text;
+  return text.replace(/'(?:[^']|'')*'|\/\*[\s\S]*?\*\//g, (match) => (match.startsWith("'") ? match : " "));
+}
+
+/** The body with every quoted text emptied, so a name such as 'Bracket #12' or 'A (left)' is not read as part of it. */
+function withoutStrings(body: string) {
+  return body.replace(/'(?:[^']|'')*'/g, "''");
+}
+
+const COLOUR_RGB = new RegExp(`^COLOUR_RGB\\s*\\(\\s*(?:${STRING}|\\$)\\s*,\\s*([-\\d.E+]+)\\s*,\\s*([-\\d.E+]+)\\s*,\\s*([-\\d.E+]+)\\s*\\)`, "i");
+const PRODUCT = new RegExp(`^PRODUCT\\s*\\(\\s*${STRING}\\s*,\\s*${STRING}`);
+const LINK_KINDS = /^(?:PRODUCT_DEFINITION_FORMATION|PRODUCT_DEFINITION\s*\(|PRODUCT_DEFINITION_SHAPE\s*\(|SHAPE_DEFINITION_REPRESENTATION\s*\(|SHAPE_REPRESENTATION_RELATIONSHIP\s*\()/;
+
+function references(body: string) {
+  return Array.from(withoutStrings(body).matchAll(/#(\d+)/g), (match) => Number(match[1]));
+}
+
+function channel(value: number) {
+  return Math.round(Math.min(1, Math.max(0, value)) * 255).toString(16).padStart(2, "0");
+}
+
+/** The colours of the bodies of each product, by the product's name; a body without a colour of its own is undefined. */
+export function stepBodyColors(text: string): Map<string, Array<string | undefined>> {
+  const result = new Map<string, Array<string | undefined>>();
+  // Uncolored STEP files have no STYLED_ITEM / OVER_RIDING_STYLED_ITEM at all: skip parsing every entity in the file.
+  if (!/STYLED_ITEM\s*\(/i.test(text)) return result;
+
+  const cleaned = withoutComments(text);
+  const entities = new Map<number, string>();
+  const styledBodies: string[] = [];
+  const overridingStyledBodies: string[] = [];
+  const products: Array<[number, string]> = [];
+  for (const match of cleaned.matchAll(/#(\d+)\s*=\s*((?:[^;']|'[^']*')*);/g)) {
+    const id = Number(match[1]);
+    const body = match[2].trim();
+    entities.set(id, body);
+    if (/^STYLED_ITEM\s*\(/.test(body)) styledBodies.push(body);
+    else if (/^OVER_RIDING_STYLED_ITEM\s*\(/.test(body)) overridingStyledBodies.push(body);
+    else if (/^PRODUCT\s*\(/.test(body)) products.push([id, body]);
+  }
+
+  // `tried`: how near the top an entity was already looked through without a colour. Nothing more is found in it from as
+  // deep or deeper; without this, a style that names itself several times was followed five to the ninth times.
+  const colorOf = (id: number, depth = 0, tried = new Map<number, number>()): string | undefined => {
+    if ((tried.get(id) ?? Infinity) <= depth) return undefined;
+    const body = entities.get(id);
+    if (!body || depth > 8) return undefined;
+    tried.set(id, depth);
+    const rgb = COLOUR_RGB.exec(body);
+    if (rgb) return normalizeHexColor(`#${channel(Number(rgb[2]))}${channel(Number(rgb[3]))}${channel(Number(rgb[4]))}`);
+    const named = /^DRAUGHTING_PRE_DEFINED_COLOUR\s*\(\s*'([^']*)'\s*\)/i.exec(body);
+    if (named) return NAMED_COLORS[named[1].toLowerCase()];
+    for (const reference of references(body)) {
+      const found = colorOf(reference, depth + 1, tried);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
+  // The colour of each styled body; a STYLED_ITEM names its styles first and the item it colours last. An
+  // OVER_RIDING_STYLED_ITEM (ISO 10303-46) names the style it replaces after the item: read as a plain one, that style
+  // was taken for the item, and the colour set over a body's own was lost. It comes second, so it wins.
+  const itemColors = new Map<number, string>();
+  const applyStyled = (body: string, afterItem: number) => {
+    const ids = references(body);
+    if (ids.length <= afterItem) return;
+    const item = ids[ids.length - 1 - afterItem];
+    if (!BODY_ITEMS.test(entities.get(item) ?? "")) return;
+    const color = ids.slice(0, ids.length - 1 - afterItem).map((id) => colorOf(id)).find(Boolean);
+    if (color) itemColors.set(item, color);
+  };
+  for (const body of styledBodies) applyStyled(body, 0);
+  for (const body of overridingStyledBodies) applyStyled(body, 1);
+  if (!itemColors.size) return result;
+
+  // Who refers to whom for the product-to-representation chain only, skipping geometry entities (>99% of large files).
+  const referredBy = new Map<number, number[]>();
+  for (const [id, body] of entities) {
+    if (!LINK_KINDS.test(body)) continue;
+    for (const reference of references(body)) {
+      const list = referredBy.get(reference);
+      if (list) list.push(id);
+      else referredBy.set(reference, [id]);
+    }
+  }
+  const referring = (id: number, kind: RegExp) => (referredBy.get(id) ?? []).filter((other) => kind.test(entities.get(other) ?? ""));
+
+  for (const [product, body] of products) {
+    // A product has an id and a name; the kernel names the entry after either, so the colours go under both.
+    const [, rawId = "", rawName = ""] = PRODUCT.exec(body) ?? [];
+    const id = unquoted(rawId);
+    const name = unquoted(rawName);
+    if (!id && !name) continue;
+    const representations = new Set<number>();
+    for (const formation of referring(product, /^PRODUCT_DEFINITION_FORMATION/)) {
+      for (const definition of referring(formation, /^PRODUCT_DEFINITION\s*\(/)) {
+        for (const shape of referring(definition, /^PRODUCT_DEFINITION_SHAPE\s*\(/)) {
+          for (const link of referring(shape, /^SHAPE_DEFINITION_REPRESENTATION\s*\(/)) {
+            const ids = references(entities.get(link)!);
+            representations.add(ids[ids.length - 1]);
+          }
+        }
+      }
+    }
+    // The bodies often sit in a second representation tied to the first without a placement of its own.
+    for (const representation of [...representations]) {
+      for (const link of referring(representation, /^SHAPE_REPRESENTATION_RELATIONSHIP\s*\(/)) {
+        references(entities.get(link)!).forEach((other) => representations.add(other));
+      }
+    }
+    const colors: Array<string | undefined> = [];
+    for (const representation of representations) {
+      // Quoted texts emptied first: a name with a bracket or an apostrophe in it cut the list of items short.
+      const items = /^[A-Z_]+\s*\(\s*(?:''|\$)\s*,\s*\(([^)]*)\)/.exec(withoutStrings(entities.get(representation) ?? ""))?.[1] ?? "";
+      for (const item of references(items)) {
+        if (BODY_ITEMS.test(entities.get(item) ?? "")) colors.push(itemColors.get(item));
+      }
+    }
+    if (!colors.some(Boolean)) continue;
+    if (id) result.set(id, colors);
+    if (name) result.set(name, colors);
+  }
+  return result;
+}

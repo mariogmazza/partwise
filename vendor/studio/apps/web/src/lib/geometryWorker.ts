@@ -1,0 +1,766 @@
+import type { StretchOptions } from "@/lib/stretchPattern";
+import { splitBoltForShape, type BoltSplitOptions, type BoltSplitShapeResult } from "@/lib/boltSplit";
+import { buildsDiffer, BUILD_ID, isBuildMessage, reportWorkerBuild } from "@/lib/buildStamp";
+import { checkClearance, type ClearanceOptions, type ClearanceResult } from "@/lib/clearanceCheck";
+import { buildGroupedShapeFromSelection, exportSolidVolume, faceReadJoins, faceReadPositions, previewSplitConnectors, splitShapeIfCrossed, splitShapesByPlane, type ExportSolidVolume, type RebuildStretchedGroup, type GroupBuildResult, type SplitConnectorPreview, type SplitShapesOutcome } from "@/lib/editorBooleans";
+import { packValue, packedTransfer, unpackValue } from "@/lib/geometryTransfer";
+import { articulateShapes, type FlexiOptions, type FlexiShapesResult } from "@/lib/flexiJoints";
+import { lidForShapes, lidRoomsForShapes, lidTopForShapes, type LidOptions, type LidShapeResult } from "@/lib/lidTool";
+import { analyseMoldForShapes, moldForShapes, type MoldAnalysisResult, type MoldOptions, type MoldShapeResult } from "@/lib/moldTool";
+import { checkPrint, type PrintCheckOptions, type PrintCheckResult } from "@/lib/printCheck";
+import { overhangFigures, type OverhangFigures } from "@/lib/overhangFigures";
+import { checkLayers, type LayerCheckOptions, type LayerCheckResult } from "@/lib/layerCheck";
+import { resultMeshes, type GeometryTask, type GeometryWorkerRequest, type GeometryWorkerResponse } from "@/lib/geometryWorkerTypes";
+import { gridfinityHasLabelText } from "@/lib/gridfinityGeometry";
+import { rememberPreparedDisplay } from "@/lib/importedMeshDisplay";
+import { getLanguage, t } from "@/lib/i18n";
+import type { HeightColourPlan } from "@/lib/threemfImport";
+import type { ColorSplitShapesResult } from "@/lib/colorSplitShapes";
+import type { MeshExportFile, MeshExportFormat, MeshExportOptions } from "@/lib/meshExportFile";
+import type { ModelSplitPlane } from "@/lib/modelSplit";
+import type { SplitConnectorOptions } from "@/lib/splitConnectors";
+import { meshOffsetPositions, type MeshOffsetResult } from "@/lib/meshOffset";
+import { openWallPositions, type OpenWallResult, type ShellOpenWall } from "@/lib/shellOpenWall";
+import { simplifyTrianglePositions, type SimplifiedMesh, type SimplifyOptions } from "@/lib/meshSimplify";
+import { importedShapesFromObj, type ObjImportResult } from "@/lib/objImport";
+import { importedShapeFromStl, type MeshPlacement, type StlReadOptions } from "@/lib/stlImport";
+import { importedShapesFromStepFile, type StepFileImport } from "@/lib/stepFileImport";
+import type { StepExportResult } from "@/lib/stepExport";
+import type { ShellSide, WorkplaneShape } from "@/types/layerling";
+
+/**
+ * Grouping, cutting and splitting in workers/geometry.worker.ts, so the editor does not freeze
+ * for the seconds a big cut takes (measured in docs/PERFORMANCE_MAIN_THREAD.md). The answer is the
+ * one the page would have worked out itself: the same functions run there, and the shapes cross
+ * as Float64Arrays (lib/geometryTransfer.ts).
+ *
+ * Whenever the worker cannot help, the work runs on the page as before: no Worker in this
+ * browser, a worker file that will not load (an old offline copy), one from another build, or a
+ * worker that dies on the way. Text stays on the page as well, its fonts live there.
+ */
+
+/** A worker that has not said hello by then is not coming. */
+const GEOMETRY_WORKER_START_TIMEOUT_MS = 15_000;
+/** Far longer than any cut the measurement took (4 s for a 300,000-triangle split); past it the worker is stuck. */
+export const GEOMETRY_WORKER_TIMEOUT_MS = 180_000;
+/** After this many crashes in one visit the page stops trying. */
+const GEOMETRY_WORKER_MAX_CRASHES = 2;
+
+type Pending = {
+  resolve: (value: unknown) => void;
+  reject: (error: Error) => void;
+  fallback: () => Promise<unknown>;
+  timer: ReturnType<typeof setTimeout>;
+  sharedLists: unknown[][];
+  /** Not shown as "calculating": the warm-up. */
+  quiet: boolean;
+  task: GeometryTask;
+  /** Told how far the task got, when it says so. */
+  progress?: (fraction: number) => void;
+  /**
+   * Stops listening to the caller's signal. The editor hands one signal to every task of a visit, so a listener
+   * left on it kept each finished task's arguments - the meshes it worked on - until the editor closed.
+   */
+  stopListening?: () => void;
+};
+
+let worker: Worker | null = null;
+let workerReady: Promise<Worker | null> | null = null;
+let disabled = false;
+let crashes = 0;
+let requestCounter = 0;
+const pending = new Map<number, Pending>();
+const busyListeners = new Set<(busy: boolean) => void>();
+/** Clicks waiting for a read begun without "Calculating"; while one waits, it is shown. */
+let busyWaits = 0;
+
+function notifyBusy() {
+  const busy = busyWaits > 0 || Array.from(pending.values()).some((entry) => !entry.quiet);
+  busyListeners.forEach((listener) => listener(busy));
+}
+
+/** Told true while the worker is working on something, false when it is done. */
+export function subscribeGeometryBusy(listener: (busy: boolean) => void) {
+  busyListeners.add(listener);
+  return () => {
+    busyListeners.delete(listener);
+  };
+}
+
+function settle(requestId: number) {
+  const entry = pending.get(requestId);
+  if (!entry) return null;
+  clearTimeout(entry.timer);
+  entry.stopListening?.();
+  pending.delete(requestId);
+  notifyBusy();
+  return entry;
+}
+
+/** The worker is gone: what it still had to do runs on the page. */
+function dropWorker(crashed: boolean) {
+  worker?.terminate();
+  worker = null;
+  simplifySourceInWorker = null;
+  moldMasterInWorker = null;
+  workerReady = null;
+  if (crashed) {
+    crashes += 1;
+    if (crashes >= GEOMETRY_WORKER_MAX_CRASHES) disabled = true;
+  }
+  const orphans = Array.from(pending.keys());
+  orphans.forEach((requestId) => {
+    const entry = settle(requestId);
+    entry?.fallback().then(entry.resolve, entry.reject);
+  });
+}
+
+function startWorker(): Promise<Worker | null> {
+  if (workerReady) return workerReady;
+  workerReady = new Promise<Worker | null>((resolve) => {
+    let created: Worker;
+    try {
+      created = new Worker(new URL("../workers/geometry.worker.ts", import.meta.url), { type: "module" });
+    } catch {
+      disabled = true;
+      workerReady = null;
+      resolve(null);
+      return;
+    }
+    let started = false;
+    const giveUp = () => {
+      if (started) return;
+      started = true;
+      created.terminate();
+      disabled = true;
+      workerReady = null;
+      resolve(null);
+    };
+    const startTimer = setTimeout(giveUp, GEOMETRY_WORKER_START_TIMEOUT_MS);
+    created.onmessage = (event: MessageEvent<GeometryWorkerResponse>) => {
+      if (isBuildMessage(event.data)) {
+        if (started) return;
+        clearTimeout(startTimer);
+        reportWorkerBuild(event.data);
+        // A worker from another build may not understand this page; the page does the work itself.
+        if (buildsDiffer(BUILD_ID, event.data.build)) {
+          giveUp();
+          return;
+        }
+        started = true;
+        worker = created;
+        resolve(created);
+        return;
+      }
+      const response = event.data;
+      if ("progress" in response) {
+        pending.get(response.requestId)?.progress?.(response.progress);
+        return;
+      }
+      const entry = settle(response.requestId);
+      if (!entry) return;
+      if (response.ok) {
+        try {
+          const result = unpackValue(response.payload, response.buffers, entry.sharedLists);
+          // The view takes the geometry the worker prepared for the meshes it made.
+          resultMeshes(entry.task, result).forEach((mesh, index) => {
+            const display = response.displays?.[index];
+            if (mesh && display) rememberPreparedDisplay(mesh, display);
+          });
+          entry.resolve(result);
+        } catch (error) {
+          entry.reject(error instanceof Error ? error : new Error(String(error)));
+        }
+        return;
+      }
+      const error = new Error(response.message);
+      error.name = response.name;
+      entry.reject(error);
+    };
+    const crash = () => {
+      if (!started) {
+        clearTimeout(startTimer);
+        giveUp();
+        return;
+      }
+      if (worker === created) dropWorker(true);
+    };
+    created.onerror = (event) => {
+      event.preventDefault();
+      crash();
+    };
+    created.onmessageerror = crash;
+  });
+  return workerReady;
+}
+
+/**
+ * Runs a task in the worker, or `fallback` on the page when the worker cannot. A request the
+ * signal calls off never answers: whoever called it off has moved on. A worker that takes longer
+ * than GEOMETRY_WORKER_TIMEOUT_MS is stopped and the request answers `timedOut()`.
+ */
+async function runGeometryTask<T>(task: GeometryTask, args: unknown, fallback: () => Promise<T>, timedOut: () => T, signal?: AbortSignal, quiet = false, progress?: (fraction: number) => void, finishCalledOff = false): Promise<T> {
+  if (signal?.aborted) return new Promise<T>(() => {});
+  if (disabled || typeof Worker === "undefined" || typeof window === "undefined") return fallback();
+  let ready = await startWorker();
+  if (signal?.aborted) return new Promise<T>(() => {});
+  // If another task dropped the worker while we awaited startWorker(), `ready` is already terminated:
+  // posting to it would hang until GEOMETRY_WORKER_TIMEOUT_MS and later drop the replacement worker.
+  while (ready && ready !== worker) {
+    if (disabled) return fallback();
+    ready = await startWorker();
+    if (signal?.aborted) return new Promise<T>(() => {});
+  }
+  if (!ready) return fallback();
+  const requestId = ++requestCounter;
+  const packed = packValue(args);
+  const request: GeometryWorkerRequest = {
+    requestId,
+    task,
+    language: getLanguage(),
+    assetBase: new URL(".", window.location.href).href,
+    payload: packed.value,
+    buffers: packed.buffers,
+  };
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const entry = settle(requestId);
+      if (!entry) return;
+      // A stuck worker cannot be talked to; it goes, and the next request starts a fresh one.
+      dropWorker(false);
+      try {
+        resolve(timedOut());
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    }, GEOMETRY_WORKER_TIMEOUT_MS);
+    const onAbort = () => {
+      if (!settle(requestId)) return;
+      // Nothing else waits on it: stop the work instead of letting it run on. A task that keeps something in the
+      // worker for the next one (`finishCalledOff`: the mesh the simplify panel reads once) runs to its end instead.
+      if (pending.size === 0 && !finishCalledOff) dropWorker(false);
+    };
+    pending.set(requestId, { resolve: resolve as (value: unknown) => void, reject, fallback, timer, sharedLists: packed.lists, quiet, task, ...(progress ? { progress } : {}), ...(signal ? { stopListening: () => signal.removeEventListener("abort", onAbort) } : {}) });
+    notifyBusy();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      ready.postMessage(request, packedTransfer(packed));
+    } catch {
+      // The arguments cannot cross (should not happen with editor shapes): the page does it.
+      const entry = settle(requestId);
+      entry?.fallback().then(entry.resolve, entry.reject);
+    }
+  });
+}
+
+/**
+ * Starts the worker and loads Manifold in it while the editor is idle, as the page does for
+ * itself, so the first cut does not wait for both.
+ */
+export function warmGeometryWorker() {
+  void runGeometryTask("warm", null, async () => undefined, () => undefined, undefined, true).catch(() => undefined);
+}
+
+function containsText(shapes: readonly WorkplaneShape[]): boolean {
+  // A Gridfinity bin's letters (#1308) are drawn with the fonts too.
+  return shapes.some((shape) => shape.kind === "text" || (shape.kind === "gridfinity" && gridfinityHasLabelText(shape)) || (shape.groupedShapes ? containsText(shape.groupedShapes) : false));
+}
+
+function containsKernelWork(shapes: readonly WorkplaneShape[]): boolean {
+  return shapes.some((shape) => shape.hole || Boolean(shape.importedMesh) || (shape.groupedShapes ? containsKernelWork(shape.groupedShapes) : false));
+}
+
+/**
+ * buildGroupedShapeFromSelection off the page. A selection without a hole or an imported mesh
+ * is only put together, which is quicker done here than sent away.
+ */
+export function buildGroupedShapeOffThread(selected: WorkplaneShape[], triangleLimit: number, signal?: AbortSignal): Promise<GroupBuildResult> {
+  const onPage = () => buildGroupedShapeFromSelection(selected, triangleLimit);
+  if (containsText(selected) || !containsKernelWork(selected)) return onPage();
+  return runGeometryTask<GroupBuildResult>("group", { selected, triangleLimit }, onPage, () => ({
+    group: null,
+    booleanSelection: [],
+    hasSolid: false,
+    hasHole: false,
+    hasImportedMesh: false,
+    consumed: false,
+    failureNotice: t("status.computeTimedOut"),
+  }), signal);
+}
+
+type SplitPlane = Pick<ModelSplitPlane, "axis" | "normal" | "position">;
+
+function splitShapeOffThread(shape: WorkplaneShape, plane: SplitPlane, connectors: SplitConnectorOptions | undefined, stretch: number | undefined, signal?: AbortSignal, quiet = false, stretchOptions?: StretchOptions) {
+  const onPage = () => splitShapeIfCrossed(shape, plane, connectors, stretch, stretchOptions);
+  if (containsText([shape])) return onPage();
+  return runGeometryTask<Awaited<ReturnType<typeof splitShapeIfCrossed>>>("split", { shape, plane, ...(connectors ? { connectors } : {}), ...(stretch !== undefined ? { stretch } : {}), ...(stretchOptions ? { stretchOptions } : {}) }, onPage, () => ({ parts: null, error: t("status.computeTimedOut") }), signal, quiet);
+}
+
+/**
+ * splitShapesByPlane (lib/editorBooleans.ts) with each cut made off the page, with connectors when they are asked for - or,
+ * with `stretch`, each body made that much longer at the plane (Discussions #506, #1569); a group with `rebuildGroup` part by part, so it stays a group (Discussion #1707).
+ */
+export function splitShapesByPlaneOffThread(targets: readonly WorkplaneShape[], plane: SplitPlane, stillCurrent: () => boolean, signal?: AbortSignal, connectors?: SplitConnectorOptions, stretch?: number, rebuildGroup?: RebuildStretchedGroup, stretchOptions?: StretchOptions): Promise<SplitShapesOutcome> {
+  return splitShapesByPlane(targets, plane, stillCurrent, (shape, shapePlane, asked, length, options) => splitShapeOffThread(shape, shapePlane, asked, length, signal, false, options), connectors, stretch, rebuildGroup, stretchOptions);
+}
+
+/**
+ * What Stretch would make, off the page and quietly, for its see-through preview while the length or the plane changes
+ * (Discussion #2235): the stretched parts, or null when it cannot be shown (text, which is built on the page and would
+ * hold it up on every keystroke; a part the plane misses; a failure). Groups are stretched as one body here, which looks
+ * the same as part by part. A preview the signal calls off never answers.
+ */
+export async function previewStretchOffThread(targets: readonly WorkplaneShape[], plane: SplitPlane, length: number, signal: AbortSignal, stretchOptions?: StretchOptions): Promise<WorkplaneShape[] | null> {
+  if (containsText([...targets])) return null;
+  const outcome = await splitShapesByPlane(targets, plane, () => !signal.aborted, (shape, shapePlane, asked, stretch, options) => splitShapeOffThread(shape, shapePlane, asked, stretch, signal, true, options), undefined, length, undefined, stretchOptions);
+  if (outcome.status !== "done" || outcome.splitCount === 0) return null;
+  return [...outcome.replacements.values()].flat();
+}
+
+/**
+ * previewSplitConnectors (lib/editorBooleans.ts) off the page, quietly: where the Split panel's connectors would go, while
+ * the plane is moved. A preview the signal calls off (the plane moved on) never answers.
+ */
+export function previewSplitConnectorsOffThread(targets: readonly WorkplaneShape[], plane: SplitPlane, connectors: SplitConnectorOptions, signal?: AbortSignal): Promise<SplitConnectorPreview> {
+  const onPage = () => previewSplitConnectors([...targets], plane, connectors);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask<SplitConnectorPreview>("splitConnectors", { targets: [...targets], plane, connectors }, onPage, () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, signal, true);
+}
+
+/** articulateShapes (lib/flexiJoints.ts) off the page: the links of a flexi body. */
+export function articulateShapesOffThread(targets: readonly WorkplaneShape[], options: FlexiOptions, signal?: AbortSignal): Promise<FlexiShapesResult> {
+  const onPage = () => articulateShapes([...targets], options);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask<FlexiShapesResult>("flexi", { targets: [...targets], options }, onPage, () => ({ links: null, error: t("status.computeTimedOut") }), signal);
+}
+
+/**
+ * checkClearance (lib/clearanceCheck.ts) off the page: overlaps, touching parts and the narrowest gaps. A check the
+ * signal calls off (a new one started) never answers.
+ */
+export function checkClearanceOffThread(source: readonly WorkplaneShape[], options: Partial<ClearanceOptions>, signal?: AbortSignal): Promise<ClearanceResult> {
+  const onPage = () => checkClearance([...source], options);
+  if (containsText([...source])) return onPage();
+  return runGeometryTask<ClearanceResult>("clearance", { source: [...source], options }, onPage, () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, signal);
+}
+
+/**
+ * checkPrint (lib/printCheck.ts) off the page: the walls of a 200,000-triangle body take a ray each, about a second in
+ * the worker. A check the signal calls off (a new one started) never answers; text is checked on the page.
+ */
+export function checkPrintOffThread(source: readonly WorkplaneShape[], options: Partial<PrintCheckOptions>, signal?: AbortSignal): Promise<PrintCheckResult> {
+  const onPage = () => checkPrint([...source], options);
+  if (containsText([...source])) return onPage();
+  return runGeometryTask<PrintCheckResult>("printCheck", { source: [...source], options }, onPage, () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, signal);
+}
+
+/**
+ * checkLayers (lib/layerCheck.ts) off the page, telling `progress` how far it got. Calling it off through the signal stops
+ * the worker at once (the next check starts a fresh one); the check never answers then. On the page (no worker, or text in
+ * the design) it stops at the next layers it asks the signal about.
+ */
+export function checkLayersOffThread(source: readonly WorkplaneShape[], options: Partial<LayerCheckOptions>, signal?: AbortSignal, progress?: (fraction: number) => void): Promise<LayerCheckResult> {
+  const onPage = () => checkLayers([...source], options, { progress, stopped: () => Boolean(signal?.aborted) });
+  if (containsText([...source])) return onPage();
+  return runGeometryTask<LayerCheckResult>("layerCheck", { source: [...source], options }, onPage, () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, signal, false, progress);
+}
+
+/** splitBoltForShape (lib/boltSplit.ts) off the page: a screw or rod cut lengthwise and laid flat for printing. */
+export function splitBoltOffThread(shape: WorkplaneShape, options: Partial<BoltSplitOptions>, signal?: AbortSignal): Promise<BoltSplitShapeResult> {
+  const onPage = () => splitBoltForShape(shape, options);
+  return runGeometryTask<BoltSplitShapeResult>("boltSplit", { shape, options }, onPage, () => ({ parts: null, error: t("status.computeTimedOut") }), signal);
+}
+
+/**
+ * splitShapesByColors (lib/colorSplitShapes.ts) off the page: a body cut into a piece per colour, a level set for every
+ * patch of paint, which holds the page for seconds on a large body. Called off, it never answers.
+ */
+export function splitShapesByColorsOffThread(targets: readonly WorkplaneShape[], depth: number, signal?: AbortSignal): Promise<ColorSplitShapesResult> {
+  const onPage = async () => (await import("@/lib/colorSplitShapes")).splitShapesByColors([...targets], depth);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask<ColorSplitShapesResult>("colorSplit", { targets: [...targets], depth }, onPage, () => ({ parts: null, error: t("status.computeTimedOut") }), signal);
+}
+
+/**
+ * splitShapeIntoHeightBands (lib/editorBooleans.ts) off the page: a 3MF cut into a band per colour where its slicer
+ * project changes filament. A large mesh with several changes held the page for seconds while it was imported.
+ */
+export async function splitShapeIntoHeightBandsOffThread(shape: WorkplaneShape, plan: HeightColourPlan): Promise<WorkplaneShape[] | null> {
+  const onPage = async () => ({ parts: await (await import("@/lib/editorBooleans")).splitShapeIntoHeightBands(shape, plan) });
+  return (await runGeometryTask<{ parts: WorkplaneShape[] | null }>("heightBands", { shape, plan }, onPage, () => ({ parts: null }))).parts;
+}
+
+/**
+ * overhangFigures (lib/overhangFigures.ts) off the page, quietly: the line under the view while "Show overhangs" is on,
+ * worked out again after every change. On a million triangles it held the page for seconds each time. Called off (a
+ * newer change), it never answers; one that times out has no figures.
+ */
+export function overhangFiguresOffThread(shapes: readonly WorkplaneShape[], angle: number, signal?: AbortSignal): Promise<OverhangFigures | null> {
+  const onPage = async () => overhangFigures([...shapes], angle);
+  if (containsText([...shapes])) return onPage();
+  return runGeometryTask<OverhangFigures | null>("overhangFigures", { shapes: [...shapes], angle }, onPage, () => null, signal, true);
+}
+
+/** The master the worker keeps for the mold panel: the shapes it was built from, and the key it is kept under. */
+let moldMasterInWorker: { targets: readonly WorkplaneShape[]; key: number } | null = null;
+let moldMasterCounter = 0;
+
+/**
+ * analyseMoldForShapes (lib/moldTool.ts) off the page, quietly: the mold panel's live check. The worker builds the
+ * master once and keeps it with the ratings of its directions (analyseKeptMoldMaster), so a check after a change of a
+ * setting goes over without the shapes and rates no direction twice (Discussion #2232). The shapes are the same while
+ * each of them is the same object. A check called off never answers; it runs to its end, or the worker and what it
+ * keeps would go with it. forgetMoldMasterOffThread lets the master go when the panel closes.
+ */
+export async function analyseMoldOffThread(targets: readonly WorkplaneShape[], options: MoldOptions, signal?: AbortSignal): Promise<MoldAnalysisResult> {
+  const onPage = () => analyseMoldForShapes([...targets], options);
+  if (containsText([...targets])) return onPage();
+  const timedOut = (): MoldAnalysisResult | { missing: true } => ({ analysis: null, error: t("status.computeTimedOut") });
+  const ask = (withTargets: boolean) => {
+    if (withTargets) moldMasterInWorker = { targets: [...targets], key: ++moldMasterCounter };
+    const masterKey = moldMasterInWorker!.key;
+    return runGeometryTask<MoldAnalysisResult | { missing: true }>("moldCheck", withTargets ? { targets: [...targets], masterKey, options } : { masterKey, options }, onPage, timedOut, signal, true, undefined, true);
+  };
+  const kept = moldMasterInWorker?.targets;
+  const first = await ask(!kept || kept.length !== targets.length || kept.some((shape, index) => shape !== targets[index]));
+  if (!("missing" in first)) return first;
+  // The worker started anew in between and keeps nothing: once more, with the shapes.
+  const second = await ask(true);
+  return "missing" in second ? onPage() : second;
+}
+
+/** The master kept for the mold panel is let go, here and in the worker. */
+export function forgetMoldMasterOffThread() {
+  if (!moldMasterInWorker) return;
+  moldMasterInWorker = null;
+  if (worker) void runGeometryTask<null>("moldCheckForget", {}, async () => null, () => null, undefined, true);
+}
+
+/** lidForShapes (lib/lidTool.ts) off the page: the lid for a body open at the top (#1009). */
+export function lidForShapesOffThread(targets: readonly WorkplaneShape[], options: LidOptions, signal?: AbortSignal): Promise<LidShapeResult> {
+  const onPage = () => lidForShapes([...targets], options);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask<LidShapeResult>("lid", { targets: [...targets], options }, onPage, () => ({ lid: null, error: t("status.computeTimedOut") }), signal);
+}
+
+/**
+ * lidForShapes off the page, quietly: the lid panel's live preview (Discussion #2130), which the panel says it is working
+ * on. A body with text in it would be worked out on the page, which a preview redone on every change must not hold up:
+ * it says so instead. Called off, it never answers.
+ */
+export function lidPreviewOffThread(targets: readonly WorkplaneShape[], options: LidOptions, signal?: AbortSignal): Promise<LidShapeResult | { lid: null; text: true }> {
+  if (containsText([...targets])) return Promise.resolve({ lid: null, text: true });
+  return runGeometryTask<LidShapeResult>("lid", { targets: [...targets], options }, () => lidForShapes([...targets], options), () => ({ lid: null, error: t("status.computeTimedOut") }), signal, true);
+}
+
+/** moldForShapes (lib/moldTool.ts) off the page: the mold or die for a master. */
+export function moldForShapesOffThread(targets: readonly WorkplaneShape[], options: MoldOptions, signal?: AbortSignal): Promise<MoldShapeResult> {
+  const onPage = () => moldForShapes([...targets], options);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask<MoldShapeResult>("mold", { targets: [...targets], options }, onPage, () => ({ parts: null, error: t("status.computeTimedOut") }), signal);
+}
+
+/**
+ * lidTopForShapes (lib/lidTool.ts) off the page: the body's top as a standard's screw lid measures it, which the lid
+ * panel shows while it is open (issue #1482). Quiet, as the warm-up is: the panel says it is measuring. A measurement the
+ * signal calls off (the body changed) never answers; one that times out is no measurement.
+ */
+export function lidTopOffThread(targets: readonly WorkplaneShape[], signal?: AbortSignal): ReturnType<typeof lidTopForShapes> {
+  const onPage = () => lidTopForShapes([...targets]);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask("lidTop", { targets: [...targets] }, onPage, () => null, signal, true);
+}
+
+/**
+ * lidRoomsForShapes (lib/lidTool.ts) off the page: the body's compartments as Make lid numbers them, for the plan the lid
+ * panel shows beside the labels. Quiet, as lidTopOffThread is; one that times out is no measurement.
+ */
+export function lidRoomsOffThread(targets: readonly WorkplaneShape[], signal?: AbortSignal): ReturnType<typeof lidRoomsForShapes> {
+  const onPage = () => lidRoomsForShapes([...targets]);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask("lidRooms", { targets: [...targets] }, onPage, () => null, signal, true);
+}
+
+/**
+ * An STL file read off the page (importedShapeFromStl in lib/stlImport.ts): reading a 300,000-triangle
+ * file held the page for over a second. The import window shows its own progress, so this says
+ * nothing of its own.
+ */
+export function importedShapeFromStlOffThread(fileName: string, buffer: ArrayBuffer, options: StlReadOptions = {}): Promise<WorkplaneShape> {
+  return runGeometryTask("stl", { fileName, buffer, options }, async () => importedShapeFromStl(fileName, buffer, options), () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, undefined, true);
+}
+
+/**
+ * A STEP file read off the page (importedShapesFromStepFile in lib/stepFileImport.ts): the kernel reads, meshes and writes
+ * every part in one go, and a file of 390 parts held the page for over 4 seconds. The import window shows its progress.
+ */
+export function importedShapesFromStepOffThread(fileName: string, buffer: ArrayBuffer): Promise<StepFileImport> {
+  return runGeometryTask("step", { fileName, buffer }, async () => importedShapesFromStepFile(fileName, buffer), () => {
+    // A file the kernel gets stuck on (a damaged one, #286) says so, not "fewer or simpler objects".
+    throw new Error(t("status.importStepTimedOut", { minutes: Math.round(GEOMETRY_WORKER_TIMEOUT_MS / 60_000) }));
+  }, undefined, true);
+}
+
+/**
+ * A STEP file written off the page (exportShapesToStep in lib/stepExport.ts): reading every part back into the kernel
+ * and writing the file held the page for about 3 s at 390 parts. A design with nothing STEP can carry still rejects
+ * with a StepExportEmptyError by name. A design with text in it is written on the page, as every other task with text:
+ * the fonts are loaded there, and the worker stopped such an export with "fonts are not loaded" (#1337).
+ */
+export async function exportShapesToStepOffThread(shapes: readonly WorkplaneShape[]): Promise<StepExportResult> {
+  if (containsText(shapes)) {
+    const { exportShapesToStep } = await import("@/lib/stepExport");
+    return exportShapesToStep([...shapes]);
+  }
+  const result = await runGeometryTask<{ text: string; exportedCount: number; skipped: StepExportResult["skipped"] }>("stepExport", { shapes: [...shapes] }, async () => {
+    const { exportShapesToStep } = await import("@/lib/stepExport");
+    const { blob, exportedCount, skipped } = await exportShapesToStep([...shapes]);
+    return { text: await blob.text(), exportedCount, skipped };
+  }, () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, undefined, true);
+  return { blob: new Blob([result.text], { type: "application/STEP" }), exportedCount: result.exportedCount, skipped: result.skipped };
+}
+
+/**
+ * An STL, 3MF or OBJ file made off the page (meshExportFile in lib/meshExportFile.ts): cutting the loose holes,
+ * joining the bodies, welding the corners and writing the file held the page for seconds on a large design, after
+ * the file had been picked. A design with text in it is written on the page, where the fonts are; so is one the
+ * worker fails on, so an export never goes wrong only because it was moved.
+ */
+export async function meshExportFileOffThread(shapes: readonly WorkplaneShape[], format: MeshExportFormat, title: string, thumbnail?: Uint8Array, options: MeshExportOptions = {}): Promise<MeshExportFile> {
+  const onPage = async () => (await import("@/lib/meshExportFile")).meshExportFile([...shapes], format, title, thumbnail, options);
+  if (containsText(shapes)) return onPage();
+  const timedOut = new Error(t("status.computeTimedOut"));
+  try {
+    return await runGeometryTask<MeshExportFile>("meshExport", { shapes: [...shapes], format, title, thumbnail, options }, onPage, () => {
+      throw timedOut;
+    });
+  } catch (error) {
+    if (error === timedOut) throw error;
+    return onPage();
+  }
+}
+
+/** An OBJ file read off the page (importedShapesFromObj in lib/objImport.ts). */
+export function importedShapesFromObjOffThread(fileName: string, text: string, mtlSources: readonly string[], placement: MeshPlacement = {}): Promise<ObjImportResult> {
+  return runGeometryTask("obj", { fileName, text, mtlSources: [...mtlSources], placement }, async () => importedShapesFromObj(fileName, text, mtlSources, placement), () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, undefined, true);
+}
+
+/**
+ * The print estimate (exportSolidVolume in lib/editorBooleans.ts) worked out off the page: for a
+ * 300,000-triangle import it held the page for close to a second. The export window shows its
+ * own progress, so this says nothing of its own; text stays on the page.
+ */
+export function exportSolidVolumeOffThread(source: readonly WorkplaneShape[]): Promise<ExportSolidVolume> {
+  const onPage = () => exportSolidVolume(source);
+  if (containsText(source)) return onPage();
+  return runGeometryTask("estimate", { source: [...source] }, onPage, () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, undefined, true);
+}
+
+/**
+ * A mesh simplified off the page (simplifyTrianglePositions in lib/meshSimplify.ts): 0.3 s of the
+ * page for a 300,000-triangle import, at every rest of the slider. A new value calls off the one
+ * before through `signal`. The panel shows its own progress.
+ */
+export function simplifyTrianglePositionsOffThread(positions: ArrayLike<number>, target: number, signal?: AbortSignal, options: SimplifyOptions = {}): Promise<SimplifiedMesh> {
+  return runGeometryTask("simplify", { positions: Array.isArray(positions) ? positions : Array.from(positions), target, options }, () => simplifyTrianglePositions(positions, target, options), () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, signal, true);
+}
+
+/**
+ * A mesh body grown or shrunk by rolling a ball over it (meshOffsetPositions in lib/meshOffset.ts, Issue #1562), off the
+ * page: up to a few seconds for a few thousand triangles.
+ */
+export function meshOffsetPositionsOffThread(shape: WorkplaneShape, distance: number, shrink: boolean): Promise<MeshOffsetResult> {
+  return runGeometryTask<MeshOffsetResult>("meshOffset", { shape, distance, shrink }, () => meshOffsetPositions(shape, distance, shrink), () => {
+    throw new Error(t("status.computeTimedOut"));
+  });
+}
+
+/**
+ * A hollowed body with Voronoi cells cut through its wall (openWallPositions in lib/shellOpenWall.ts, Discussion #1880),
+ * off the page: a second or two for a few hundred cells.
+ */
+export function openWallPositionsOffThread(outer: WorkplaneShape, hollowed: WorkplaneShape, settings: ShellOpenWall, wall: number, openSides: ShellSide[]): Promise<OpenWallResult> {
+  return runGeometryTask<OpenWallResult>("openWall", { outer, hollowed, settings, wall, openSides }, () => openWallPositions(outer, hollowed, settings, wall, openSides), () => {
+    throw new Error(t("status.computeTimedOut"));
+  });
+}
+
+/** The mesh the worker keeps for the simplify panel: the list it was read from, and the key it is kept under. */
+let simplifySourceInWorker: { positions: ArrayLike<number>; key: number } | null = null;
+let simplifySourceCounter = 0;
+
+/**
+ * simplifyTrianglePositionsOffThread for the panel, where the same mesh is asked about at every rest of the slider:
+ * the worker reads it once and keeps what it made of it (welded corners, sharp edges split), and the next count goes
+ * over without the positions. Before, a million triangles were packed, sent, unpacked and read again each time. A
+ * count called off runs to its end, or the worker and what it keeps would go with it. forgetSimplifySourceOffThread
+ * lets the mesh go when the panel closes.
+ */
+export async function simplifyKeptSourceOffThread(positions: ArrayLike<number>, target: number, signal?: AbortSignal, options: SimplifyOptions = {}): Promise<SimplifiedMesh> {
+  const onPage = () => simplifyTrianglePositions(positions, target, options);
+  const timedOut = (): SimplifiedMesh | { missing: true } => {
+    throw new Error(t("status.computeTimedOut"));
+  };
+  const ask = (withPositions: boolean) => {
+    if (withPositions) simplifySourceInWorker = { positions, key: ++simplifySourceCounter };
+    const key = simplifySourceInWorker!.key;
+    const args = withPositions ? { positions: Array.isArray(positions) ? positions : Array.from(positions), sourceKey: key, target, options } : { sourceKey: key, target, options };
+    return runGeometryTask<SimplifiedMesh | { missing: true }>("simplify", args, onPage, timedOut, signal, true, undefined, true);
+  };
+  const first = await ask(simplifySourceInWorker?.positions !== positions);
+  if (!("missing" in first)) return first;
+  // The worker started anew in between and keeps nothing: once more, with the mesh.
+  const second = await ask(true);
+  return "missing" in second ? onPage() : second;
+}
+
+/** The mesh kept for the simplify panel is let go, here and in the worker. */
+export function forgetSimplifySourceOffThread() {
+  if (!simplifySourceInWorker) return;
+  simplifySourceInWorker = null;
+  if (worker) void runGeometryTask<null>("simplifyForget", {}, async () => null, () => null, undefined, true);
+}
+
+/** Whether a face read of `shape` runs in the worker: its parts are joined, and none of them is text. */
+export function faceReadInWorker(shape: WorkplaneShape) {
+  return !containsText([shape]) && faceReadJoins(shape);
+}
+
+/**
+ * The face tools' read of a body (faceReadPositions in lib/editorBooleans.ts) off the page when its
+ * parts are joined: for four overlapping 512-sided cylinders the join held the page for half a
+ * second. A body that is not joined is read on the page, quicker than sending it away; text stays
+ * on the page. `quiet`: read ahead, as the Face tool and the hole pattern open, without "Calculating";
+ * without the worker it fails rather than hold the page, and the click reads.
+ */
+export function faceReadPositionsOffThread(shape: WorkplaneShape, signal?: AbortSignal, quiet = false): Promise<Float64Array> {
+  const onPage = () => faceReadPositions(shape);
+  if (!faceReadInWorker(shape)) return onPage();
+  return runGeometryTask("face", { shape }, quiet ? () => Promise.reject(new Error("no geometry worker")) : onPage, () => {
+    throw new Error(t("status.computeTimedOut"));
+  }, signal, quiet);
+}
+
+/**
+ * Calls a face read off. When it was all the worker had to do, that stops the warm worker, so it is
+ * warmed again and the next cut does not wait for a new one; not as the editor closes.
+ */
+export function callOffFaceRead(abort: AbortController | null | undefined, closing = false) {
+  if (!abort || abort.signal.aborted) return;
+  const running = workerReady;
+  abort.abort();
+  if (running && !workerReady && !closing) warmGeometryWorker();
+}
+
+/** Shows "Calculating" while a click waits for `read`, a read begun quietly; `read` must settle. */
+function showBusyWhile<T>(read: Promise<T>): Promise<T> {
+  busyWaits += 1;
+  notifyBusy();
+  return read.finally(() => {
+    busyWaits -= 1;
+    notifyBusy();
+  });
+}
+
+function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T | null> {
+  if (signal.aborted) return Promise.resolve(null);
+  let onAbort: (() => void) | null = null;
+  const aborted = new Promise<null>((resolve) => {
+    onAbort = () => resolve(null);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  return Promise.race([promise, aborted]).finally(() => {
+    if (onAbort) signal.removeEventListener("abort", onAbort);
+  });
+}
+
+/**
+ * A face read as the Face tool and the hole pattern keep it: null when it fails or is called off
+ * (a read called off never answers), so a click waiting on it can read for itself.
+ */
+function keptFaceRead(read: Promise<Float64Array>, signal: AbortSignal): Promise<Float64Array | null> {
+  return raceAbort(read.catch(() => null), signal);
+}
+
+export type FaceReadKeeper = {
+  /** Reads the body quietly, unless a read of it is kept. */
+  readAhead: (shape: WorkplaneShape, fingerprint: string) => void;
+  /**
+   * A click's read: the one kept, when it is of the same body, or its own, kept in turn when it runs
+   * in the worker. Called off, or left with a read dropped for a body that has changed (`unchanged`
+   * false), it never answers, as a read called off never does: the click would not count.
+   */
+  forClick: (shape: WorkplaneShape, fingerprint: string, signal: AbortSignal, unchanged: () => boolean) => Promise<Float64Array>;
+  /** Calls the kept read off: the pick step ended or the body changed. */
+  drop: (closing?: boolean) => void;
+};
+
+/**
+ * The read of one body that the Face tool and the hole pattern keep while they wait for a click:
+ * read ahead quietly, or by the first click, and taken by the clicks after it. The read has a
+ * controller of its own, called off by `drop` or when a read of another body takes its place; a
+ * click called off stops waiting, and the read goes on for the next one. `onRead` hears each kept
+ * read that answers.
+ */
+export function createFaceReadKeeper(onRead: (fingerprint: string, positions: Float64Array) => void): FaceReadKeeper {
+  type Kept = { fingerprint: string; abort: AbortController; read: Promise<Float64Array | null>; failure?: unknown };
+  let kept: Kept | null = null;
+  const keep = (shape: WorkplaneShape, fingerprint: string, quiet: boolean) => {
+    callOffFaceRead(kept?.abort);
+    const abort = new AbortController();
+    const read = faceReadPositionsOffThread(shape, abort.signal, quiet);
+    const entry: Kept = { fingerprint, abort, read: keptFaceRead(read, abort.signal) };
+    read.catch((error: unknown) => { entry.failure = error; });
+    kept = entry;
+    void entry.read.then((positions) => {
+      if (kept !== entry) return;
+      if (positions) onRead(fingerprint, positions);
+      else kept = null;
+    });
+    return entry;
+  };
+  return {
+    readAhead(shape: WorkplaneShape, fingerprint: string) {
+      if (kept?.fingerprint !== fingerprint) keep(shape, fingerprint, true);
+    },
+    async forClick(shape: WorkplaneShape, fingerprint: string, signal: AbortSignal, unchanged: () => boolean): Promise<Float64Array> {
+      if (!faceReadInWorker(shape)) return faceReadPositionsOffThread(shape, signal);
+      const never = () => new Promise<never>(() => undefined);
+      const ahead = kept?.fingerprint === fingerprint ? kept : null;
+      if (ahead) {
+        const positions = await showBusyWhile(raceAbort(ahead.read, signal));
+        if (positions) return positions;
+        if (signal.aborted || (ahead.abort.signal.aborted && !unchanged())) return never();
+        // A quiet read that failed, or one dropped while the body stayed as it is: the click reads for itself.
+      }
+      const own = keep(shape, fingerprint, false);
+      const positions = await raceAbort(own.read, signal);
+      if (positions) return positions;
+      if (!signal.aborted && own.failure !== undefined) throw own.failure;
+      return never();
+    },
+    drop(closing = false) {
+      const entry = kept;
+      kept = null;
+      callOffFaceRead(entry?.abort, closing);
+    },
+  };
+}

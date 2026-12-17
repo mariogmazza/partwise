@@ -1,0 +1,405 @@
+import { unzipBoundedEntries } from "@/lib/boundedUnzip";
+import { t, tPlural } from "@/lib/i18n";
+import { localizedError } from "@/lib/userErrors";
+import { importExtensionSupported } from "@/lib/importExtensions";
+import { attachProjectAsset, projectAssetFromBytes, sourceFormatForFileName } from "@/lib/projectAssets";
+import { readImportColor, readKeepMeshPosition, readKeepSvgPage } from "@/lib/importPreferences";
+import { physicalSvgFactor, scaleSvgText } from "@/lib/svgScale";
+import { decodeSvgBytes, importedColourShapesFromSvg, importedShapeFromSvgWithReport, prepareSvgImport } from "@/lib/svgImport";
+import { importedShapesFrom3mf, type HeightColourPlan } from "@/lib/threemfImport";
+import { sketchProfileFromSvg, sketchProfileFromSvgPaths } from "@/lib/svgSketch";
+import { DXF_SKETCH_HEIGHT, DxfImportError, sketchProfileFromDxf } from "@/lib/dxfImport";
+import { importedPictureSvg, isPictureFile, svgEmbeddedPicture } from "@/lib/pictureIcon";
+import { createLocalId } from "@/lib/localIds";
+import { canonicalizeShape } from "@/lib/workplaneShapes";
+import { shapePivotFromWorld } from "@/lib/rotationPivot";
+import type { ProjectAsset, SketchProfile, WorkplaneShape } from "@/types/layerling";
+
+/**
+ * Der Import von Modelldateien, fuer das Importfenster im Editor, die MCP-
+ * Aktion und die Entwurfsuebersicht gleichermassen - frueher stand er zweimal
+ * da, und nur einer kannte die Farben.
+ */
+
+export type ImportFailure = { fileName: string; reason: string };
+
+/**
+ * Was zum Import ausgewaehlt wurde, zurechtgelegt: ein ZIP (so liefert
+ * andere Programme ihre OBJ, mit der .mtl daneben) wird ausgepackt, und .mtl-Dateien
+ * sind keine eigenen Teile, sondern die Farben fuer die OBJ daneben.
+ */
+/** What the model files of an imported ZIP may unpack to together, as its directory claims it. */
+const IMPORT_ZIP_UNPACKED_BYTES = 1024 * 1024 * 1024;
+
+async function prepareImportFiles(files: readonly File[]) {
+  const expanded: File[] = [];
+  const failures: ImportFailure[] = [];
+  for (const file of files) {
+    if (!/\.zip$/i.test(file.name)) {
+      expanded.push(file);
+      continue;
+    }
+    try {
+      const entries = unzipBoundedEntries(new Uint8Array(await file.arrayBuffer()), {
+        filter: (entry) => !(/[\\/]$/.test(entry.name) || !/\.(obj|mtl|stl|3mf|svg|step|stp|dxf)$/i.test(entry.name) || /(^|[\\/])__MACOSX[\\/]/.test(entry.name)),
+        maxTotalBytes: IMPORT_ZIP_UNPACKED_BYTES,
+        onTooLarge: () => new Error("ZIP unpacks to more than 1 GB"),
+      });
+      const inside = Object.entries(entries).map(([name, bytes]) => new File([bytes as BlobPart], name.split(/[\\/]/).pop() || name));
+      if (!inside.some((entry) => !/\.mtl$/i.test(entry.name))) {
+        failures.push({ fileName: file.name, reason: t("status.importZipEmpty") });
+        continue;
+      }
+      expanded.push(...inside);
+    } catch {
+      failures.push({ fileName: file.name, reason: t("status.importZipUnreadable") });
+    }
+  }
+  const mtlFiles = expanded.filter((file) => /\.mtl$/i.test(file.name));
+  const mtlSources = await Promise.all(mtlFiles.map((file) => file.text()));
+  return { files: expanded.filter((file) => !/\.mtl$/i.test(file.name)), mtlSources, failures };
+}
+
+export type ModelImportResult = {
+  shapes: WorkplaneShape[];
+  assets: ProjectAsset[];
+  /** Die Modelldateien, die tatsaechlich gelesen wurden (ein ZIP ist ausgepackt). */
+  files: File[];
+  /** Davon die, aus denen etwas wurde. */
+  importedFileNames: string[];
+  failures: ImportFailure[];
+  /** Saetze fuer die Meldung: wie viele Farben, was fehlt. */
+  notes: string[];
+  /** Nur eine .mtl ausgewaehlt - es gibt nichts zu importieren. */
+  mtlOnly: boolean;
+};
+
+/** What a 3MF with colour changes by height is asked about: its name, the heights from the bed up and the colours, bottom first. */
+export type HeightColourQuestion = { fileName: string; heights: number[]; colors: string[] };
+
+/** The question for a file's bodies with colour changes: every height once, and the colours of the first such body. */
+export function heightColourQuestion(fileName: string, shapes: readonly WorkplaneShape[], plans: ReadonlyMap<number, HeightColourPlan>): HeightColourQuestion {
+  const heights = new Set<number>();
+  plans.forEach((plan) => plan.changes.forEach((change) => heights.add(Math.round(change.height * 100) / 100)));
+  const [index, first] = [...plans.entries()].find(([, plan]) => plan.changes.length) ?? [...plans.entries()][0];
+  const colors = [first.startColor ?? shapes[index]?.color ?? "#ffffff", ...first.changes.map((change) => change.color)];
+  return { fileName, heights: [...heights].sort((a, b) => a - b), colors };
+}
+
+export async function importModelFiles(
+  selected: readonly File[],
+  options: {
+    onProgress?: (index: number, total: number, file: File, isStep: boolean) => void;
+    cancelled?: () => boolean;
+    /**
+     * Builds an SVG as a sketch body (#197), given the mesh the import would make otherwise and
+     * the sketch of its outlines. Null keeps the mesh - so does an import without it.
+     */
+    svgAsSketch?: (mesh: WorkplaneShape, profile: SketchProfile) => Promise<WorkplaneShape | null>;
+    /**
+     * Builds a sketch body from a sketch and its height: how a DXF comes in (#774). Without it a DXF cannot be read
+     * (the dashboard's import has no kernel at hand).
+     */
+    sketchFromProfile?: (profile: SketchProfile, height: number) => Promise<WorkplaneShape>;
+    /** An SVG keeps its place on its drawing page, so files of one page line up (#258). Left out: the setting in the import window. */
+    svgKeepPagePosition?: boolean;
+    /** An SVG or a picture comes in at this width in mm, scaled from its own size (#448). Null or left out: its own size. */
+    svgWidth?: number | null;
+    /** The same by its height: the drawing comes in this high in mm, measured along the plate's depth (Discussion #2121). A width given too goes first. */
+    svgHeight?: number | null;
+    /**
+     * An STL, OBJ or 3MF stands where its file puts it, so parts exported as separate files fit together (Issue #1939).
+     * Left out: the setting in the import window.
+     */
+    keepMeshPosition?: boolean;
+    /** The colour of a body whose file gives it none; left out, the one chosen in the import window. */
+    color?: string;
+    /**
+     * A 3MF whose slicer project changes filament at set heights (Discussion #2108): asked whether to cut its bodies there
+     * into a band per colour. Left out, or answered no, it comes in as before.
+     */
+    askHeightColours?: (question: HeightColourQuestion) => Promise<boolean>;
+  } = {},
+): Promise<ModelImportResult | null> {
+  const prepared = await prepareImportFiles(selected);
+  // A body whose file gives it no colour starts with the one chosen in the import window (Discussion #2079).
+  const importColor = options.color ?? readImportColor();
+  const placement = { keepPosition: options.keepMeshPosition ?? readKeepMeshPosition(), color: importColor };
+  const files = prepared.files;
+  const result: ModelImportResult = {
+    shapes: [],
+    assets: [],
+    files,
+    importedFileNames: [],
+    failures: [...prepared.failures],
+    notes: [],
+    mtlOnly: !files.length && prepared.mtlSources.length > 0 && !prepared.failures.length,
+  };
+  if (result.mtlOnly) {
+    result.failures.push({ fileName: selected[0]?.name ?? ".mtl", reason: t("status.importMtlAlone") });
+    return result;
+  }
+
+  for (let index = 0; index < files.length; index += 1) {
+    const file = files[index];
+    if (options.cancelled?.()) return null;
+
+    // A DXF comes in as sketch bodies of its closed outlines and their holes beside them (#774): no mesh, no file kept.
+    if (/\.dxf$/i.test(file.name)) {
+      options.onProgress?.(index, files.length, file, false);
+      try {
+        if (!options.sketchFromProfile) throw new Error(t("status.importUnsupported"));
+        const dxf = sketchProfileFromDxf(new TextDecoder().decode(new Uint8Array(await file.arrayBuffer())));
+        // Every solid outline a body, its holes loose holes beside it: each moved and sized in the editor itself.
+        const name = file.name.replace(/\.dxf$/i, "");
+        const shapes: WorkplaneShape[] = [];
+        for (const profile of dxf.parts.solids) {
+          const built = await options.sketchFromProfile(profile, DXF_SKETCH_HEIGHT);
+          shapes.push({ ...built, name: name || built.name, color: importColor });
+        }
+        for (const profile of dxf.parts.holes) {
+          shapes.push({ ...(await options.sketchFromProfile(profile, DXF_SKETCH_HEIGHT)), hole: true, color: importColor });
+        }
+        dxf.parts.roundHoles.forEach(({ x, z, diameter }) => {
+          shapes.push(canonicalizeShape({
+            id: createLocalId("shape"),
+            name: "Cylinder",
+            kind: "cylinder",
+            color: importColor,
+            hole: true,
+            x,
+            z,
+            elevation: 0,
+            size: diameter,
+            width: diameter,
+            depth: diameter,
+            height: DXF_SKETCH_HEIGHT,
+            rotation: 0,
+            rotationX: 0,
+            rotationZ: 0,
+          }));
+        });
+        result.shapes.push(...shapes);
+        result.importedFileNames.push(file.name);
+        if (dxf.unit) result.notes.push(t("status.importDxfUnit", { name: file.name, unit: dxf.unit }));
+        if (dxf.unitless) result.notes.push(t("status.importDxfUnitless", { name: file.name }));
+        if (dxf.openLeftOut > 0) result.notes.push(t("status.importDxfOpen", { name: file.name, count: dxf.openLeftOut }));
+        const skipped = Object.values(dxf.skipped).reduce((sum, count) => sum + count, 0);
+        if (skipped > 0) result.notes.push(t("status.importDxfSkipped", { name: file.name, count: skipped, kinds: Object.keys(dxf.skipped).join(", ") }));
+      } catch (error) {
+        const reason = error instanceof DxfImportError
+          ? t(error.reason === "binary" ? "status.importDxfBinary" : error.reason === "empty" ? "status.importDxfEmpty" : error.reason === "tooComplex" ? "status.importDxfTooComplex" : "status.importUnreadable")
+          : error instanceof Error ? error.message : t("status.importUnreadable");
+        result.failures.push({ fileName: file.name, reason });
+      }
+      continue;
+    }
+
+    // A PNG or JPG comes in traced into an outline, as an SVG (#359).
+    const isPicture = isPictureFile(file);
+    const sourceFormat = isPicture ? "svg" : sourceFormatForFileName(file.name) ?? (file.type === "image/svg+xml" ? "svg" : null);
+    const isStep = sourceFormat === "step";
+    const isObj = sourceFormat === "obj";
+    const isSvg = sourceFormat === "svg";
+    const is3mf = sourceFormat === "3mf";
+    if (!sourceFormat || (!isStep && !isSvg && !importExtensionSupported(file.name))) {
+      result.failures.push({ fileName: file.name, reason: t("status.importUnsupported") });
+      continue;
+    }
+
+    options.onProgress?.(index, files.length, file, isStep);
+    // The bodies this file brings, from here on in the list: kept where the file puts them, they turn about its origin.
+    const firstOfFile = result.shapes.length;
+    try {
+      let bytes = new Uint8Array(await file.arrayBuffer());
+      // The project keeps a traced picture as the SVG of its outline.
+      let assetName = file.name;
+      let assetType = file.type;
+      // The file's own buffer, whole: the readers only read it, and one sent to the worker is copied on the way
+      // anyway. A second copy of it here cost the file's size again on the page (Antigravity round 31).
+      const buffer = bytes.buffer as ArrayBuffer;
+      let shape: WorkplaneShape;
+      // Eine farbige OBJ oder 3MF wird zu einem Koerper je Farbe, eine 3MF mit
+      // mehreren Objekten zu einem je Objekt. Die tragen ihr Netz dann selbst;
+      // die Datei als Ganzes bauen sie nicht nach.
+      if (isObj || is3mf) {
+        const colored = isObj
+          ? await (await import("@/lib/geometryWorker")).importedShapesFromObjOffThread(file.name, new TextDecoder().decode(bytes), prepared.mtlSources, placement)
+          : importedShapesFrom3mf(file.name, buffer, placement);
+        if ("missingMaterialColors" in colored && colored.missingMaterialColors) result.notes.push(t("status.importObjNoMtl", { name: file.name }));
+        if ("droppedVertexColors" in colored && colored.droppedVertexColors) result.notes.push(t("status.importObjVertexColors", { name: file.name }));
+        // The same words fit a 3MF whose object has a colour at almost every point (#1867).
+        if ("droppedColors" in colored && colored.droppedColors) result.notes.push(t("status.importObjVertexColors", { name: file.name }));
+        if ("painted" in colored && colored.painted > 0) result.notes.push(t("status.import3mfPainted", { name: file.name }));
+        // Colour changes by height (Discussion #2108): asked whether to cut the bodies there into a band per colour.
+        if ("heightChanges" in colored && colored.heightChanges.size && options.askHeightColours
+          && await options.askHeightColours(heightColourQuestion(file.name, colored.shapes, colored.heightChanges))) {
+          if (options.cancelled?.()) return null;
+          const { splitShapeIntoHeightBandsOffThread } = await import("@/lib/geometryWorker");
+          const shapes: WorkplaneShape[] = [];
+          let uncut = 0;
+          for (const [shapeIndex, part] of colored.shapes.entries()) {
+            const plan = colored.heightChanges.get(shapeIndex);
+            const bands = plan ? await splitShapeIntoHeightBandsOffThread(part, plan) : null;
+            if (plan && !bands) uncut += 1;
+            shapes.push(...(bands ?? [part]));
+          }
+          if (uncut) result.notes.push(t("status.importHeightBandsUncut", { name: file.name, count: uncut }));
+          if (shapes.length > colored.shapes.length) {
+            // The bands carry their own meshes: the file is not kept to build them again.
+            result.shapes.push(...shapes);
+            result.importedFileNames.push(file.name);
+            result.notes.push(t("status.importHeightBands", { name: file.name, count: shapes.length }));
+            continue;
+          }
+          // Nothing was cut, at most a body took the colour it starts in: it goes on as before.
+          colored.shapes = shapes;
+        }
+        if (colored.split) {
+          result.shapes.push(...colored.shapes);
+          result.importedFileNames.push(file.name);
+          const objects = "objects" in colored ? colored.objects : 1;
+          result.notes.push(t(objects > 1 ? "status.importObjectParts" : "status.importColoredParts", { name: file.name, count: colored.shapes.length, objects }));
+          continue;
+        }
+        shape = colored.shapes[0];
+      } else if (isStep) {
+        // Read off the page: several solids come in as one body each (#830), anything else as one body.
+        const step = await (await import("@/lib/geometryWorker")).importedShapesFromStepOffThread(file.name, buffer);
+        if (step.assembly) {
+          // The file's assemblies become bundles, one inside the other, so a whole one hides or moves at once (#830).
+          const placed = step.tree ? await (await import("@/lib/stepAssemblyBundles")).bundledStepAssembly(step.shapes, step.tree) : step.shapes;
+          result.shapes.push(...placed);
+          result.importedFileNames.push(file.name);
+          result.notes.push(t("status.importStepParts", { name: file.name, count: step.shapes.length }));
+          continue;
+        }
+        // A body whose file gives it a colour keeps it; the colour of the import window is for one without (Discussion #2079).
+        shape = step.colored ? step.shapes[0] : { ...step.shapes[0], color: importColor };
+      } else if (isSvg) {
+        let text = isPicture ? await importedPictureSvg(file) : decodeSvgBytes(bytes);
+        const embedded = isPicture ? null : svgEmbeddedPicture(text);
+        if (embedded) text = await importedPictureSvg(embedded);
+        const traced = isPicture || Boolean(embedded);
+        if (traced) {
+          bytes = new TextEncoder().encode(text);
+          assetName = `${file.name.replace(/\.[^.]+$/, "")}.svg`;
+          assetType = "image/svg+xml";
+        }
+        // The mesh lies mirrored top to bottom - turned up out of the drawing - and older designs
+        // rebuild it so from their file. A new import mirrors it back to read right from above (#197).
+        // A traced picture has no page of its own to keep.
+        await prepareSvgImport();
+        const keepPagePosition = !traced && (options.svgKeepPagePosition ?? readKeepSvgPage());
+        const wishedWidth = options.svgWidth;
+        const wishedHeight = options.svgHeight;
+        const typedSize = Boolean(wishedWidth && wishedWidth > 0) || Boolean(wishedHeight && wishedHeight > 0);
+        // Nothing typed: the size the file states in mm, cm, in or pt (#2694), not one unit as one millimetre. Scaled
+        // before the first read, so the drawing is built once, and the stored file is the scaled one.
+        const physical = !traced && !typedSize ? physicalSvgFactor(text) : null;
+        if (physical) {
+          const scaled = scaleSvgText(text, physical, true);
+          if (scaled !== text) {
+            text = scaled;
+            bytes = new TextEncoder().encode(text);
+            assetType = "image/svg+xml";
+          }
+        }
+        let svg = importedShapeFromSvgWithReport(file.name, text, { keepPagePosition });
+        // A width typed in the import window scales the drawing before the sketch of its outlines is read,
+        // so the body and its sketch agree; the file stored with the design is the scaled one too.
+        // The drawing lies on the plate: its height on the page is the body's depth.
+        const factor = wishedWidth && wishedWidth > 0 && svg.shape.width > 1e-6 ? wishedWidth / svg.shape.width
+          : wishedHeight && wishedHeight > 0 && svg.shape.depth > 1e-6 ? wishedHeight / svg.shape.depth
+            : 1;
+        if (factor !== 1) {
+          const scaled = scaleSvgText(text, factor);
+          if (scaled !== text) {
+            text = scaled;
+            bytes = new TextEncoder().encode(text);
+            assetType = "image/svg+xml";
+            svg = importedShapeFromSvgWithReport(file.name, text, { keepPagePosition });
+          }
+        }
+        shape = { ...svg.shape, mirrorZ: true, color: importColor };
+        if (svg.pageKept === false) result.notes.push(t("status.importSvgNoPage", { name: file.name }));
+        // A shape that does not build into a solid is left out; say so instead of leaving a gap unexplained (#258).
+        if (svg.skippedShapes > 0) result.notes.push(tPlural(svg.skippedShapes, "status.importSvgSkippedOne", "status.importSvgSkipped", { name: file.name }));
+        // A drawing of several colours comes in as one body per colour, each in its colour and in its place (#818). A body
+        // carries its outline as a sketch, or else its mesh: the file holds every colour and would build them all again.
+        const colours = traced ? null : importedColourShapesFromSvg(file.name, text, svg);
+        if (colours) {
+          for (const part of colours.parts) {
+            const mesh = { ...part.shape, mirrorZ: true };
+            const profile = options.svgAsSketch ? sketchProfileFromSvgPaths(part.paths) : null;
+            const sketched = profile ? await options.svgAsSketch!(mesh, profile).catch(() => null) : null;
+            result.shapes.push(sketched ?? { ...mesh, importedMesh: { ...mesh.importedMesh!, sourceFormat: "json" } });
+          }
+          result.importedFileNames.push(file.name);
+          continue;
+        }
+        // A sketch body carries its outline itself and needs neither the file nor its mesh.
+        const profile = options.svgAsSketch ? sketchProfileFromSvg(text) : null;
+        const sketched = profile ? await options.svgAsSketch!(shape, profile).catch(() => null) : null;
+        if (sketched) {
+          result.shapes.push(sketched);
+          result.importedFileNames.push(file.name);
+          continue;
+        }
+        // The mesh stays: say so, or the fill settings and Make layers are missing without a word (Discussion #2210).
+        if (options.svgAsSketch) result.notes.push(t("status.importSvgAsMesh", { name: file.name }));
+      } else {
+        // Read off the page (lib/geometryWorker.ts), loaded only when a file needs it.
+        shape = await (await import("@/lib/geometryWorker")).importedShapeFromStlOffThread(file.name, buffer, placement);
+      }
+      // Eine eigene OBJ traegt ihr Netz selbst ("json") und braucht die Datei nicht.
+      if (shape.importedMesh?.sourceFormat === "json") {
+        result.shapes.push(shape);
+      } else {
+        const asset = await projectAssetFromBytes(assetName, sourceFormat, bytes, assetType);
+        result.shapes.push(attachProjectAsset(shape, asset.id));
+        result.assets.push(asset);
+      }
+      result.importedFileNames.push(file.name);
+    } catch (error) {
+      result.failures.push({
+        fileName: file.name,
+        reason: error instanceof Error ? error.message : t("status.importUnreadable"),
+      });
+    } finally {
+      // An STL, OBJ or 3MF kept where its file puts it turns about the file's origin, not its own middle (Discussion
+      // #2698): its pivot is set there, so a part that is not even about its middle keeps the point it was drawn round.
+      if (placement.keepPosition && !isStep && !isSvg) {
+        for (let at = firstOfFile; at < result.shapes.length; at += 1) result.shapes[at] = withFileOriginPivot(result.shapes[at]);
+      }
+    }
+  }
+  return options.cancelled?.() ? null : result;
+}
+
+/**
+ * A body kept where its file puts it, with its pivot on the file's origin (Discussion #2698). The origin lies in the
+ * middle of the plate at the plate's height, as `keepPosition` places the body. Only a plain mesh gets one, and only a
+ * pivot that can be stored.
+ */
+export function withFileOriginPivot(shape: WorkplaneShape): WorkplaneShape {
+  if (shape.kind !== "mesh" || !shape.importedMesh || shape.rotationPivot) return shape;
+  const pivot = shapePivotFromWorld(shape, { x: 0, y: 0, z: 0 });
+  return pivot.every(Number.isFinite) ? { ...shape, rotationPivot: pivot } : shape;
+}
+
+/** Die Fehlerzeile unter einer Importmeldung, oder nichts. */
+/**
+ * Why a file did not come in, as a person reads it: the readers throw English, which came on screen as it was ("SVG
+ * entities are not supported" in the Facebook group). The MCP answer keeps the raw reason.
+ */
+export function importFailureReason(failure: ImportFailure) {
+  return localizedError(failure.reason);
+}
+
+export function importFailureSummary(failures: readonly ImportFailure[]) {
+  if (!failures.length) return "";
+  const details = failures.slice(0, 3).map((failure) => `${failure.fileName}: ${importFailureReason(failure)}`).join("; ");
+  const more = failures.length > 3 ? t("status.importFailedMore", { count: failures.length - 3 }) : "";
+  return " " + t("status.importFailedList", { details, more });
+}

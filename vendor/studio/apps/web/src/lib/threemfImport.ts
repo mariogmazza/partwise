@@ -1,0 +1,1208 @@
+import { unzipBoundedEntries } from "@/lib/boundedUnzip";
+import { importedMeshName, importedShapeFromTriangleSoup, type MeshPlacement } from "@/lib/stlImport";
+import type { WorkplaneShape } from "@/types/layerling";
+import { normalizeHexColor, placeColoredParts } from "@/lib/coloredImport";
+
+// ---------------------------------------------------------------------------
+// 3MF spec: https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md
+//
+// A 3MF file is a ZIP archive containing (at minimum):
+//   3D/3dmodel.model  — UTF-8 XML with vertices and triangles
+//
+// Coordinate system: Z-up (same as slicers), in the unit the <model> element names (millimetres when it names none).
+// We apply the same zUpToLayerling transform used for STL/OBJ (meshCoordinates.ts; written out in extractObjectMesh).
+// A transform is applied as 3MF row-major 3×4: [m00..m02 | m10..m12 | m20..m22 | m30..m32].
+// ---------------------------------------------------------------------------
+
+/** A 4×4 column-major transform matrix from the 3MF "m" attribute (12 values, row-major in spec). */
+type Matrix4x3 = readonly [
+  number, number, number,
+  number, number, number,
+  number, number, number,
+  number, number, number,
+];
+
+const IDENTITY_M: Matrix4x3 = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+
+function parseMatrix(attr: string | null): Matrix4x3 {
+  if (!attr) return IDENTITY_M;
+  const values = attr.trim().split(/\s+/).map(Number);
+  if (values.length !== 12 || values.some((v) => !Number.isFinite(v))) return IDENTITY_M;
+  return values as unknown as Matrix4x3;
+}
+
+/**
+ * Millimetres per unit of a model file (3MF Core, ST_Unit). Each model file of a package names its own unit: Blender
+ * writes metres, Fusion 360 can write inches or centimetres, and read as millimetres such a part came in 1000, 25.4
+ * or 10 times too small.
+ */
+const MILLIMETRES_PER_UNIT = new Map([["micron", 0.001], ["millimeter", 1], ["centimeter", 10], ["inch", 25.4], ["foot", 304.8], ["meter", 1000]]);
+
+function modelUnitScale(doc: Document) {
+  // No unit, or one the specification does not know, is millimetres: as the file was read so far.
+  return MILLIMETRES_PER_UNIT.get(doc.documentElement?.getAttribute("unit") ?? "") ?? 1;
+}
+
+/**
+ * A transform in millimetres: only its offset is a length, in the unit of the file the transform is written in. The
+ * vertices it moves are scaled by the unit of their own file, which may be another one.
+ */
+function transformInMillimetres(m: Matrix4x3, unitScale: number): Matrix4x3 {
+  if (unitScale === 1 || m === IDENTITY_M) return m;
+  return [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9] * unitScale, m[10] * unitScale, m[11] * unitScale];
+}
+
+function isIdentity(m: Matrix4x3) {
+  return m === IDENTITY_M || (
+    m[0] === 1 && m[1] === 0 && m[2] === 0 &&
+    m[3] === 0 && m[4] === 1 && m[5] === 0 &&
+    m[6] === 0 && m[7] === 0 && m[8] === 1 &&
+    m[9] === 0 && m[10] === 0 && m[11] === 0
+  );
+}
+
+/** Whether the transform mirrors: the determinant of its 3×3 part is negative. */
+function mirrors(m: Matrix4x3) {
+  if (isIdentity(m)) return false;
+  return m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]) < 0;
+}
+
+/** Farben und Namen einer Modelldatei, nach ihren Ressourcen-ids. */
+type PropertyGroups = {
+  colorGroups: Map<string, Array<string | undefined>>;
+  baseMaterials: Map<string, Array<{ name?: string; color?: string }>>;
+};
+
+type FastVertices = { coords: Float64Array; count: number };
+type FastTriangles = {
+  v: Int32Array;
+  count: number;
+  pid: Array<string | null> | null;
+  p1: Array<string | null> | null;
+  paintedMask: Uint8Array | null;
+};
+
+/** One model file of the package, with its objects by id and the millimetres one of its units is long. */
+type ModelPart = {
+  objects: Map<string, Element>;
+  doc: Document;
+  properties: PropertyGroups;
+  unitScale: number;
+  saved: boolean;
+  fastVertices: Map<string, FastVertices>;
+  fastTriangles: Map<string, FastTriangles>;
+};
+
+export type ThreeMfReadOptions = {
+  /**
+   * Read every number as millimetres, whatever unit the file names: how every 3MF was read before the unit counted.
+   * A design keeps the file and reads it again when it opens; one saved with that reading opens with it.
+   */
+  ignoreUnit?: boolean;
+  /** The file kept in a saved design: a number left out counts as 0, as when it was imported, so the design still opens. */
+  saved?: boolean;
+};
+
+/** How deep components may nest before we assume a loop. */
+const MAX_COMPONENT_DEPTH = 16;
+/**
+ * Objects visited and triangles gathered at most. Components may name the same object many times on each level: a
+ * few kilobytes nesting four components 16 deep asked for 4^16 visits, and repeating a mesh that often for its
+ * triangles (Antigravity round 32). Far above any slicer project (hundreds of parts).
+ */
+const MAX_COMPONENT_VISITS = 20_000;
+const MAX_GATHERED_TRIANGLES = 10_000_000;
+/** The files of a package that are read: model files (in any folder, as p:path names them) and the slicers' notes. */
+const THREE_MF_READ_ENTRY = /(\.model$)|(^metadata\/[^/]+\.(config|xml)$)/i;
+/** What the files read may unpack to together, as their directory claims it. */
+const THREE_MF_UNPACKED_BYTES = 1024 * 1024 * 1024;
+const tooManyParts = () => new Error("3MF file repeats its parts more often than can be read");
+
+function localName(element: Element) {
+  return element.localName || element.nodeName.replace(/^.*:/, "");
+}
+
+/** Elemente nach ihrem Namen ohne Praefix - die Materials-Erweiterung schreibt `m:colorgroup`. */
+function elementsByLocalName(root: Document | Element, name: string) {
+  // Asked by name, prefixed or not, instead of walking every element of a mesh of millions. None found is an answer
+  // too: a file in one colour has no colorgroup, and looking again by walking every vertex and triangle took longer
+  // than everything else. Only a document that cannot be asked by name is walked.
+  if (typeof root.getElementsByTagNameNS === "function") return [...root.getElementsByTagNameNS("*", name)];
+  return [...root.getElementsByTagName("*")].filter((element) => localName(element) === name);
+}
+
+function parseProperties(doc: Document): PropertyGroups {
+  const colorGroups = new Map<string, Array<string | undefined>>();
+  elementsByLocalName(doc, "colorgroup").forEach((group) => {
+    const id = group.getAttribute("id");
+    if (!id) return;
+    colorGroups.set(id, [...group.children].filter((child) => localName(child) === "color").map((color) => normalizeHexColor(color.getAttribute("color"))));
+  });
+  const baseMaterials = new Map<string, Array<{ name?: string; color?: string }>>();
+  elementsByLocalName(doc, "basematerials").forEach((group) => {
+    const id = group.getAttribute("id");
+    if (!id) return;
+    baseMaterials.set(id, [...group.children].filter((child) => localName(child) === "base").map((base) => ({
+      name: base.getAttribute("name") ?? undefined,
+      color: normalizeHexColor(base.getAttribute("displaycolor")),
+    })));
+  });
+  return { colorGroups, baseMaterials };
+}
+
+function isXmlWs(code: number) {
+  return code === 32 || code === 9 || code === 10 || code === 13;
+}
+
+function parseFastNonNegInt(xml: string, start: number, end: number, saved: boolean): number {
+  let at = start;
+  while (at < end && isXmlWs(xml.charCodeAt(at))) at += 1;
+  let stop = end;
+  while (stop > at && isXmlWs(xml.charCodeAt(stop - 1))) stop -= 1;
+  if (at >= stop) return saved ? 0 : -1;
+  let value = 0;
+  for (let i = at; i < stop; i += 1) {
+    const c = xml.charCodeAt(i);
+    if (c < 48 || c > 57) {
+      const n = Number(xml.slice(at, stop));
+      return Number.isInteger(n) && n >= 0 && n <= 0x7fffffff ? n : -1;
+    }
+    value = value * 10 + (c - 48);
+    if (value > 0x7fffffff) return -1;
+  }
+  return value;
+}
+
+function parseFastAttrNumber(xml: string, start: number, end: number, saved: boolean): number {
+  let at = start;
+  while (at < end && isXmlWs(xml.charCodeAt(at))) at += 1;
+  if (at >= end) return saved ? 0 : Number.NaN;
+  return Number(xml.slice(start, end));
+}
+
+function parseFastVerticesBlock(xml: string, from: number, to: number, saved: boolean): FastVertices | null {
+  let cap = 1024;
+  let coords = new Float64Array(cap * 3);
+  let count = 0;
+  let at = from;
+  while (at < to) {
+    while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+    if (at >= to) break;
+    // Must be `<vertex ` (followed by whitespace)
+    if (xml.charCodeAt(at) !== 60 || !xml.startsWith("<vertex", at)) return null;
+    at += 7;
+    if (at >= to || !isXmlWs(xml.charCodeAt(at))) return null;
+    let x = saved ? 0 : Number.NaN;
+    let y = saved ? 0 : Number.NaN;
+    let z = saved ? 0 : Number.NaN;
+    let seenX = false, seenY = false, seenZ = false;
+    let closed = false;
+    while (at < to) {
+      while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+      if (at >= to) return null;
+      const ch = xml.charCodeAt(at);
+      if (ch === 47) { // '/'
+        if (at + 1 >= to || xml.charCodeAt(at + 1) !== 62) return null;
+        at += 2;
+        closed = true;
+        break;
+      }
+      if (ch === 62) return null; // non-self-closing -> let DOMParser handle
+      const nameStart = at;
+      while (at < to) {
+        const c = xml.charCodeAt(at);
+        if (c === 61 || isXmlWs(c) || c === 47 || c === 62) break;
+        at += 1;
+      }
+      const nameEnd = at;
+      if (nameEnd === nameStart) return null;
+      while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+      if (at >= to || xml.charCodeAt(at) !== 61) return null; // '='
+      at += 1;
+      while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+      if (at >= to) return null;
+      const quote = xml.charCodeAt(at);
+      if (quote !== 34 && quote !== 39) return null; // '"' or '\''
+      at += 1;
+      const valStart = at;
+      const valEnd = xml.indexOf(quote === 34 ? "\"" : "'", at);
+      if (valEnd < 0 || valEnd >= to) return null;
+      at = valEnd + 1;
+      if (nameEnd - nameStart === 1) {
+        const nc = xml.charCodeAt(nameStart);
+        if (nc === 120) { if (seenX) return null; seenX = true; x = parseFastAttrNumber(xml, valStart, valEnd, saved); }
+        else if (nc === 121) { if (seenY) return null; seenY = true; y = parseFastAttrNumber(xml, valStart, valEnd, saved); }
+        else if (nc === 122) { if (seenZ) return null; seenZ = true; z = parseFastAttrNumber(xml, valStart, valEnd, saved); }
+      }
+    }
+    if (!closed) return null;
+    if (count === cap) {
+      cap *= 2;
+      const next = new Float64Array(cap * 3);
+      next.set(coords);
+      coords = next;
+    }
+    coords[count * 3] = x;
+    coords[count * 3 + 1] = y;
+    coords[count * 3 + 2] = z;
+    count += 1;
+  }
+  return { coords, count };
+}
+
+function parseFastTrianglesBlock(xml: string, from: number, to: number, saved: boolean): FastTriangles | null {
+  let cap = 1024;
+  let v = new Int32Array(cap * 3);
+  let pid: Array<string | null> | null = null;
+  let p1: Array<string | null> | null = null;
+  let paintedMask: Uint8Array | null = null;
+  let count = 0;
+  let at = from;
+  while (at < to) {
+    while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+    if (at >= to) break;
+    if (xml.charCodeAt(at) !== 60 || !xml.startsWith("<triangle", at)) return null;
+    at += 9;
+    if (at >= to || !isXmlWs(xml.charCodeAt(at))) return null;
+    let v1 = saved ? 0 : -1;
+    let v2 = saved ? 0 : -1;
+    let v3 = saved ? 0 : -1;
+    let seenV1 = false, seenV2 = false, seenV3 = false, seenPid = false, seenP1 = false;
+    let triPid: string | null = null;
+    let triP1: string | null = null;
+    let triPainted = false;
+    let closed = false;
+    while (at < to) {
+      while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+      if (at >= to) return null;
+      const ch = xml.charCodeAt(at);
+      if (ch === 47) {
+        if (at + 1 >= to || xml.charCodeAt(at + 1) !== 62) return null;
+        at += 2;
+        closed = true;
+        break;
+      }
+      if (ch === 62) return null;
+      const nameStart = at;
+      while (at < to) {
+        const c = xml.charCodeAt(at);
+        if (c === 61 || isXmlWs(c) || c === 47 || c === 62) break;
+        at += 1;
+      }
+      const nameEnd = at;
+      const nameLen = nameEnd - nameStart;
+      if (nameLen === 0) return null;
+      while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+      if (at >= to || xml.charCodeAt(at) !== 61) return null;
+      at += 1;
+      while (at < to && isXmlWs(xml.charCodeAt(at))) at += 1;
+      if (at >= to) return null;
+      const quote = xml.charCodeAt(at);
+      if (quote !== 34 && quote !== 39) return null;
+      at += 1;
+      const valStart = at;
+      const valEnd = xml.indexOf(quote === 34 ? "\"" : "'", at);
+      if (valEnd < 0 || valEnd >= to) return null;
+      at = valEnd + 1;
+      const n0 = xml.charCodeAt(nameStart);
+      if (nameLen === 2 && n0 === 118) { // v1, v2, v3
+        const n1 = xml.charCodeAt(nameStart + 1);
+        if (n1 === 49) { if (seenV1) return null; seenV1 = true; v1 = parseFastNonNegInt(xml, valStart, valEnd, saved); }
+        else if (n1 === 50) { if (seenV2) return null; seenV2 = true; v2 = parseFastNonNegInt(xml, valStart, valEnd, saved); }
+        else if (n1 === 51) { if (seenV3) return null; seenV3 = true; v3 = parseFastNonNegInt(xml, valStart, valEnd, saved); }
+      } else if (nameLen === 3 && n0 === 112 && xml.charCodeAt(nameStart + 1) === 105 && xml.charCodeAt(nameStart + 2) === 100) { // pid
+        if (seenPid) return null;
+        seenPid = true;
+        triPid = xml.slice(valStart, valEnd);
+      } else if (nameLen === 2 && n0 === 112 && xml.charCodeAt(nameStart + 1) === 49) { // p1
+        if (seenP1) return null;
+        seenP1 = true;
+        triP1 = xml.slice(valStart, valEnd);
+      } else if (
+        (nameLen === 11 && n0 === 112 && xml.startsWith("paint_color", nameStart))
+        || (nameLen === 25 && n0 === 115 && xml.startsWith("slic3rpe:mmu_segmentation", nameStart))
+      ) {
+        triPainted = true;
+      }
+    }
+    if (!closed) return null;
+    if (count === cap) {
+      cap *= 2;
+      const nextV = new Int32Array(cap * 3);
+      nextV.set(v);
+      v = nextV;
+      if (paintedMask) {
+        const nextM = new Uint8Array(cap);
+        nextM.set(paintedMask);
+        paintedMask = nextM;
+      }
+    }
+    v[count * 3] = v1;
+    v[count * 3 + 1] = v2;
+    v[count * 3 + 2] = v3;
+    if (triPid !== null) {
+      if (!pid) pid = new Array<string | null>(count).fill(null);
+      pid.push(triPid);
+    } else if (pid) {
+      pid.push(null);
+    }
+    if (triP1 !== null) {
+      if (!p1) p1 = new Array<string | null>(count).fill(null);
+      p1.push(triP1);
+    } else if (p1) {
+      p1.push(null);
+    }
+    if (triPainted) {
+      if (!paintedMask) paintedMask = new Uint8Array(cap);
+      paintedMask[count] = 1;
+    }
+    count += 1;
+  }
+  return { v, count, pid, p1, paintedMask };
+}
+
+/**
+ * Extracts plain `<vertices>...</vertices>` and `<triangles>...</triangles>` blocks directly into typed arrays before
+ * handing the tiny structural XML skeleton to DOMParser. Any block containing comments, CDATA, entities, or unusual
+ * markup is left untouched for DOMParser so edge cases and XML errors behave identically.
+ */
+function stripFastMeshBlocks(xml: string, saved: boolean) {
+  const fastVertices = new Map<string, FastVertices>();
+  const fastTriangles = new Map<string, FastTriangles>();
+  const chunks: string[] = [];
+  let cursor = 0;
+  let pos = 0;
+  let nextId = 0;
+  const placeFrom = (text: string, from: number) => {
+    const at = xml.indexOf(text, from);
+    return at < 0 ? Number.POSITIVE_INFINITY : at;
+  };
+  let nextBang = -1;
+  let nextPi = -1;
+  let nextAmp = -1;
+
+  while (pos < xml.length) {
+    const lt = xml.indexOf("<", pos);
+    if (lt < 0) break;
+    if (xml.charCodeAt(lt + 1) === 33) { // '!' comment or CDATA
+      if (xml.startsWith("<!--", lt)) {
+        const end = xml.indexOf("-->", lt + 4);
+        pos = end < 0 ? xml.length : end + 3;
+        continue;
+      }
+      if (xml.startsWith("<![CDATA[", lt)) {
+        const end = xml.indexOf("]]>", lt + 9);
+        pos = end < 0 ? xml.length : end + 3;
+        continue;
+      }
+    }
+    const isVerts = xml.startsWith("<vertices>", lt);
+    const isTris = !isVerts && xml.startsWith("<triangles>", lt);
+    if (!isVerts && !isTris) {
+      pos = lt + 1;
+      continue;
+    }
+    const openLen = isVerts ? 10 : 11;
+    const closeTag = isVerts ? "</vertices>" : "</triangles>";
+    const innerStart = lt + openLen;
+    const closeAt = xml.indexOf(closeTag, innerStart);
+    if (closeAt < 0) {
+      pos = innerStart;
+      continue;
+    }
+    // Any XML comment/CDATA/PI or entity inside the block -> leave for DOMParser.
+    // Each place is looked for again only once passed: from every block to the end of the file, a package of thousands
+    // of small objects was read through thousands of times.
+    if (nextBang < innerStart) nextBang = placeFrom("<!", innerStart);
+    if (nextPi < innerStart) nextPi = placeFrom("<?", innerStart);
+    if (nextAmp < innerStart) nextAmp = placeFrom("&", innerStart);
+    if (nextBang < closeAt || nextPi < closeAt || nextAmp < closeAt) {
+      pos = closeAt + closeTag.length;
+      continue;
+    }
+    if (isVerts) {
+      const parsed = parseFastVerticesBlock(xml, innerStart, closeAt, saved);
+      if (parsed) {
+        const id = String(nextId++);
+        fastVertices.set(id, parsed);
+        chunks.push(xml.slice(cursor, lt), `<vertices data-lyl-v="${id}"/>`);
+        cursor = closeAt + closeTag.length;
+      }
+    } else {
+      const parsed = parseFastTrianglesBlock(xml, innerStart, closeAt, saved);
+      if (parsed) {
+        const id = String(nextId++);
+        fastTriangles.set(id, parsed);
+        chunks.push(xml.slice(cursor, lt), `<triangles data-lyl-t="${id}"/>`);
+        cursor = closeAt + closeTag.length;
+      }
+    }
+    pos = closeAt + closeTag.length;
+  }
+
+  if (!chunks.length) return { xml, fastVertices, fastTriangles };
+  chunks.push(xml.slice(cursor));
+  return { xml: chunks.join(""), fastVertices, fastTriangles };
+}
+
+function parseXmlString(xml: string, what: string) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const parseError = doc.querySelector("parsererror");
+  if (parseError) throw new Error(`${what} is invalid: ${parseError.textContent?.slice(0, 120)}`);
+  return doc;
+}
+
+function parseXml(bytes: Uint8Array, what: string) {
+  return parseXmlString(new TextDecoder("utf-8").decode(bytes), what);
+}
+
+function parseModelPart(bytes: Uint8Array, options: ThreeMfReadOptions): ModelPart {
+  const saved = options.saved === true;
+  const rawXml = new TextDecoder("utf-8").decode(bytes);
+  const { xml, fastVertices, fastTriangles } = stripFastMeshBlocks(rawXml, saved);
+  const doc = parseXmlString(xml, "3MF XML");
+  const objects = new Map<string, Element>();
+  doc.querySelectorAll("object").forEach((el) => {
+    const id = el.getAttribute("id");
+    if (id) objects.set(id, el);
+  });
+  return { doc, objects, properties: parseProperties(doc), unitScale: options.ignoreUnit ? 1 : modelUnitScale(doc), saved, fastVertices, fastTriangles };
+}
+
+/** Normalizes a ZIP entry or 3MF internal path to forward slashes without leading slashes, lowercase. */
+function normalizePackagePath(path: string) {
+  return path.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+}
+
+/** The production extension's p:path, which names another model file of the package. */
+function componentPath(component: Element): string | null {
+  const path = component.getAttribute("p:path") ?? component.getAttributeNS("http://schemas.microsoft.com/3dmanufacturing/production/2015/06", "path");
+  return path ? normalizePackagePath(path) : null;
+}
+
+/**
+ * Was ein Slicer-Projekt ueber Filamente weiss. Bambu Studio und OrcaSlicer
+ * legen das Filament je Objekt und Teil in `model_settings.config` ab und die
+ * Farben der Filamente in `project_settings.config`; PrusaSlicer je Objekt und
+ * Volumen (als Dreiecksbereich) in `Slic3r_PE_model.config`, die Farben in
+ * `Slic3r_PE.config`. Das Filament 0 heisst: das des Objekts.
+ */
+type SlicerFilaments = {
+  colors: Array<string | undefined>;
+  objectExtruder: Map<string, number>;
+  partExtruder: Map<string, number>;
+  /** Ein Volumen, das nicht druckt (Modifier, negatives Volumen, Stuetzblocker), traegt `skip`. */
+  volumes: Map<string, Array<{ first: number; last: number; extruder: number; skip: boolean }>>;
+  /** Wie der Slicer ein Objekt nennt. */
+  objectNames: Map<string, string>;
+};
+
+function fileByName(files: Record<string, Uint8Array>, name: string) {
+  const wanted = normalizePackagePath(name);
+  const key = Object.keys(files).find((entry) => normalizePackagePath(entry) === wanted);
+  return key ? files[key] : undefined;
+}
+
+function metadataOf(element: Element, key: string) {
+  const entry = [...element.children].find((child) => localName(child) === "metadata" && child.getAttribute("key") === key);
+  return entry?.getAttribute("value") ?? undefined;
+}
+
+function requiredAttrNumber(el: Element, name: string, missingIsZero = false) {
+  const raw = el.getAttribute(name);
+  if (missingIsZero) return Number(raw);
+  if (raw === null || !raw.trim()) return Number.NaN;
+  return Number(raw);
+}
+
+function extruderOf(element: Element) {
+  const value = Number(metadataOf(element, "extruder"));
+  return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/** PrusaSlicer: ein Volumen ist Modifier, negatives Volumen oder Stuetzblocker/-erzwinger statt Teil. */
+function prusaVolumeSkipped(volume: Element) {
+  if (metadataOf(volume, "modifier") === "1") return true;
+  const type = metadataOf(volume, "volume_type");
+  return type !== undefined && type !== "ModelPart";
+}
+
+function readSlicerFilaments(files: Record<string, Uint8Array>): SlicerFilaments | null {
+  const result: SlicerFilaments = { colors: [], objectExtruder: new Map(), partExtruder: new Map(), volumes: new Map(), objectNames: new Map() };
+  let found = false;
+
+  const bambuModel = fileByName(files, "Metadata/model_settings.config");
+  if (bambuModel) {
+    try {
+      const doc = parseXml(bambuModel, "model_settings.config");
+      elementsByLocalName(doc, "object").forEach((object) => {
+        const id = object.getAttribute("id");
+        if (!id) return;
+        found = true;
+        result.objectExtruder.set(id, extruderOf(object));
+        const name = metadataOf(object, "name");
+        if (name) result.objectNames.set(id, name);
+        [...object.children].filter((child) => localName(child) === "part").forEach((part) => {
+          const partId = part.getAttribute("id");
+          if (partId) result.partExtruder.set(`${id}/${partId}`, extruderOf(part));
+        });
+      });
+    } catch {
+      // Ein kaputtes Slicer-Detail kostet nur die Farbe, nicht den Import.
+    }
+  }
+  const bambuProject = fileByName(files, "Metadata/project_settings.config");
+  if (bambuProject) {
+    try {
+      const settings = JSON.parse(new TextDecoder("utf-8").decode(bambuProject)) as { filament_colour?: unknown };
+      if (Array.isArray(settings.filament_colour)) result.colors = settings.filament_colour.map((color) => normalizeHexColor(String(color)));
+    } catch {
+      // wie oben
+    }
+  }
+
+  const prusaModel = fileByName(files, "Metadata/Slic3r_PE_model.config");
+  if (prusaModel) {
+    try {
+      const doc = parseXml(prusaModel, "Slic3r_PE_model.config");
+      elementsByLocalName(doc, "object").forEach((object) => {
+        const id = object.getAttribute("id");
+        if (!id) return;
+        found = true;
+        result.objectExtruder.set(id, extruderOf(object));
+        const name = metadataOf(object, "name");
+        if (name) result.objectNames.set(id, name);
+        const volumes = [...object.children].filter((child) => localName(child) === "volume").map((volume) => ({
+          first: requiredAttrNumber(volume, "firstid"),
+          last: requiredAttrNumber(volume, "lastid"),
+          extruder: extruderOf(volume),
+          skip: prusaVolumeSkipped(volume),
+        })).filter((volume) => Number.isInteger(volume.first) && Number.isInteger(volume.last));
+        if (volumes.length) result.volumes.set(id, volumes);
+      });
+    } catch {
+      // wie oben
+    }
+  }
+  const prusaConfig = fileByName(files, "Metadata/Slic3r_PE.config");
+  if (prusaConfig && !result.colors.length) {
+    const line = /^;\s*filament_colour\s*=\s*(.*)$/m.exec(new TextDecoder("utf-8").decode(prusaConfig));
+    if (line) result.colors = line[1].split(";").map((color) => normalizeHexColor(color));
+  }
+
+  // The filaments' colours count without parts naming them too: the colour changes by height name filaments (#2108).
+  return found || result.colors.length ? result : null;
+}
+
+/**
+ * A filament change at a print height (Discussion #2108): from `height` mm above the bed up, the object prints in `color`.
+ * This is how many models get their colours: one object on one filament, and the slicer switches filament at set
+ * heights, by hand (M600) or with an AMS.
+ */
+export type HeightColourChange = { height: number; color: string };
+
+/** Bambu Studio's and PrusaSlicer's kinds of custom G-code at a height: a colour change (M600) and a tool change. */
+const COLOUR_CHANGE_TYPE = "0";
+const TOOL_CHANGE_TYPE = "2";
+
+/**
+ * One change of the list, or null for a pause or an own G-code: its height and the colour from there up - the colour the
+ * file gives it, else that of the filament it changes to.
+ */
+function heightColourChange(element: Element, heightAttribute: string, filamentColors: Array<string | undefined>): HeightColourChange | null {
+  const height = Number(element.getAttribute(heightAttribute));
+  if (!Number.isFinite(height) || height <= 0) return null;
+  const type = element.getAttribute("type");
+  const gcode = element.getAttribute("gcode")?.trim().toLowerCase();
+  const isChange = type !== null
+    ? type === COLOUR_CHANGE_TYPE || type === TOOL_CHANGE_TYPE
+    : gcode === "m600" || gcode === "tool_change";
+  if (!isChange) return null;
+  const extruder = Number(element.getAttribute("extruder"));
+  const color = normalizeHexColor(element.getAttribute("color")) ?? (Number.isInteger(extruder) && extruder > 0 ? filamentColors[extruder - 1] : undefined);
+  return color ? { height, color } : null;
+}
+
+/** The changes upwards, one per height. */
+function orderedChanges(changes: HeightColourChange[]) {
+  const byHeight = new Map<number, HeightColourChange>();
+  changes.forEach((change) => byHeight.set(Math.round(change.height * 1e4) / 1e4, change));
+  return [...byHeight.values()].sort((a, b) => a.height - b.height);
+}
+
+/**
+ * The colour changes by height a slicer project keeps, by the id of the object they apply to (Discussion #2108). Bambu
+ * Studio and OrcaSlicer keep them per plate in `Metadata/custom_gcode_per_layer.xml` (`top_z`), the plate's objects in
+ * `model_settings.config`; PrusaSlicer for its one bed in `Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml`
+ * (`print_z`; before 2.2 `..._per_height.xml` with `height`). Empty when the file has none.
+ */
+function readHeightColourChanges(files: Record<string, Uint8Array>, objectIds: readonly string[], filamentColors: Array<string | undefined>) {
+  const result = new Map<string, HeightColourChange[]>();
+  const forAll = (changes: HeightColourChange[]) => {
+    if (changes.length) objectIds.forEach((id) => result.set(id, changes));
+  };
+  const bambu = fileByName(files, "Metadata/custom_gcode_per_layer.xml");
+  if (bambu) {
+    try {
+      const doc = parseXml(bambu, "custom_gcode_per_layer.xml");
+      const plates = elementsByLocalName(doc, "plate").map((plate) => ({
+        id: [...plate.children].find((child) => localName(child) === "plate_info")?.getAttribute("id") ?? "1",
+        changes: orderedChanges([...plate.children].filter((child) => localName(child) === "layer")
+          .map((layer) => heightColourChange(layer, "top_z", filamentColors)).filter((change): change is HeightColourChange => change !== null)),
+      })).filter((plate) => plate.changes.length);
+      // The objects of each plate, as model_settings.config lists them; without that list one plate's changes are all.
+      const objectsOn = new Map<string, Set<string>>();
+      const settings = fileByName(files, "Metadata/model_settings.config");
+      if (settings) {
+        elementsByLocalName(parseXml(settings, "model_settings.config"), "plate").forEach((plate) => {
+          const id = metadataOf(plate, "plater_id");
+          if (!id) return;
+          const ids = new Set([...plate.children].filter((child) => localName(child) === "model_instance").map((instance) => metadataOf(instance, "object_id")).filter((value): value is string => Boolean(value)));
+          objectsOn.set(id, ids);
+        });
+      }
+      plates.forEach((plate) => {
+        const on = objectsOn.get(plate.id);
+        if (on) objectIds.forEach((id) => { if (on.has(id)) result.set(id, plate.changes); });
+        else if (!objectsOn.size && plates.length === 1) forAll(plate.changes);
+      });
+    } catch {
+      // A broken detail costs only the colour changes, not the import.
+    }
+  }
+  if (!result.size) {
+    for (const [name, attribute] of [["Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml", "print_z"], ["Metadata/Prusa_Slicer_custom_gcode_per_height.xml", "height"]] as const) {
+      const prusa = fileByName(files, name);
+      if (!prusa) continue;
+      try {
+        const doc = parseXml(prusa, name);
+        forAll(orderedChanges(elementsByLocalName(doc, "code").map((code) => heightColourChange(code, attribute, filamentColors)).filter((change): change is HeightColourChange => change !== null)));
+      } catch {
+        // as above
+      }
+      break;
+    }
+  }
+  return result;
+}
+
+/** Ein Dreieck mit seiner Farbe, so weit die Datei sie nennt. */
+type ColoredTriangles = {
+  positions: number[];
+  /** Je Dreieck: das Objekt im Bauraum (Index in `itemNames`), aus dem es kommt. */
+  items: number[];
+  /** Je Objekt im Bauraum sein Name, so weit die Datei ihn nennt. */
+  itemNames: Array<string | undefined>;
+  /** Je Objekt im Bauraum die id seines Objekts: die Slicer-Angaben (Platte, Farbwechsel) nennen es so. */
+  itemObjectIds: string[];
+  /** Je Dreieck: Schluessel der Farbe ("" = keine), Farbe, Bezeichnung. */
+  keys: string[];
+  colors: Map<string, { color?: string; label?: string }>;
+  painted: number;
+};
+
+/** Woher ein Dreieck kommt: das Objekt im Bauraum und der Teil darin - fuer die Slicer-Angaben. */
+type ObjectContext = { buildObjectId: string; item: number; partId?: string };
+
+/** Extract all vertex/triangle data from a single <object> element. */
+function extractObjectMesh(
+  objectEl: Element,
+  part: ModelPart,
+  out: ColoredTriangles,
+  transform: Matrix4x3,
+  context: ObjectContext,
+  slicer: SlicerFilaments | null,
+) {
+  const meshEl = objectEl.querySelector("mesh");
+  if (!meshEl) return;
+
+  const unitScale = part.unitScale;
+  const verticesEl = meshEl.querySelector("vertices");
+  const fastV = verticesEl ? part.fastVertices.get(verticesEl.getAttribute("data-lyl-v") ?? "") : undefined;
+  const vertexEls = fastV ? null : meshEl.querySelectorAll("vertices > vertex");
+  // Three numbers per vertex in one list, already turned to layerling's Y up (zUpToLayerling): a list per vertex
+  // and three more per triangle were millions of small arrays for a large mesh.
+  const vertexCount = fastV ? fastV.count : vertexEls!.length;
+  const vertices = new Float64Array(vertexCount * 3);
+  const plain = isIdentity(transform);
+  for (let i = 0; i < vertexCount; i++) {
+    let x: number, y: number, z: number;
+    if (fastV) {
+      x = fastV.coords[i * 3] * unitScale;
+      y = fastV.coords[i * 3 + 1] * unitScale;
+      z = fastV.coords[i * 3 + 2] * unitScale;
+    } else {
+      const el = vertexEls![i];
+      // In millimetres before the transform, whose offset is in millimetres too.
+      x = requiredAttrNumber(el, "x", part.saved) * unitScale;
+      y = requiredAttrNumber(el, "y", part.saved) * unitScale;
+      z = requiredAttrNumber(el, "z", part.saved) * unitScale;
+    }
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+      throw new Error("3MF contains a non-finite vertex");
+    }
+    // zUpToLayerling (x, z, -y) and the transform written out, without two small lists per vertex (Antigravity, round 40).
+    const tx = plain ? x : transform[0] * x + transform[3] * y + transform[6] * z + transform[9];
+    const ty = plain ? y : transform[1] * x + transform[4] * y + transform[7] * z + transform[10];
+    const tz = plain ? z : transform[2] * x + transform[5] * y + transform[8] * z + transform[11];
+    const zx = tx, zy = tz, zz = -ty;
+    // A transform of huge numbers can carry a finite corner past what a number holds (Antigravity, round 35).
+    if (!Number.isFinite(zx) || !Number.isFinite(zy) || !Number.isFinite(zz)) {
+      throw new Error("3MF contains a non-finite vertex");
+    }
+    vertices[i * 3] = zx;
+    vertices[i * 3 + 1] = zy;
+    vertices[i * 3 + 2] = zz;
+  }
+  // A mirroring transform (the item's and the components' taken together) turns every triangle to look inwards:
+  // its corners are read the other way round, so the body is not inside out.
+  const mirrored = mirrors(transform);
+
+  const objectPid = objectEl.getAttribute("pid");
+  const objectPindex = Number(objectEl.getAttribute("pindex") ?? 0);
+  const objectExtruder = slicer?.objectExtruder.get(context.buildObjectId) ?? 0;
+  const partExtruder = context.partId ? slicer?.partExtruder.get(`${context.buildObjectId}/${context.partId}`) ?? 0 : 0;
+  const volumes = slicer?.volumes.get(context.buildObjectId);
+
+  type FoundColor = { key: string; color?: string; label?: string };
+  const colorFor = (pid: string | null, index: number): FoundColor | undefined => {
+    if (!pid) return undefined;
+    const group = part.properties.colorGroups.get(pid);
+    if (group) return group[index] ? { key: `rgb:${group[index]}`, color: group[index] } : undefined;
+    const base = part.properties.baseMaterials.get(pid)?.[index];
+    if (!base?.color) return undefined;
+    const generic = !base.name || /^(colou?r|material|base)\s*\d*$/i.test(base.name.trim());
+    return { key: `rgb:${base.color}`, color: base.color, label: generic ? undefined : base.name };
+  };
+  const extruderFor = (volume: { extruder: number } | undefined): FoundColor | undefined => {
+    const extruder = volume?.extruder || partExtruder || objectExtruder;
+    if (!extruder) return undefined;
+    const color = slicer?.colors[extruder - 1];
+    return color ? { key: `rgb:${color}`, color } : { key: `filament:${extruder}`, color: undefined };
+  };
+
+  const trianglesEl = meshEl.querySelector("triangles");
+  const fastT = trianglesEl ? part.fastTriangles.get(trianglesEl.getAttribute("data-lyl-t") ?? "") : undefined;
+  const triangleEls = fastT ? null : meshEl.querySelectorAll("triangles > triangle");
+  const triangleCount = fastT ? fastT.count : triangleEls!.length;
+  // The slicer's volume of each triangle, looked up once: the first entry whose range holds it, as find() gave,
+  // without walking all volumes again for every triangle (Antigravity, round 40). Filled from the last entry to the
+  // first, so where ranges overlap the earlier entry wins.
+  let volumeOf: Int32Array | null = null;
+  if (volumes?.length) {
+    volumeOf = new Int32Array(triangleCount).fill(-1);
+    for (let index = volumes.length - 1; index >= 0; index--) {
+      const { first, last } = volumes[index];
+      const from = Math.max(0, Math.ceil(first));
+      const to = Math.min(triangleCount - 1, Math.floor(last));
+      for (let i = from; i <= to; i++) volumeOf[i] = index;
+    }
+  }
+  const objectOwn = colorFor(objectPid, objectPindex);
+  for (let i = 0; i < triangleCount; i++) {
+    let v1: number, second: number, third: number;
+    let trianglePid: string | null;
+    let p1: string | null;
+    let hasPaint: boolean;
+    if (fastT) {
+      v1 = fastT.v[i * 3];
+      second = fastT.v[i * 3 + 1];
+      third = fastT.v[i * 3 + 2];
+      trianglePid = fastT.pid ? fastT.pid[i] : null;
+      p1 = fastT.p1 ? fastT.p1[i] : null;
+      hasPaint = fastT.paintedMask ? fastT.paintedMask[i] === 1 : false;
+    } else {
+      const el = triangleEls![i];
+      v1 = requiredAttrNumber(el, "v1", part.saved);
+      second = requiredAttrNumber(el, "v2", part.saved);
+      third = requiredAttrNumber(el, "v3", part.saved);
+      trianglePid = el.getAttribute("pid");
+      p1 = el.getAttribute("p1");
+      hasPaint = el.hasAttribute("paint_color") || el.hasAttribute("slic3rpe:mmu_segmentation");
+    }
+    const v2 = mirrored ? third : second;
+    const v3 = mirrored ? second : third;
+    // A corner that is no whole number (a word, a fraction) names no vertex either.
+    if (!Number.isInteger(v1) || !Number.isInteger(v2) || !Number.isInteger(v3)
+      || v1 < 0 || v1 >= vertexCount || v2 < 0 || v2 >= vertexCount || v3 < 0 || v3 >= vertexCount) {
+      throw new Error("3MF triangle references out-of-range vertex");
+    }
+    // Ein Modifier aus PrusaSlicer steckt im selben Netz; er druckt nicht.
+    const volume = volumeOf && volumeOf[i] >= 0 ? volumes![volumeOf[i]] : undefined;
+    if (volume?.skip) continue;
+    out.positions.push(
+      vertices[v1 * 3], vertices[v1 * 3 + 1], vertices[v1 * 3 + 2],
+      vertices[v2 * 3], vertices[v2 * 3 + 1], vertices[v2 * 3 + 2],
+      vertices[v3 * 3], vertices[v3 * 3 + 1], vertices[v3 * 3 + 2],
+    );
+    out.items.push(context.item);
+
+    // Erst die Farbe am Dreieck, dann die am Objekt, dann das Filament aus
+    // dem Slicer-Projekt.
+    const own = trianglePid === null && p1 === null
+      ? objectOwn
+      : colorFor(trianglePid ?? objectPid, Number(p1 ?? (trianglePid ? 0 : objectPindex)));
+    const found = own ?? extruderFor(volume);
+    // Bemalt zaehlt nur, wo das Dreieck keine eigene Farbe traegt: layerling schreibt zur Farbe auch die Bemalung (#1308).
+    if (!(trianglePid && own) && hasPaint) out.painted += 1;
+    const key = found?.key ?? "";
+    out.keys.push(key);
+    if (found && !out.colors.has(key)) out.colors.set(key, { color: found.color, label: found.label });
+  }
+}
+
+/**
+ * Resolve all <item> references in <build> and gather triangles. An object is
+ * either a mesh or a list of components; a component names another object,
+ * in this file or - the way Bambu Studio, OrcaSlicer and PrusaSlicer write
+ * their projects - in another model file of the package (p:path). Components
+ * may nest.
+ */
+function gatherMeshes(files: Record<string, Uint8Array>, mainKey: string, main: ModelPart, slicer: SlicerFilaments | null, options: ThreeMfReadOptions): ColoredTriangles {
+  const out: ColoredTriangles = { positions: [], items: [], itemNames: [], itemObjectIds: [], keys: [], colors: new Map(), painted: 0 };
+  const mainPath = normalizePackagePath(mainKey);
+  const parts = new Map<string, ModelPart>([[mainPath, main]]);
+  const keyByLowerCase = new Map(Object.keys(files).map((key) => [normalizePackagePath(key), key]));
+  const partFor = (path: string): ModelPart | null => {
+    const cached = parts.get(path);
+    if (cached) return cached;
+    const key = keyByLowerCase.get(path);
+    if (!key) return null;
+    const part = parseModelPart(files[key], options);
+    parts.set(path, part);
+    return part;
+  };
+
+  let visits = 0;
+  const addObject = (part: ModelPart, partPath: string, objectEl: Element, transform: Matrix4x3, depth: number, context: ObjectContext) => {
+    if (depth > MAX_COMPONENT_DEPTH) return;
+    if ((visits += 1) > MAX_COMPONENT_VISITS) throw tooManyParts();
+    if (objectEl.querySelector(":scope > mesh")) {
+      extractObjectMesh(objectEl, part, out, transform, context, slicer);
+      if (out.positions.length > MAX_GATHERED_TRIANGLES * 9) throw tooManyParts();
+      return;
+    }
+    objectEl.querySelectorAll(":scope > components > component").forEach((comp) => {
+      const compId = comp.getAttribute("objectid");
+      if (!compId) return;
+      const externalPath = componentPath(comp);
+      const targetPath = externalPath ?? partPath;
+      const targetPart = externalPath ? partFor(externalPath) : part;
+      const compObj = targetPart?.objects.get(compId);
+      if (!targetPart || !compObj) return;
+      // Modifier, negative Volumen und Stuetzblocker sind keine Teile
+      // (Bambu Studio und OrcaSlicer schreiben sie als type="other").
+      if (!printable(compObj)) return;
+      // Component first, then the transform of whatever contains it. The
+      // first level of components are the slicer's parts of the object. The component's offset is in the unit of the
+      // file it is written in, not of the file its object is in.
+      addObject(targetPart, targetPath, compObj, combineTransforms(transform, transformInMillimetres(parseMatrix(comp.getAttribute("transform")), part.unitScale)), depth + 1, {
+        buildObjectId: context.buildObjectId,
+        item: context.item,
+        partId: context.partId ?? compId,
+      });
+    });
+  };
+
+  const startItem = (objectId: string, objectEl: Element) => {
+    out.itemNames.push(objectEl.getAttribute("name")?.trim() || slicer?.objectNames.get(objectId));
+    out.itemObjectIds.push(objectId);
+    return out.itemNames.length - 1;
+  };
+  // Process each <item> in <build>
+  const items = main.doc.querySelectorAll("build > item");
+  if (items.length === 0) {
+    // Fallback: no <build> section, just import all printable objects. One
+    // that is only a component of another one comes in with that one.
+    const referenced = new Set([...main.doc.querySelectorAll("component")].filter((comp) => !componentPath(comp)).map((comp) => comp.getAttribute("objectid")));
+    main.objects.forEach((objectEl, id) => {
+      if (referenced.has(id) || !printable(objectEl)) return;
+      addObject(main, mainPath, objectEl, IDENTITY_M, 0, { buildObjectId: id, item: startItem(id, objectEl) });
+    });
+    return out;
+  }
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const objectId = item.getAttribute("objectid");
+    if (!objectId) continue;
+    const transform = transformInMillimetres(parseMatrix(item.getAttribute("transform")), main.unitScale);
+
+    const objectEl = main.objects.get(objectId);
+    if (!objectEl) continue;
+
+    // Skip support / other structural types
+    if (!printable(objectEl)) continue;
+
+    addObject(main, mainPath, objectEl, transform, 0, { buildObjectId: objectId, item: startItem(objectId, objectEl) });
+  }
+
+  return out;
+}
+
+/** Ein Objekt, das gedruckt wird: ohne type oder type="model" (3MF Core). */
+function printable(objectEl: Element) {
+  const type = objectEl.getAttribute("type");
+  return !type || type === "model";
+}
+
+/** Combine two 3×4 row-major transforms: result = outer(inner(v)). */
+function combineTransforms(outer: Matrix4x3, inner: Matrix4x3): Matrix4x3 {
+  if (isIdentity(outer)) return inner;
+  if (isIdentity(inner)) return outer;
+  // Multiply 3×3 rotation parts and add translations
+  const result: number[] = [
+    outer[0]*inner[0] + outer[3]*inner[1] + outer[6]*inner[2],
+    outer[1]*inner[0] + outer[4]*inner[1] + outer[7]*inner[2],
+    outer[2]*inner[0] + outer[5]*inner[1] + outer[8]*inner[2],
+    outer[0]*inner[3] + outer[3]*inner[4] + outer[6]*inner[5],
+    outer[1]*inner[3] + outer[4]*inner[4] + outer[7]*inner[5],
+    outer[2]*inner[3] + outer[5]*inner[4] + outer[8]*inner[5],
+    outer[0]*inner[6] + outer[3]*inner[7] + outer[6]*inner[8],
+    outer[1]*inner[6] + outer[4]*inner[7] + outer[7]*inner[8],
+    outer[2]*inner[6] + outer[5]*inner[7] + outer[8]*inner[8],
+    outer[0]*inner[9] + outer[3]*inner[10] + outer[6]*inner[11] + outer[9],
+    outer[1]*inner[9] + outer[4]*inner[10] + outer[7]*inner[11] + outer[10],
+    outer[2]*inner[9] + outer[5]*inner[10] + outer[8]*inner[11] + outer[11],
+  ];
+  return result as unknown as Matrix4x3;
+}
+
+function readPackage(buffer: ArrayBuffer, options: ThreeMfReadOptions = {}) {
+  // 1. Unzip. A file of 0 bytes is not damaged but empty: Chrome and Edge make the file when it is picked, and an export
+  // that gave up after that left it so (#2510).
+  if (buffer.byteLength === 0) throw new Error("3MF file is empty (0 bytes)");
+  let files: Record<string, Uint8Array>;
+  // Only what is read below: the model files and the slicer's settings. A sliced project (Bambu's .gcode.3mf) carries
+  // its G-code and plate pictures as well, often more than the model, and bounding both directory sizes and actual
+  // inflated output stops both oversized claims and false-size streams.
+  const TOO_LARGE = Symbol("tooLarge");
+  try {
+    files = unzipBoundedEntries(new Uint8Array(buffer), {
+      filter: (entry) => THREE_MF_READ_ENTRY.test(normalizePackagePath(entry.name)),
+      maxTotalBytes: THREE_MF_UNPACKED_BYTES,
+      onTooLarge: () => Object.assign(new Error("3MF file unpacks to more than 1 GB"), { [TOO_LARGE]: true }),
+    });
+  } catch (error) {
+    if (error && typeof error === "object" && TOO_LARGE in error) {
+      throw error;
+    }
+    throw new Error("3MF file could not be unzipped — is the file corrupt?");
+  }
+
+  // 2. Find the model file (case-insensitive; may be in a subdirectory)
+  const modelKey = Object.keys(files).find(
+    (k) => normalizePackagePath(k) === "3d/3dmodel.model",
+  );
+  if (!modelKey) throw new Error("3MF file does not contain 3D/3dmodel.model");
+
+  // 3. Parse XML and gather all triangles with their colours
+  const slicer = readSlicerFilaments(files);
+  const triangles = gatherMeshes(files, modelKey, parseModelPart(files[modelKey], options), slicer, options);
+  if (!triangles.positions.length) throw new Error("3MF file contains no readable geometry");
+  // 4. The slicer's colour changes by height, by object (Discussion #2108). The slicers keep them in millimetres,
+  // whatever unit the model names.
+  const heightChanges = readHeightColourChanges(files, [...new Set(triangles.itemObjectIds)], slicer?.colors ?? []);
+  return { ...triangles, heightChanges };
+}
+
+/**
+ * Die ganze Datei als ein Koerper, wie bisher. Darueber baut eine .lyl einen
+ * einteiligen 3MF-Import aus der mitgespeicherten Datei wieder auf.
+ */
+export function importedShapeFrom3mf(fileName: string, buffer: ArrayBuffer, options: ThreeMfReadOptions = {}): WorkplaneShape {
+  // Normals computed from triangle positions
+  return importedShapeFromTriangleSoup(fileName, readPackage(buffer, options).positions, undefined, "3mf");
+}
+
+export type ThreeMfImportResult = {
+  shapes: WorkplaneShape[];
+  /** Mehr als ein Objekt oder eine Farbe: je ein Koerper, die ihr Netz selbst tragen. */
+  split: boolean;
+  /** Wie viele Objekte im Bauraum Dreiecke beitragen. */
+  objects: number;
+  /** Dreiecke, die im Slicer bemalt wurden - deren Farben liest layerling nicht. */
+  painted: number;
+  /** Zu viele Farben in einem Objekt (ein Farbverlauf): es kam ohne sie als ein Koerper (#1867). */
+  droppedColors: boolean;
+  /**
+   * The slicer's colour changes by height (Discussion #2108) for each of `shapes` that has some, by its index: heights
+   * measured from that shape's own bottom, upwards. Empty when the file has none.
+   */
+  heightChanges: Map<number, HeightColourPlan>;
+};
+
+/** A body's colours by height: the colour at its bottom, if a change below it set one, and the changes inside it upwards. */
+export type HeightColourPlan = { startColor?: string; changes: HeightColourChange[] };
+
+/**
+ * The changes of an object for one of its bodies, from that body's own bottom (`offset` above the object's, which stands
+ * on the bed): those that fall inside it, each a colour the band below it does not have already.
+ */
+function changesFromBottom(changes: readonly HeightColourChange[], offset: number, height: number, startColor: string | undefined) {
+  const inside: HeightColourChange[] = [];
+  let start = startColor?.toLowerCase();
+  let current = start;
+  changes.forEach((change) => {
+    const from = change.height - offset;
+    if (from <= 1e-4 || from >= height - 1e-4) {
+      // At or under the body's bottom the change sets the colour it starts in; above its top it does nothing.
+      if (from <= 1e-4) start = current = change.color.toLowerCase();
+      return;
+    }
+    if (change.color.toLowerCase() === current) return;
+    inside.push({ height: from, color: change.color });
+    current = change.color.toLowerCase();
+  });
+  return { changes: inside, startColor: start };
+}
+
+/**
+ * The colour changes of each body that has some (see `heightChanges`): `groups` are the bodies' triangles, in the order
+ * of the bodies, each with its object in the build and its colour.
+ */
+function heightPlans(triangles: ReturnType<typeof readPackage>, groups: ReadonlyArray<{ item: number; positions: readonly number[]; color?: string }>) {
+  const plans = new Map<number, HeightColourPlan>();
+  if (!triangles.heightChanges.size) return plans;
+  const itemBottom = new Map<number, number>();
+  triangles.items.forEach((item, index) => {
+    const low = Math.min(triangles.positions[index * 9 + 1], triangles.positions[index * 9 + 4], triangles.positions[index * 9 + 7]);
+    itemBottom.set(item, Math.min(itemBottom.get(item) ?? Infinity, low));
+  });
+  groups.forEach((group, index) => {
+    const changes = triangles.heightChanges.get(triangles.itemObjectIds[group.item]);
+    if (!changes?.length) return;
+    const bottom = lowestY(group.positions);
+    let top = -Infinity;
+    for (let offset = 1; offset < group.positions.length; offset += 3) top = Math.max(top, group.positions[offset]);
+    const plan = changesFromBottom(changes, bottom - (itemBottom.get(group.item) ?? bottom), top - bottom, group.color);
+    const startColor = plan.startColor && plan.startColor !== group.color?.toLowerCase() ? plan.startColor : undefined;
+    if (plan.changes.length || startColor) plans.set(index, { ...(startColor ? { startColor } : {}), changes: plan.changes });
+  });
+  return plans;
+}
+
+/** Whether a list of positions spans more than one point, as the mesh reader needs: a finite size above 0 along some axis. */
+function hasExtent(positions: readonly number[]) {
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let index = 0; index < positions.length; index += 3) {
+    const x = Math.fround(positions[index]), y = Math.fround(positions[index + 1]), z = Math.fround(positions[index + 2]);
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+  }
+  const size = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
+  return Number.isFinite(size) && size > 0;
+}
+
+/** The lowest point (Layerling's y) of each object in the build, and of each list of positions. */
+function lowestY(positions: readonly number[]) {
+  let low = Infinity;
+  for (let index = 1; index < positions.length; index += 3) low = Math.min(low, positions[index]);
+  return low;
+}
+
+/**
+ * So viele Farben darf ein Objekt haben, um je Farbe ein Koerper zu werden.
+ * Ein Scan oder ein KI-Modell traegt an fast jedem Punkt eine eigene Farbe -
+ * das waeren Zehntausende Koerper (#1867); wie bei der OBJ (#351).
+ */
+export const MAX_3MF_COLOR_PARTS = 64;
+
+/** Ein Name aus dem Slicer ohne die Endung der Quelldatei ("tray.step" -> "tray"). */
+function itemLabel(name: string | undefined) {
+  return name?.replace(/\.(step|stp|stl|obj|3mf|amf)$/i, "").trim() || undefined;
+}
+
+/**
+ * Eine 3MF wird zu einem Koerper je Objekt im Bauraum und darin je Farbe, alle
+ * an ihrem Platz zueinander. Die Farbe kommt aus der Datei selbst
+ * (`basematerials`, `m:colorgroup`, auch je Dreieck - so schreibt layerling)
+ * oder aus dem Filament, das Bambu Studio, OrcaSlicer oder PrusaSlicer einem
+ * Objekt oder Teil zugewiesen hat. Ein Objekt in einer Farbe bleibt ein
+ * Koerper wie bisher.
+ */
+export function importedShapesFrom3mf(fileName: string, buffer: ArrayBuffer, placement: MeshPlacement = {}): ThreeMfImportResult {
+  const triangles = readPackage(buffer);
+  // Ein Objekt mit einem Farbverlauf kommt ohne seine Farben, als ein Koerper.
+  const keysIn = new Map<number, Set<string>>();
+  triangles.keys.forEach((key, index) => {
+    if (!key) return;
+    const item = triangles.items[index];
+    let keys = keysIn.get(item);
+    if (!keys) keysIn.set(item, (keys = new Set()));
+    keys.add(key);
+  });
+  const gradients = new Set([...keysIn].filter(([, keys]) => keys.size > MAX_3MF_COLOR_PARTS).map(([item]) => item));
+  const droppedColors = gradients.size > 0;
+  const order: Array<{ item: number; key: string }> = [];
+  const byGroup = new Map<string, number[]>();
+  const groupOf: number[][] = new Array(triangles.keys.length);
+  // The group of each triangle by item and key, without a new "item|key" string for every triangle (a million
+  // short strings for a large file; Antigravity, round 40). byGroup keeps the same names for the lookups below.
+  const groupsOfItem = new Map<number, Map<string, number[]>>();
+  triangles.keys.forEach((ownKey, index) => {
+    const item = triangles.items[index];
+    const key = gradients.has(item) ? "" : ownKey;
+    let ofItem = groupsOfItem.get(item);
+    if (!ofItem) groupsOfItem.set(item, (ofItem = new Map()));
+    let positions = ofItem.get(key);
+    if (!positions) {
+      positions = [];
+      ofItem.set(key, positions);
+      byGroup.set(`${item}|${key}`, positions);
+      order.push({ item, key });
+    }
+    groupOf[index] = positions;
+  });
+  // A file of one body in one colour is taken as it was read: its triangles are not copied into a group first
+  // (36 MB for half a million triangles, thrown away at once).
+  if (order.length > 1) {
+    groupOf.forEach((positions, index) => {
+      for (let offset = index * 9; offset < index * 9 + 9; offset += 1) positions.push(triangles.positions[offset]);
+    });
+  }
+  // A part with no size (a marker whose triangles all fell onto one point or line) would stop the whole file with
+  // "geometry is empty": it is left out while a part with a size is left (Antigravity, round 35).
+  if (order.length > 1) {
+    const readable = order.filter(({ item, key }) => hasExtent(byGroup.get(`${item}|${key}`)!));
+    if (!readable.length) throw new Error("3MF file contains no readable geometry");
+    if (readable.length < order.length) order.splice(0, order.length, ...readable);
+  }
+  const objects = new Set(order.map((group) => group.item)).size;
+
+  if (order.length <= 1) {
+    // One part left beside parts without a size: that part alone, carrying its own mesh, as a reading of the whole
+    // file again (a design rebuilt from the saved file) would take the left-out parts back in.
+    const leftAlone = byGroup.size > 1 && order.length === 1;
+    const positions = leftAlone ? byGroup.get(`${order[0].item}|${order[0].key}`)! : triangles.positions;
+    // Named as the file it is, not as an STL (the mesh reader's own words).
+    if (!hasExtent(positions)) throw new Error("3MF file contains no readable geometry");
+    const read = importedShapeFromTriangleSoup(fileName, positions, undefined, "3mf", placement);
+    const whole = leftAlone ? { ...read, importedMesh: { ...read.importedMesh!, sourceFormat: "json" as const } } : read;
+    const color = triangles.colors.get(order[0]?.key ?? "")?.color;
+    const heightChanges = heightPlans(triangles, [{ item: order[0]?.item ?? 0, positions, color: color ?? whole.color }]);
+    return { shapes: [color ? { ...whole, color } : whole], split: false, objects, painted: triangles.painted, droppedColors, heightChanges };
+  }
+  const colorsIn = (item: number) => order.filter((group) => group.item === item).length;
+  const seenIn = new Map<number, number>();
+  // The parts are named after the file as one body would be; that body itself is not built.
+  const shapes = placeColoredParts(
+    importedMeshName(fileName, "3mf"),
+    order.map(({ item, key }) => {
+      const found = triangles.colors.get(key);
+      const nth = (seenIn.get(item) ?? 0) + 1;
+      seenIn.set(item, nth);
+      // Mehrere Objekte: der Name des Objekts, bei mehreren Farben darin dazu
+      // die Farbe - oder, wenn sie keinen Namen hat (ein Filament), ihre Nummer.
+      const label = objects > 1
+        ? [itemLabel(triangles.itemNames[item]), colorsIn(item) > 1 ? found?.label || String(nth) : undefined].filter(Boolean).join(" ") || undefined
+        : found?.label;
+      return { color: found?.color, label, positions: byGroup.get(`${item}|${key}`)! };
+    }),
+    (positions) => importedShapeFromTriangleSoup(fileName, positions, undefined, "3mf"),
+    placement,
+  );
+  const heightChanges = heightPlans(triangles, order.map(({ item, key }, index) => ({ item, positions: byGroup.get(`${item}|${key}`)!, color: shapes[index].color })));
+  return { shapes, split: true, objects, painted: triangles.painted, droppedColors, heightChanges };
+}

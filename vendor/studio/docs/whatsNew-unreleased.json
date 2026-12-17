@@ -1,0 +1,205 @@
+[
+  {
+    "title": {
+      "en": "Keep proportions now works on every handle",
+      "da": "Bevar proportioner virker nu på alle håndtag",
+      "de": "Proportionen beibehalten gilt jetzt an jedem Griff"
+    },
+    "body": {
+      "en": "With Keep proportions on, the handles in the middle of the sides and the arrow on top now scale width, depth and height together, as the corner handles and typed sizes already did.",
+      "da": "Med \"Bevar proportioner\" slået til skalerer håndtagene midt på siderne og pilen øverst nu bredde, dybde og højde sammen, som hjørnehåndtagene og indtastede mål allerede gjorde.",
+      "de": "Mit „Proportionen beibehalten“ skalieren jetzt auch die Griffe in der Mitte der Seiten und der Pfeil oben Breite, Tiefe und Höhe gemeinsam, wie bisher schon die Eckgriffe und getippten Maße."
+    },
+    "guide": {
+      "chapter": "shapes"
+    }
+  },
+  {
+    "title": {
+      "en": "Sizes first, flare behind a switch",
+      "da": "Målene først, afrundingen bag en kontakt",
+      "de": "Maße zuerst, Rundung hinter einem Schalter"
+    },
+    "body": {
+      "en": "The settings of the plain shapes now all start with length, width and height, or with diameter and height. The flare at foot and top only shows its sliders once you switch it on.",
+      "da": "Indstillingerne for grundformerne starter nu alle med længde, bredde og højde, eller med diameter og højde. \"Afrunding ved fod eller top\" viser først sine skydere, når du tænder den.",
+      "de": "Die Einstellungen der Grundformen beginnen jetzt alle mit Länge, Breite und Höhe oder mit Durchmesser und Höhe. Die Rundung am Fuß und oben zeigt ihre Regler erst, wenn du sie einschaltest."
+    },
+    "guide": {
+      "chapter": "shapes"
+    }
+  },
+  {
+    "title": {
+      "en": "Type lengths with their unit",
+      "da": "Skriv længder med deres enhed",
+      "de": "Längen mit Einheit eintippen"
+    },
+    "body": {
+      "en": "Every field for a length now takes a unit: \"25 mm\", \"2.5 cm\", \"5/8 in\" or \"1 ft 2 in\", typed or pasted, also inside a calculation such as \"1 in + 3 mm\". layerling converts it to the unit of your design.",
+      "da": "Ethvert felt for en længde tager nu en enhed: \"25 mm\", \"2,5 cm\", \"5/8 in\" eller \"1 ft 2 in\", tastet eller indsat, også i et regnestykke som \"1 in + 3 mm\". layerling omregner den til enheden i dit design.",
+      "de": "Jedes Feld für eine Länge nimmt jetzt auch eine Einheit: „25 mm“, „2,5 cm“, „5/8 in“ oder „1 ft 2 in“, getippt oder eingefügt, auch in einer Rechnung wie „1 in + 3 mm“. layerling rechnet sie in die Einheit deines Entwurfs um."
+    },
+    "guide": {
+      "chapter": "shapes"
+    }
+  },
+  {
+    "title": {
+      "en": "Steep threads with a matching nut",
+      "da": "Stejle gevinde med en passende møtrik",
+      "de": "Steile Gewinde mit passender Mutter"
+    },
+    "body": {
+      "en": "Threads with several starts can now rise up to 45 degrees instead of 27. So a steep worm works as a threaded rod, and the nut for it takes the same values.",
+      "da": "Gevinde med flere gænger kan nu stige op til 45 grader i stedet for 27. Så virker en stejl snekke som en gevindstang, og møtrikken til den får de samme værdier.",
+      "de": "Gewinde mit mehreren Gängen steigen jetzt bis zu 45 statt 27 Grad an. So geht eine steile Schnecke als Gewindestange, und die Mutter dazu bekommt dieselben Werte."
+    },
+    "guide": {
+      "chapter": "threads"
+    }
+  },
+  {
+    "title": {
+      "en": "Concentric circles in Pattern",
+      "da": "Koncentriske cirkler i Mønster",
+      "de": "Konzentrische Kreise im Muster"
+    },
+    "body": {
+      "en": "The circle layout of Pattern can now make several rings around one centre. Set the number of rings and their spacing; outer rings hold more copies, or the same number if you like.",
+      "da": "Layoutet \"Cirkel\" i værktøjet Mønster kan nu lave flere ringe omkring ét centrum. Sæt antallet af ringe og deres afstand; de ydre ringe rummer flere kopier, eller det samme antal, hvis du vil.",
+      "de": "Die Anordnung „Kreis“ im Muster-Werkzeug kann jetzt mehrere Ringe um eine Mitte legen. Du stellst Anzahl und Abstand ein; äußere Ringe bekommen mehr Kopien oder auf Wunsch gleich viele."
+    },
+    "guide": {
+      "section": "pattern"
+    }
+  },
+  {
+    "title": {
+      "en": "Gridfinity: lip stoppers",
+      "da": "Gridfinity: stop på stabelkraven",
+      "de": "Gridfinity: Anschläge am Stapelrand"
+    },
+    "body": {
+      "en": "Switch on Lip stoppers, under Lip chamfer, and a bin's stacking lip gets a stop at every unit line, so a smaller bin stood in it can no longer slide along it. A bin of the same size, or of one unit beside a stop, still seats; on the half-size grid a bin of the 42 mm grid no longer does.\n\nThe bin still prints without supports. Open sides, partial openings and wall label pockets get no stop.",
+      "da": "Slå \"Stop på stabelkraven\" til under \"Fas på stabelkraven\", så får en bakkes stabelkrave et stop ved hver gitterlinje, så en mindre bakke, der står i kraven, ikke længere kan glide langs den. En bakke af samme størrelse, eller på én enhed ved siden af et stop, sidder stadig fast; på det halve gitter sidder en bakke i gitteret på 42 mm ikke længere fast.\n\nBakken printes stadig uden støtter. Åbne sider, delvise åbninger og lommer til vægetiketter får intet stop.",
+      "de": "Schalte „Anschläge am Stapelrand“ unter „Fase am Stapelrand“ ein, und der Stapelrand eines Behälters bekommt an jeder Linie zwischen zwei Einheiten einen Anschlag, sodass ein kleinerer Behälter darin nicht mehr am Rand entlangrutscht. Ein Behälter gleicher Größe oder einer von einer Einheit neben einem Anschlag sitzt weiter fest; beim halben Raster sitzt ein Behälter des 42-mm-Rasters nicht mehr darauf.\n\nDer Behälter lässt sich weiter ohne Stützen drucken. Offene Seiten, teilweise Öffnungen und die Taschen von Wandetiketten bekommen keinen Anschlag."
+    },
+    "guide": {
+      "section": "gridfinity"
+      }
+    },
+    {
+      "title": {
+      "en": "Measure from edge to edge",
+      "da": "Mål fra kant til kant",
+      "de": "Von Kante zu Kante messen"
+    },
+    "body": {
+      "en": "The tape measure has a new button, Distance between two elements: click an edge, a face or a hole, then the second one, and read the shortest distance. A light blue preview shows what you pick.",
+      "da": "Målebåndet har fået en ny knap, \"Afstand mellem to elementer\": klik på en kant, en flade eller et hul, derefter på det andet, og læs den korteste afstand. En lyseblå forhåndsvisning viser, hvad du vælger.",
+      "de": "Das Maßband hat eine neue Schaltfläche, „Abstand zwischen zwei Elementen“: Kante, Fläche oder Loch anklicken, dann das zweite, und der kürzeste Abstand steht da. Eine hellblaue Vorschau zeigt, was du auswählst."
+    },
+    "guide": {
+      "section": "tapeMeasure"
+    }
+  },
+  {
+    "title": {
+      "en": "No more black or empty design cards",
+      "da": "Ingen sorte eller tomme designkort mere",
+      "de": "Keine schwarzen oder leeren Karten mehr"
+    },
+    "body": {
+      "en": "A part lying far beside the plate no longer makes a design's picture on the start page look like an empty workplane, and a picture that came out black no longer replaces the good one.",
+      "da": "En del, der ligger langt ved siden af pladen, får ikke længere designets billede på startsiden til at se ud som en tom arbejdsplan, og et billede, der kom ud sort, erstatter ikke længere det gode.",
+      "de": "Ein Teil weit neben der Platte lässt das Bild eines Entwurfs auf der Startseite nicht mehr wie eine leere Arbeitsfläche aussehen, und ein schwarz geratenes Bild ersetzt das gute nicht mehr."
+    }
+  },
+  {
+    "title": {
+      "en": "Round nuts",
+      "da": "Runde møtrikker",
+      "de": "Runde Muttern"
+    },
+    "body": {
+      "en": "A nut can now be a plain ring: choose \"Round\" under the nut shape and set its outer diameter.",
+      "da": "En møtrik kan nu være en glat ring: vælg \"Rund\" under møtrikkens form, og indstil den ydre diameter.",
+      "de": "Eine Mutter kann jetzt ein glatter Ring sein: Wähle bei der Mutterform „Rund“ und stelle den Außendurchmesser ein."
+    },
+    "guide": {
+      "chapter": "threads"
+    }
+  },
+  {
+    "title": {
+      "en": "Gridfinity: a rounded floor in plain bins and trays",
+      "da": "Gridfinity: en rundet bund i almindelige bakker og skåle",
+      "de": "Gridfinity: ein verrundeter Boden auch ohne Fächer und Griffmulde"
+    },
+    "body": {
+      "en": "The floor of a bin or tray now meets its walls in a curve as wide as the inner corners, 2.8 mm with the usual wall, so small parts no longer sit in a sharp edge. It used to come only with a finger scoop or compartments. A floor without compartments and with no room for it below the top or the lip's support stays sharp, as in a bin of 1 height unit, and so does the floor of a stacking tray while it lies in the foot.",
+      "da": "Bunden i en bakke eller skål møder nu væggene i en kurve så bred som de indvendige hjørner, 2,8 mm med den sædvanlige væg, så små dele ikke længere sidder i en skarp kant. Den runding kom kun før med et fingergreb eller rum. En bund uden rum og uden plads til den runding under toppen eller stabelkantens støtte beholder skarpe kanter, som i en bakke på 1 højdeenhed, og det samme gør bunden i en skål med \"Stabelbar\", mens den ligger nede i foden.",
+      "de": "Der Boden eines Behälters oder einer Schale geht jetzt in einer Rundung mit dem Radius der Innenecken in die Wände über, 2,8 mm bei der üblichen Wand, sodass kleine Teile nicht mehr in einer scharfen Kante sitzen. Bisher gab es sie nur mit einer Griffmulde oder mit Fächern. Ein Boden ohne Fächer und ohne Platz dafür unter der Oberkante oder der Stütze des Stapelrands bleibt scharfkantig, wie in einem Behälter mit 1 Höheneinheit, und ebenso der Boden einer stapelbaren Schale, solange er in ihrem Fuß liegt."
+    },
+    "guide": {
+      "section": "gridfinity"
+    }
+  },
+  {
+    "title": {
+      "en": "Lid labels: turn and size them",
+      "da": "Tekst på låg: drej og skalér",
+      "de": "Deckelbeschriftung: drehen und Größe wählen"
+    },
+    "body": {
+      "en": "The labels of a lid's compartments can read from any side, with a letter size and spacing of your own. Click bumps now also fit on thin dividers, about 1 mm and up.",
+      "da": "Teksterne til lågets rum kan læses fra enhver side, med din egen bogstavstørrelse og -afstand. Klikknopper passer nu også på tynde skillevægge fra cirka 1 mm.",
+      "de": "Die Beschriftungen der Deckelfächer lassen sich von jeder Seite lesbar drehen, mit eigener Buchstabengröße und -abstand. Rastnoppen passen jetzt auch an dünne Trennwände ab etwa 1 mm."
+    },
+    "guide": {
+      "section": "lid"
+    }
+  },
+  {
+    "title": {
+      "en": "Lost part? Move it back onto the plate",
+      "da": "Mistet en del? Flyt den ind på pladen",
+      "de": "Teil verloren? Zurück auf die Platte holen"
+    },
+    "body": {
+      "en": "The warning about parts past the print plate has a new button, \"Move onto the plate\", that brings them back with one click.",
+      "da": "Advarslen om dele uden for printpladen har en ny knap, \"Flyt ind på pladen\", der henter dem tilbage med et klik.",
+      "de": "Die Warnung zu Teilen neben der Druckplatte hat einen neuen Knopf, „Auf die Platte holen“, der sie mit einem Klick zurückbringt."
+    },
+    "guide": {
+      "chapter": "printing"
+    }
+  },
+  {
+    "title": {
+      "en": "Three-sided pyramids are no longer lopsided",
+      "de": "Dreiseitige Pyramiden sind nicht mehr schief"
+    },
+    "body": {
+      "en": "Change the number of sides of a pyramid and length and width follow, so all sides of the base stay equally long. The tip now stands over the middle of the base with three, five or any odd number of sides as well.\n\nPyramids in your saved designs stay as they are. To straighten one, change its number of sides once and set it back.",
+      "de": "Änderst du die Seitenzahl einer Pyramide, gehen Länge und Breite mit, sodass alle Seiten der Grundfläche gleich lang bleiben. Die Spitze steht jetzt auch bei drei, fünf oder jeder anderen ungeraden Seitenzahl über der Mitte der Grundfläche.\n\nPyramiden in deinen gespeicherten Entwürfen bleiben, wie sie sind. Um eine geradezurücken, ändere ihre Seitenzahl einmal und stelle sie zurück."
+    },
+    "guide": {
+      "chapter": "shapes"
+    }
+  },
+  {
+    "title": {
+      "en": "X, Y and Z fields in the colours of the arrows",
+      "de": "X-, Y- und Z-Felder in den Farben der Pfeile"
+    },
+    "body": {
+      "en": "In the properties, a small red, green or blue dot now stands before each position, pivot and rotation field. So you see at a glance which field belongs to which arrow.",
+      "de": "In den Eigenschaften steht jetzt vor jedem Feld für Position, Drehpunkt und Drehung ein kleiner roter, grüner oder blauer Punkt. So siehst du auf einen Blick, welches Feld zu welchem Pfeil gehört."
+    },
+    "guide": {
+      "chapter": "select"
+    }
+  }
+]
