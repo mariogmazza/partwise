@@ -8,6 +8,8 @@ Partwise is an installable 3D design and fabrication workspace. Start from a gui
 
 Use Send to for a geometry copy. Keep your editable design in the original workspace. Sign maker sends a multipart 3MF directly. Other specialist builders have their own export panels. Verify toolpaths, workholding and machine settings before using any CAM output.
 
+[Open the hosted landing page and workspace](https://partwise-studio.blackotter257.chatgpt.site). The hosted edition currently requires the owner’s ChatGPT access.
+
 ## Release 1.0.0
 
 [Download the release](https://github.com/mariogmazza/partwise/releases/tag/v1.0.0) for a complete PWA, corresponding source and SHA-256 checksums. The landing page is served at / and the workspace at /app.html. The hosted edition and download links are private while their access settings remain private.
