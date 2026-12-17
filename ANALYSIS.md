@@ -82,3 +82,7 @@ The browser import limits are 60 MB, 750,000 triangles and 96 MiB of selected de
 - Headless Chromium and WebKit tests exercised touch actions, offline reload, cutting, ZIP and 3MF download, STL, OBJ and 3MF import, and shape subtraction. Layout checks covered widths from 320 to 1440 CSS pixels. These are browser-engine checks on Linux. Physical iOS, Android, Windows and macOS hardware, installed home-screen behavior and physical print fit have not been verified.
 
 The source distribution includes the lockfile, original sample generator, geometry tests, build script, notices and licenses. Review the linked upstream licenses if adding functionality from those projects.
+
+## Integrated workspace checks
+
+In headless Chromium a 50 × 30 × 20 mm studio box retained its dimensions in Print prep. The robot lesson imported 66 editable bodies. The gear and nameplate lessons opened with feature histories. Transferring the paired gears preserved separate colors. The local design list showed projects from both editors. The design editor reopened after the browser went offline following an online visit. Phone-sized touch emulation covered home, the robot lesson, sculpting, architecture and signs. These checks cover representative paths, not every helper, device or manufacturing operation.

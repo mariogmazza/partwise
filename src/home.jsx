@@ -548,6 +548,27 @@ function Shell() {
             await asInput(f),
           );
           if (result?.warning) tell(result.warning);
+          if (opts.lesson && current()) {
+            await tick(400);
+            const editor = win(p);
+            const key = (key, code) =>
+              editor.document.body.dispatchEvent(
+                new editor.KeyboardEvent("keydown", {
+                  key,
+                  code,
+                  bubbles: true,
+                  cancelable: true,
+                }),
+              );
+            if (current()) {
+              key("f", "KeyF");
+              await tick(320);
+              if (current()) {
+                key("Escape", "Escape");
+                key("-", "Minus");
+              }
+            }
+          }
         }
       } else if (p === "lab") {
         const app = w.__app;

@@ -425,6 +425,7 @@ export function initChisel(app) {
     try { return await busySync; } finally { busySync = null; }
   }
 
+  let dismissIntro;
   let introDue = true; // jumpstart-3d: the first-visit notice waits for the first Chisel that really opens (enter() may stop early)
   async function enter() {
     const ready = ensure();
@@ -462,12 +463,19 @@ export function initChisel(app) {
     const onKey = (e) => { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); if (e.key === "Escape") e.stopPropagation(); done(); } }; // jumpstart-3d: keep the dialog Escape from reaching the app behind it
     document.addEventListener("keydown", onKey, true);
     const done0 = done; done = () => { document.removeEventListener("keydown", onKey, true); done0(); };
+    dismissIntro = () => {
+      document.removeEventListener("keydown", onKey, true);
+      back.remove();
+      introDue = true;
+      dismissIntro = null;
+    };
     ok.onclick = () => done();
     document.body.append(back);
     // the sculpting frame may grab focus as it loads: keep it on the notice
     const f = () => ok.focus({ preventScroll: true }); f(); setTimeout(f, 60); setTimeout(f, 400);
   }
   async function leave() {
+    dismissIntro?.();
     if (!host) return;
     host.hidden = true;
     showLevel(false);
