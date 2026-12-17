@@ -19,7 +19,10 @@ try {
   page.setDefaultTimeout(55000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const click = (text) => page.getByText(text, { exact: true }).first().click();
+  const click = (text) => {
+    console.log(text);
+    return page.getByText(text, { exact: true }).first().click();
+  };
   const home = () =>
     page.getByRole("button", { name: "Home", exact: true }).click();
   await page.goto("http://127.0.0.1:4185/");

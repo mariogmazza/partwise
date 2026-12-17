@@ -1,4 +1,4 @@
-import { gunzipSync, strFromU8 } from "fflate";
+import { exampleData } from "./example.js";
 import { exportMeshesTo3mf } from "./lib/threemfExport";
 const delay = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export async function until(get, limit = 45000) {
@@ -31,10 +31,7 @@ export async function asInput(f) {
   };
 }
 export async function sampleFile(id) {
-  const data = await fetch("./art/" + id + ".json.gz");
-  const meshes = JSON.parse(
-    strFromU8(gunzipSync(new Uint8Array(await data.arrayBuffer()))),
-  );
+  const meshes = await exampleData("./art/" + id + ".json.gz");
   const name = {
     pip: "Pip",
     bracket: "Mounting bracket",

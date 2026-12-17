@@ -16,7 +16,7 @@ For browser integration tests after building, run `npm run test:browser` with CH
 
 ## Install and host
 
-Serve all the files in dist together from the root of a dedicated HTTPS origin, preserving subfolders, source.zip, the manifest and sw.js. A prebuilt distribution already contains these files. localhost is also a secure context. Use a static server that serves .wasm as application/wasm and .js as JavaScript. Serve all .gz assets as binary gzip files without automatic Content-Encoding decompression. Opening index.html as a local file cannot register a service worker.
+Serve all the files in dist together from the root of a dedicated HTTPS origin, preserving subfolders, source.zip, the manifest and sw.js. A prebuilt distribution already contains these files. localhost is also a secure context. Use a static server that serves .wasm as application/wasm and .js as JavaScript. The sample loader accepts both gzip files and server-decoded sample data. Opening index.html as a local file cannot register a service worker.
 
 Allow the first load to finish online. Open each editor and tool online before offline use. The shell and print resources are preloaded. Larger assets and reference pages are cached as visited. Chrome or Edge can install from the address bar or browser menu. On iPhone and iPad use Safari, Share, Add to Home Screen. On recent macOS Safari use File, Add to Dock. Revisit while online after updating. Normal editing uses browser storage on this device. Browser settings and storage pressure can clear it. Optional online services and links have separate requirements. Keep independent exports. The print workspace retains a single current model. History, preview pieces and material estimates are session state.
 

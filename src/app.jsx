@@ -1,7 +1,7 @@
 import { stl, assemblyBytes } from "./io";
 import React, { useState as state, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { gunzipSync, strFromU8 } from "fflate";
+import { exampleData } from "./example.js";
 import {
   Undo2,
   Redo2,
@@ -437,13 +437,7 @@ export default function Print() {
     try {
       let bodies;
       if (!shape && o.mode === "color" && source.sample)
-        bodies = JSON.parse(
-          strFromU8(
-            gunzipSync(
-              new Uint8Array(await (await fetch("./bodies.gz")).arrayBuffer()),
-            ),
-          ),
-        );
+        bodies = await exampleData("./bodies.gz");
       if (cancel.current) return;
       let w = (job.current = new Worker(
         new URL("./worker.js", import.meta.url),

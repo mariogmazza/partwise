@@ -1,4 +1,4 @@
-import { gunzipSync, strFromU8 } from "fflate";
+import { exampleData } from "./example.js";
 export const V = [0, 1, 2],
   axes = ["X", "Y", "Z"];
 export const round = (v) => Math.round(v * 100) / 100;
@@ -28,10 +28,7 @@ export function normalize(data) {
   return { ...data, p, t, dims, ids: new Uint8Array(data.ids ?? t.length / 3) };
 }
 export async function demo() {
-  let r = await fetch("./orbit.gz");
-  return normalize(
-    JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer())))),
-  );
+  return normalize(await exampleData("./orbit.gz"));
 }
 export function scaled(m, dims) {
   let s = dims.map((d, i) => d / m.dims[i]);
