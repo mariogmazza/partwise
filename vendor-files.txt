@@ -1040,6 +1040,7 @@ vendor/lab/tools/nightly-issue.mjs
 vendor/lab/tools/og-card/card.html
 vendor/lab/tools/og-card/render.mjs
 vendor/lab/tools/pages-server.mjs
+vendor/lab/tools/signs-source.html
 vendor/lab/tools/signs/FONTS.md
 vendor/lab/tools/signs/LICENSE-jszip.txt
 vendor/lab/tools/signs/LICENSE-three.txt

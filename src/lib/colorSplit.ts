@@ -37,7 +37,7 @@ type Disposable = { delete?: () => void };
 export type ColorSplitMesh = { vertices: readonly Vec3[]; faces: readonly (readonly [number, number, number])[]; colors: readonly string[] };
 
 /** How deep a colour goes into the body, in mm: 0 (the default) works it out for every patch from its size. */
-export type ColorSplitOptions = { depth?: number };
+export type ColorSplitOptions = { depth?: number; main?: string };
 
 export type ColorSplitPiece = { color: string; solid: Solid };
 
@@ -224,6 +224,9 @@ export function splitSolidByColors(runtime: ManifoldToplevel, input: ColorSplitM
   if (areas.length < 2) return { error: "oneColor" };
   const body = bodyOf(runtime, mesh, created);
   if (!body) return { error: "notClosed" };
+  // An explicit choice keeps the receiving body fixed, regardless of tessellation.
+  const selected = areas.findIndex(entry => entry.color === options.main?.toLowerCase());
+  if (selected > 0) areas.unshift(...areas.splice(selected, 1));
   const base = areas[0].color;
   const order = areas.slice(1, MAX_COLOR_SPLIT_COLORS).map((entry) => entry.color);
   const patches = colorPatches(mesh, options.depth ?? 0);

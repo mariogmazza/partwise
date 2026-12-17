@@ -12,7 +12,7 @@ The home screen groups tools by task. A first-time user can open Pip the robot, 
 
 A single application shell owns navigation, search, installation, lessons and cross-workspace file transfer. It embeds the two full editors as same-origin documents so their shortcuts, canvas tools and event handlers stay isolated. They retain their own toolbars and some overlapping commands. My designs indexes local projects from both editors. The print model uses a separate autosave slot. This distribution runs without a hosted account or a connected desktop application.
 
-**Transfer boundaries.** Send to passes a new file to the receiving editor. STEP can preserve supported solids, 3MF can carry colors and meshes, and STL carries triangles. Sketch constraints, timeline edits, native brushes and undo stacks stay in the source project. Use a builder's own export command when it has a separate canvas. Server-backed sharing, remote AI, MCP clients and desktop machine connections require separate services or setup. An installed PWA does not supply these services.
+**Transfer boundaries.** Send to passes a new file to the receiving editor. STEP can preserve supported solids, 3MF can carry colors and meshes, and STL carries triangles. Sketch constraints, timeline edits, native brushes and undo stacks stay in the source project. Sign maker sends multipart 3MF files directly. Other specialist canvases may need their own export command. Server-backed sharing, remote AI, MCP clients and desktop machine connections require separate services or setup. An installed PWA does not supply these services.
 
 ## JumpStart and sign design
 
@@ -59,14 +59,14 @@ Each eligible neighbor pair gets up to two alignment pins. A wider, longer probe
 
 The [English overview](https://github.com/mariogmazza/automated-3d-model-splitting/blob/88074cad4517f2141e965b25c9d7762cc19b82ca/README.en.md) and the split3mf recognition, region review, interface and quality-report modules describe a staged assistant workflow for painted Bambu projects. Its strongest contribution is the user's decision about small markings and the chance to catch missing details before printing. Its PolyForm Noncommercial license is distinct from the AGPL licenses. Partwise uses its own review interface and the AGPL color geometry above. No Python skill, model assets or installation step is bundled.
 
-Each color can contain multiple disconnected shells. Partwise lets you keep a color, merge it into the main color, set the depth on imported paint, isolate the result, view an exploded assembly and optionally split oversized groups to fit. Full semantic recognition of eyes or markings, per-region sockets, AMS project fidelity and the upstream 99% insert shrink are outside this implementation. Rendered seams are approximations. Test clearances on your own printer.
+Each color can contain multiple disconnected shells. Partwise lets you keep a color, merge it into the main color, set the depth on imported paint, isolate the result, view an exploded assembly and optionally split oversized groups to fit. Select the main body and optionally separate disconnected inserts into individual outputs. Shrink each positive insert about its own bounding-box center before bed cuts. A 1% adjustment gives 99% linear size. The volume check accounts for the intended cubic change. A group containing a negative shell stays unscaled to preserve cavities. This is proportional scaling, so the clearance varies with shape and size. Irregular shapes can interfere. Color splitting allows up to 128 output parts. Full semantic recognition of eyes or markings, automatic per-region sockets and AMS project fidelity remain outside this implementation. Rendered seams are approximations. Test clearances on your own printer.
 
 ## Print choices and limits
 
 | Need | What Partwise does | What to check |
 |---|---|---|
 | Start without CAD experience | A procedural rocket, three steps, a guide, printable-size feedback and a scale-to-fit shortcut | Scaling changes all functional dimensions. |
-| Edit precisely | Numeric size, shape placement, grid counts and offsets, bed margin, pin dimensions and fit | No STEP, constraint sketches, threads or full parametric history. |
+| Edit precisely | Numeric size, shape placement, grid counts and offsets, bed margin, pin dimensions and fit | Use Design studio or CAD workshop for STEP, sketch constraints, threads and history. |
 | Work locally | IndexedDB for the current input and settings, service worker for the versioned build, geometry in a disposable worker | Offline use needs a successful first load. Exports and large imports still use main-thread memory. |
 | Inspect before slicing | Solid and volume checks, fit and disconnected-shell warnings, isolated preview, assembly notes | A volume check cannot certify wall strength, overhangs, tolerances or adhesion. |
 | Estimate material | Approximate shell volume from area × 1.2 mm, capped at solid volume, plus selected infill in the remainder, density and price | Excludes supports, purge and waste. It does not hollow the mesh. |
@@ -86,3 +86,5 @@ The source distribution includes the lockfile, original sample generator, geomet
 ## Integrated workspace checks
 
 In headless Chromium a 50 × 30 × 20 mm studio box retained its dimensions in Print prep. The robot lesson imported 66 editable bodies. The gear and nameplate lessons opened with feature histories. Transferring the paired gears preserved separate colors. The local design list showed projects from both editors. The design editor reopened after the browser went offline following an online visit. Phone-sized touch emulation covered home, the robot lesson, sculpting, architecture and signs. These checks cover representative paths, not every helper, device or manufacturing operation.
+
+The Sign maker example transferred as 2,768 triangles at 531.44 mm wide. Auto split produced three groups within the selected 256 mm bed. The review correctly warned that the thin surfaces had no safe pin locations. The insert test compared the main body volume before and after 1% shrink and checked the combined insert volume against 0.99 cubed.

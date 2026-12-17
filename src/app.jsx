@@ -57,6 +57,8 @@ const defaults = {
   shift: [0, 0, 0],
   merge: [],
   depth: 0,
+  shrink: 0,
+  separateInserts: false,
 };
 const dimsText = (d) => d.map((n) => round(n)).join(" × ") + " mm";
 const swap = (arr, i, val) => arr.map((v, j) => (i === j ? val : v));
@@ -516,7 +518,9 @@ export default function Print() {
   let counts = source.palette.map(() => 0);
   for (const i of source.ids) counts[i]++;
   let colors = [...new Set(source.palette.filter((c, i) => counts[i]))];
-  let base = source.palette[counts.indexOf(Math.max(...counts))];
+  let base = colors.includes(o.main)
+    ? o.main
+    : source.palette[counts.indexOf(Math.max(...counts))];
   let scale = (dims[2] / source.dims[2]) * 100;
   function resize(n, drag) {
     change({ dims: source.dims.map((x) => (x * n) / 100) }, drag);
@@ -898,6 +902,53 @@ export default function Print() {
                       onChange={(e) => setOpt({ fitColors: e.target.checked })}
                     />
                   </label>
+                  <h3>Insert fit</h3>
+                  <label className="row gap">
+                    Main body
+                    <select
+                      aria-label="Main body color"
+                      value={base}
+                      onChange={(e) =>
+                        setOpt({
+                          main: e.target.value,
+                          merge: o.merge.filter(
+                            (color) => color !== e.target.value,
+                          ),
+                        })
+                      }
+                    >
+                      {colors.map((c) => (
+                        <option value={c} key={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="row check">
+                    Separate loose inserts
+                    <input
+                      type="checkbox"
+                      checked={!!o.separateInserts}
+                      onChange={(e) =>
+                        setOpt({ separateInserts: e.target.checked })
+                      }
+                    />
+                  </label>
+                  <div className="row gap">
+                    Shrink inserts
+                    <NumberBox
+                      label="Insert shrink"
+                      min={0}
+                      max={5}
+                      suffix="%"
+                      value={o.shrink ?? 0}
+                      change={(shrink) => setOpt({ shrink })}
+                    />
+                  </div>
+                  <p>
+                    Use 0% for an exact split. At 1%, a 20 mm insert becomes
+                    19.8 mm. Test the fit before printing the set.
+                  </p>
                   <h3>Color groups</h3>
                   <p>
                     Uncheck small details to merge them with the main color.
@@ -1222,7 +1273,12 @@ export default function Print() {
                               filaments: {},
                               palette: swap(source.palette, i, e.target.value),
                             },
-                            options: { ...o, merge: [], mode: "auto" },
+                            options: {
+                              ...o,
+                              merge: [],
+                              main: undefined,
+                              mode: "auto",
+                            },
                           })
                         }
                       />

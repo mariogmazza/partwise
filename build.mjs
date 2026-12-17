@@ -22,6 +22,7 @@ for (const path of [
   "build.mjs",
   "rocket.mjs",
   "test.mjs",
+  "integration.mjs",
   "LICENSE",
   "NOTICE.md",
   "README.md",

@@ -432,6 +432,7 @@ function Shell() {
     destination("");
   };
   const panel = !editors[page];
+  const signOpen = page === "lab" && win("lab")?.__app?.signs?.isOpen;
   const projectList = async () => {
     const st = (win("studio")?.partwiseProjects?.projects || localStudio()).map(
       (d) => ({ ...d, src: "studio", time: d.updatedAt }),
@@ -661,7 +662,12 @@ function Shell() {
     if (page === "lab") {
       const w = win(page),
         a = w.__app;
-      if (a.signs?.isOpen || a.neon?.isOpen || a.layerscape?.isOpen)
+      if (a.signs?.isOpen) {
+        const exportSign = a.signs.frame?.contentWindow?.partwiseSignFile;
+        if (!exportSign) throw Error("Sign maker is still loading.");
+        return exportSign();
+      }
+      if (a.neon?.isOpen || a.layerscape?.isOpen)
         throw Error(
           "Use Export inside this tool. Open the resulting model through Import file on Home to continue.",
         );
@@ -1052,7 +1058,12 @@ function Shell() {
               aria-label="Download design"
               title="Download design"
               onClick={() => {
-                format(page === "print" ? "3mf" : "native");
+                format(
+                  page === "print" ||
+                    (win("lab")?.__app?.signs?.isOpen && page === "lab")
+                    ? "3mf"
+                    : "native",
+                );
                 show("download");
               }}
             >
@@ -1303,20 +1314,22 @@ function Shell() {
                   ? [["step", "STEP", "Exact geometry for supported solids"]]
                   : []),
                 ["stl", "STL", "Geometry only, in millimeters"],
-              ].map(([key, t, d]) => (
-                <button
-                  className={"pwFormat " + (key === fmt ? "picked" : "")}
-                  key={key}
-                  onClick={() => format(key)}
-                >
-                  <FileBox />
-                  <div>
-                    {t}
-                    <small>{d}</small>
-                  </div>
-                  {key === fmt && <Check />}
-                </button>
-              ))}
+              ]
+                .filter(([key]) => !signOpen || key === "3mf")
+                .map(([key, t, d]) => (
+                  <button
+                    className={"pwFormat " + (key === fmt ? "picked" : "")}
+                    key={key}
+                    onClick={() => format(key)}
+                  >
+                    <FileBox />
+                    <div>
+                      {t}
+                      <small>{d}</small>
+                    </div>
+                    {key === fmt && <Check />}
+                  </button>
+                ))}
               <button className="pwBlue" onClick={() => transfer(target, fmt)}>
                 {target ? "Send to " + editors[target] : "Download"}
                 <ArrowRight />

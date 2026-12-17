@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Signs — Channel Letters</title>
+<meta name="description" content="Zero-install browser PWA for 3D printed channel letters, LED neon signs, and laser/CNC panel cutouts.">
+<meta name="theme-color" content="#0b0f17">
+<style>
+/* OpenSign3D — studio UI. Themes via [data-theme] on <html>. */
+:root, html[data-theme="dark"] {
+  --bg: #0b0f17; --panel: #121826; --card: #171f30; --card-border: #26314a;
+  --text: #e8edf5; --muted: #93a1b8; --accent: #2f6fed; --accent-text: #ffffff;
+  --input-bg: #0e1422; --warning-bg: #3a2c10; --warning-text: #ffd88a; --warning-border: #8a6a1f;
+  --shadow: 0 6px 24px rgba(0,0,0,.45);
+}
+html[data-theme="light"] {
+  --bg: #eef1f5; --panel: #ffffff; --card: #f6f8fb; --card-border: #d3dae4;
+  --text: #17202e; --muted: #5b6a80; --accent: #1f5fe0; --accent-text: #ffffff;
+  --input-bg: #ffffff; --warning-bg: #fff3d6; --warning-text: #6d5200; --warning-border: #d9b64a;
+  --shadow: 0 6px 24px rgba(30,45,70,.14);
+}
+html[data-theme="blueprint"] {
+  --bg: #0a2a5e; --panel: #0d3270; --card: #103a7d; --card-border: #7fa8e0;
+  --text: #eaf3ff; --muted: #a9c6f2; --accent: #ffd23e; --accent-text: #12294f;
+  --input-bg: #0a2a5e; --warning-bg: #143a75; --warning-text: #ffd23e; --warning-border: #ffd23e;
+  --shadow: 0 6px 24px rgba(0,10,40,.5);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+html[data-theme="blueprint"] body {
+  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--card-border);
+  position: sticky; top: 0; z-index: 20;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon { width: 38px; height: 38px; }
+.brand h1 { font-size: 20px; margin: 0; letter-spacing: .4px; }
+.tagline { margin: 0; font-size: 12px; color: var(--muted); }
+
+.target-selector { display: flex; gap: 6px; flex-wrap: wrap; }
+.target-btn {
+  border: 1px solid var(--card-border); background: var(--card); color: var(--text);
+  padding: 9px 14px; border-radius: 999px; font-size: 14px; cursor: pointer; min-height: 40px;
+}
+.target-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+
+.topbar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mode-toggle { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; }
+.mode-toggle input { display: none; }
+.mode-toggle .switch {
+  width: 40px; height: 22px; border-radius: 999px; background: var(--card-border); position: relative; flex: none;
+  transition: background .15s;
+}
+.mode-toggle .switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text); transition: left .15s;
+}
+.mode-toggle input:checked + .switch { background: var(--accent); }
+.mode-toggle input:checked + .switch::after { left: 21px; }
+
+select, input[type="text"], input[type="number"] {
+  background: var(--input-bg); color: var(--text); border: 1px solid var(--card-border);
+  border-radius: 8px; padding: 8px 10px; font-size: 14px; min-height: 38px;
+}
+input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px; }
+input[type="color"] { width: 44px; height: 34px; border: 1px solid var(--card-border); border-radius: 8px; background: none; padding: 2px; cursor: pointer; }
+
+/* Colour controls use a custom popover: the native colour popup anchors
+   to the input and spills off the left edge of the screen for controls
+   in the side panel, so the real inputs are kept hidden as value/event
+   holders and a clamped in-page popover does the editing. */
+.color-proxy { display: none; }
+.color-trigger {
+  display: inline-flex; align-items: center; gap: 7px; background: var(--input-bg);
+  border: 1px solid var(--card-border); border-radius: 8px; padding: 4px 9px 4px 4px;
+  cursor: pointer; color: var(--text); min-height: 38px;
+}
+.color-trigger:hover { border-color: var(--accent); }
+.color-chip { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--card-border); flex: none; }
+.color-hex { font-size: 12.5px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.color-pop {
+  position: fixed; z-index: 90; width: 252px; max-width: calc(100vw - 16px);
+  background: var(--panel); border: 1px solid var(--card-border); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 12px;
+}
+.color-pop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13.5px; font-weight: 600; }
+.color-pop-preview { height: 34px; border-radius: 8px; border: 1px solid var(--card-border); margin-bottom: 10px; }
+.color-pop .field { margin-bottom: 6px; }
+.color-pop input[type="range"] { min-height: 22px; }
+.pop-swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 8px; }
+.pop-swatch { width: 100%; aspect-ratio: 1; border-radius: 5px; border: 1px solid var(--card-border); cursor: pointer; padding: 0; }
+
+/* ---------- Layout ---------- */
+.layout { display: grid; grid-template-columns: 340px 1fr; gap: 0; flex: 1; min-height: 0; }
+.panel {
+  padding: 14px; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--card-border);
+  display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 61px);
+}
+.card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+.card h2 { margin: 0 0 10px; font-size: 15px; }
+.card h3 { margin: 0 0 6px; font-size: 13px; }
+.field { display: block; margin-bottom: 10px; font-size: 13px; }
+.field > span { display: flex; justify-content: space-between; margin-bottom: 4px; color: var(--muted); }
+.field input[type="text"], .field select, .field input[type="number"] { width: 100%; }
+.field output { color: var(--text); font-weight: 600; }
+
+/* Step guidance + size controls */
+.step-hint { font-size: 12.5px; color: var(--muted); margin: -4px 0 12px; line-height: 1.45; }
+.range-num { display: flex; gap: 8px; align-items: center; }
+.range-num input[type="range"] { flex: 1; min-width: 0; }
+.range-num input[type="number"] { width: 86px; flex: none; }
+input[type="number"]:disabled, input[type="range"]:disabled { opacity: .45; }
+
+/* Fabrication target: banner + change flash */
+.target-banner {
+  margin: 10px 0 0; font-size: 13px; line-height: 1.5; background: var(--input-bg);
+  border-left: 3px solid var(--accent); border-radius: 8px; padding: 9px 11px;
+}
+@keyframes cardFlash {
+  0% { box-shadow: 0 0 0 0 var(--accent); }
+  30% { box-shadow: 0 0 0 3px var(--accent); }
+  100% { box-shadow: var(--shadow); }
+}
+.card.flash, .target-banner.flash { animation: cardFlash .9s ease-out; }
+
+/* Export preview */
+.export-preview { border: 1px solid var(--card-border); border-radius: 10px; padding: 10px; margin: 10px 0; background: var(--input-bg); }
+.ep-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.ep-dims { color: var(--muted); font-weight: 500; text-align: right; }
+.ep-outline { background: #fff; border-radius: 8px; padding: 6px; }
+.ep-outline svg { display: block; width: 100%; height: auto; max-height: 190px; }
+.ep-outline .hint { margin: 4px; }
+.ep-parts { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
+.ep-note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+
+/* Quick-start help overlay */
+.help-overlay {
+  position: fixed; inset: 0; z-index: 100; background: rgba(4,8,16,.62);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.help-overlay[hidden] { display: none; }
+.help-box {
+  background: var(--panel); color: var(--text); border: 1px solid var(--card-border);
+  border-radius: 16px; box-shadow: var(--shadow); max-width: 520px; width: 100%;
+  max-height: 88vh; overflow-y: auto; padding: 18px;
+}
+.help-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.help-head h2 { margin: 0; font-size: 18px; }
+.help-steps { margin: 12px 0; padding-left: 20px; line-height: 1.55; font-size: 14px; }
+.help-steps li { margin-bottom: 8px; }
+
+.preset-row { display: flex; gap: 6px; margin-bottom: 10px; }
+.preset-btn {
+  flex: 1; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--card-border);
+  background: var(--input-bg); color: var(--text); font-size: 12.5px; cursor: pointer; min-height: 38px;
+}
+.preset-btn.active { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
+
+.dropzone {
+  border: 2px dashed var(--card-border); border-radius: 12px; padding: 14px; text-align: center;
+  cursor: pointer; margin-top: 4px;
+}
+.dropzone:hover, .dropzone:focus, .dropzone.drag { border-color: var(--accent); outline: none; }
+.dropzone p { margin: 2px 0; font-size: 13.5px; }
+.hint { font-size: 12px; color: var(--muted); }
+.status-line { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+.color-grid { display: flex; gap: 10px; margin-bottom: 10px; }
+.color-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); align-items: flex-start; }
+.check-row, .check-col { display: flex; gap: 16px; font-size: 13.5px; }
+.check-col { flex-direction: column; gap: 7px; margin-bottom: 10px; }
+.check-row label, .check-col label { display: flex; align-items: center; gap: 7px; cursor: pointer; min-height: 26px; }
+input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
+
+.sheet-inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.nesting-preview { background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid var(--card-border); }
+.nesting-preview svg { display: block; width: 100%; height: auto; }
+
+.btn {
+  border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text);
+  border-radius: 10px; padding: 8px 14px; font-size: 14px; cursor: pointer; min-height: 38px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.accent { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.btn.big { width: 100%; padding: 13px; font-size: 15.5px; margin-top: 4px; }
+.btn.small { padding: 6px 11px; font-size: 13px; min-height: 34px; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.per-part { margin-top: 12px; }
+
+.warning {
+  background: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border);
+  border-radius: 10px; padding: 9px 11px; font-size: 13px; margin: 8px 0;
+}
+.bom { margin-top: 14px; border-top: 1px dashed var(--card-border); padding-top: 10px; }
+.bom ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.65; }
+
+/* ---------- Stage ---------- */
+.stage { display: flex; flex-direction: column; min-width: 0; }
+.stage-toolbar {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  padding: 8px 12px; border-bottom: 1px solid var(--card-border); background: var(--panel);
+}
+.pov-group, .bg-group { display: flex; gap: 6px; align-items: center; }
+.bg-label { font-size: 12.5px; color: var(--muted); margin-right: 2px; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--card-border); cursor: pointer; padding: 0; }
+#viewport { flex: 1; min-height: 420px; position: relative; touch-action: none; }
+#viewport canvas { display: block; }
+.stage-hint { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--muted); background: var(--panel); }
+
+/* Off-screen but rendered: SVG import needs live geometry APIs (getCTM etc.) */
+.svg-host { position: absolute; left: -9999px; top: 0; width: 1000px; height: 1000px; overflow: hidden; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50;
+  background: var(--card); color: var(--text); border: 1px solid var(--accent);
+  padding: 11px 18px; border-radius: 12px; box-shadow: var(--shadow); font-size: 14px; max-width: 92vw;
+}
+
+/* Layers & Letters panel */
+.layers-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.layer-group { border: 1px solid var(--card-border); border-radius: 10px; padding: 7px 9px; background: var(--input-bg); }
+.layer-group.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.layer-head {
+  width: 100%; text-align: left; background: none; border: none; color: var(--text);
+  font-size: 13.5px; font-weight: 600; padding: 2px 0 6px; cursor: pointer; min-height: 36px;
+}
+.layer-head .solid-badge { color: var(--accent); font-weight: 600; font-size: 12px; }
+.layer-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 12.5px; color: var(--muted); padding: 2px 0;
+}
+.eye-btn {
+  background: none; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+  font-size: 16px; line-height: 1; padding: 4px 8px; min-width: 38px; min-height: 34px;
+  color: var(--text);
+}
+.eye-btn:hover { border-color: var(--accent); }
+.eye-btn.off { color: var(--muted); opacity: .5; text-decoration: line-through; }
+.layer-row.led-row { border: 1px solid var(--card-border); border-radius: 10px; padding: 6px 10px; margin-top: 2px; color: var(--text); font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: default; }
+.letter-editor { border-top: 1px dashed var(--card-border); padding-top: 10px; margin-bottom: 10px; }
+.letter-editor h3 { margin: 0 0 8px; }
+.nudge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.toggle-row { display: flex; gap: 6px; margin-bottom: 4px; }
+.target-btn.small-btn { padding: 7px 10px; font-size: 13px; min-height: 36px; flex: 1; }
+.sub-head { margin: 14px 0 8px; font-size: 13px; }
+.check-line { display: flex; align-items: center; gap: 7px; font-size: 13.5px; cursor: pointer; min-height: 26px; margin-bottom: 6px; }
+
+/* Slice preview */
+.slice-canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--card-border); background: var(--input-bg); }
+.slice-legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.slice-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; border: 1px solid var(--card-border); background: var(--input-bg); vertical-align: -1px; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .panel { max-height: none; order: 2; border-right: none; border-top: 1px solid var(--card-border); }
+  .stage { order: 1; }
+  #viewport { min-height: 52vh; }
+  .brand h1 { font-size: 17px; }
+  .tagline { display: none; }
+}
+
+</style>
+<script>/*SIGNS_JSZIP*/</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div>
+      <h1>Signs — Channel Letters</h1>
+      <p class="tagline">Channel letters · LED neon · Panel cutouts — the OpenSign3D builder, inside JumpStart 3D</p>
+    </div>
+  </div>
+
+  <div class="topbar-actions">
+    <label class="mode-toggle" title="Beginner keeps it simple. Expert unlocks fabrication tolerances and per-part exports.">
+      <span>Beginner</span>
+      <input type="checkbox" id="expertToggle">
+      <span class="switch"></span>
+      <span>Expert</span>
+    </label>
+    <select id="themeSelect" title="UI theme — also re-skins the 3D viewport">
+      <option value="dark">Dark Studio</option>
+      <option value="light">Light Daylight</option>
+      <option value="blueprint">CAD Blueprint</option>
+    </select>
+    <button id="helpBtn" class="btn" title="Open the quick-start guide">? Help</button>
+    <button id="signsCloseBtn" class="btn" title="Close the Signs builder and return to JumpStart 3D">✕ Close</button>
+    <button id="installBtn" class="btn accent" hidden>⬇ Install App</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <section class="card">
+      <h2>Step 1 · Text &amp; Font</h2>
+      <p class="step-hint">Type the words for your sign and choose a font — or drop in your own artwork or font file below.</p>
+      <label class="field">
+        <span>Text</span>
+        <input type="text" id="textInput" value="OPEN" maxlength="24" autocomplete="off" title="The words on your sign">
+      </label>
+      <label class="field">
+        <span>Font</span>
+        <select id="fontSelect" title="Sign font — heavy display fonts print best as channel letters">
+          <option value="default">Bundled Bold (Helvetiker)</option>
+          <optgroup label="Bundled sign fonts">
+            <option value="lib:Anton-Regular.ttf">Anton — condensed heavy</option>
+            <option value="lib:ArchivoBlack-Regular.ttf">Archivo Black</option>
+            <option value="lib:Bungee-Regular.ttf">Bungee</option>
+            <option value="lib:AlfaSlabOne-Regular.ttf">Alfa Slab One</option>
+            <option value="lib:LilitaOne-Regular.ttf">Lilita One — rounded</option>
+            <option value="lib:LuckiestGuy-Regular.ttf">Luckiest Guy</option>
+            <option value="lib:PassionOne-Black.ttf">Passion One Black</option>
+            <option value="lib:Righteous-Regular.ttf">Righteous</option>
+          </optgroup>
+        </select>
+      </label>
+      <div id="dropzone" class="dropzone" tabindex="0" title="Import artwork (.SVG, .DXF, .3MF, .STL) or a font (.TTF, .OTF, .WOFF)">
+        <p><strong>Drop a file</strong> or click to browse</p>
+        <p class="hint">.SVG · .DXF · .3MF · .STL artwork, or a .TTF/.OTF/.WOFF font</p>
+        <input type="file" id="fileInput" hidden accept=".svg,.dxf,.3mf,.stl,.step,.stp,.ttf,.otf,.woff">
+      </div>
+      <p id="sourceLabel" class="status-line">Source: typed text</p>
+    </section>
+
+    <section class="card">
+      <h2>Step 2 · Size</h2>
+      <p class="step-hint">All sizes in millimetres. Width stretches the letters sideways — 100% is the font's natural width.</p>
+      <div class="preset-row" role="group" aria-label="Sign size presets">
+        <button class="preset-btn" data-height="80" title="Desk sign — 80 mm letters">Desk · 80&nbsp;mm</button>
+        <button class="preset-btn active" data-height="150" title="Wall sign — 150 mm letters">Wall · 150&nbsp;mm</button>
+        <button class="preset-btn" data-height="250" title="Shop sign — 250 mm letters">Shop · 250&nbsp;mm</button>
+      </div>
+      <label class="field">
+        <span>Letter height <output id="heightOut">150 mm</output></span>
+        <div class="range-num">
+          <input type="range" id="heightRange" min="40" max="400" step="5" value="150" title="Letter height (cap height) in mm">
+          <input type="number" id="heightNum" value="150" min="40" max="400" step="5" title="Type a letter height in mm">
+        </div>
+      </label>
+      <label class="field">
+        <span>Sign width <output id="widthOut">—</output></span>
+        <div class="range-num">
+          <input type="range" id="widthRange" min="100" max="1500" step="1" value="531" title="Overall sign width in mm — stretches the letters sideways">
+          <input type="number" id="widthNum" value="531" min="10" max="5000" step="1" title="Type an overall sign width in mm (10 to 5000)">
+        </div>
+      </label>
+      <button type="button" id="widthReset" class="btn small" title="Back to the font's natural width (100%)">⟲ Natural width</button>
+      <label class="field" style="margin-top:10px">
+        <span>Channel depth <output id="depthOut">60 mm</output></span>
+        <div class="range-num">
+          <input type="range" id="depthRange" min="15" max="150" step="1" value="60" title="How deep the channel letters are, front to back, in mm">
+          <input type="number" id="depthNum" value="60" min="15" max="150" step="1" title="Type a channel depth in mm">
+        </div>
+      </label>
+    </section>
+
+    <section class="card" id="targetCard">
+      <h2>Step 3 · Fabrication target</h2>
+      <p class="step-hint">How the sign gets made. The 3D view and the export change with your choice.</p>
+      <div class="target-selector" role="group" aria-label="Fabrication target">
+        <button class="target-btn active" data-target="printer" title="Hollow channel shells, snap-fit back bases and front diffusers for FDM/resin printing">🖨️ 3D Printer</button>
+        <button class="target-btn" data-target="laser" title="Flat sheet cutouts (acrylic, PVC, ACM) with 2D nesting layout">✂️ Laser / CNC</button>
+        <button class="target-btn" data-target="hybrid" title="3D-printed channel walls with laser-cut acrylic fronts">🧩 Hybrid</button>
+      </div>
+      <p id="targetBanner" class="target-banner">3D Printer — hollow channel letters you print in 3D. Exports a 3MF model with the shell, back base and diffuser in your colours.</p>
+    </section>
+
+    <section class="card" hidden id="sheetCard">
+      <h2>Sheet layout (Laser / CNC)</h2>
+      <div class="sheet-inputs">
+        <label class="field"><span>Sheet width (mm)</span><input type="number" id="sheetW" value="600" min="50" step="10" title="Width of your sheet material"></label>
+        <label class="field"><span>Sheet height (mm)</span><input type="number" id="sheetH" value="400" min="50" step="10" title="Height of your sheet material"></label>
+        <label class="field"><span>Part gap (mm)</span><input type="number" id="sheetGap" value="6" min="0" step="1" title="Minimum spacing between parts on the sheet"></label>
+      </div>
+      <div id="nestingPreview" class="nesting-preview"></div>
+      <p class="hint" id="nestingInfo"></p>
+    </section>
+
+    <section class="card">
+      <h2>Step 4 · Colours &amp; LED</h2>
+      <p class="step-hint">Part colours, the LED glow colour, and which parts you see in the preview.</p>
+      <div class="color-grid">
+        <div class="color-field"><span>Shell</span><button type="button" class="color-trigger" data-color-input="colorShell" data-color-title="Shell colour" aria-label="Choose shell colour" title="Colour of the channel letter walls"><span class="color-chip"></span><span class="color-hex">#2f6fed</span></button><input type="color" id="colorShell" value="#2f6fed" class="color-proxy" tabindex="-1" aria-hidden="true"></div>
+        <div class="color-field"><span>Back base</span><button type="button" class="color-trigger" data-color-input="colorBase" data-color-title="Back base colour" aria-label="Choose back base colour" title="Colour of the back plate"><span class="color-chip"></span><span class="color-hex">#39424f</span></button><input type="color" id="colorBase" value="#39424f" class="color-proxy" tabindex="-1" aria-hidden="true"></div>
+        <div class="color-field"><span>Diffuser</span><button type="button" class="color-trigger" data-color-input="colorFace" data-color-title="Diffuser face colour" aria-label="Choose diffuser face colour" title="Colour of the front face that the light shines through"><span class="color-chip"></span><span class="color-hex">#f5f7fa</span></button><input type="color" id="colorFace" value="#f5f7fa" class="color-proxy" tabindex="-1" aria-hidden="true"></div>
+      </div>
+      <div class="field"><span>LED colour</span>
+        <button type="button" class="color-trigger" data-color-input="ledColor" data-color-title="LED colour" aria-label="Choose LED colour" title="Colour of the LED light glowing through the face"><span class="color-chip"></span><span class="color-hex">#ffd9a0</span></button>
+        <input type="color" id="ledColor" value="#ffd9a0" class="color-proxy" tabindex="-1" aria-hidden="true"></div>
+      <label class="field"><span>LED glow <output id="ledOut">70%</output></span>
+        <input type="range" id="ledRange" min="0" max="1" step="0.05" value="0.7" title="How strongly the face glows in the preview"></label>
+      <div class="check-col" id="partChecks">
+        <label title="Show or hide the channel letter walls"><input type="checkbox" data-part="shell" checked> Channel shell</label>
+        <label title="Show or hide the back plate"><input type="checkbox" data-part="base" checked> Back base</label>
+        <label title="Show or hide the front diffuser face"><input type="checkbox" data-part="face" checked> Diffuser face</label>
+      </div>
+      <label class="field"><span>Exploded view (Z)</span>
+        <input type="range" id="explodeRange" min="0" max="1" step="0.01" value="0" title="Pull the parts apart along Z to see how the sign assembles"></label>
+      <div class="check-row">
+        <label title="Show the ground grid in the 3D view"><input type="checkbox" id="gridToggle" checked> Grid</label>
+        <label title="Show the X/Y/Z axes in the 3D view"><input type="checkbox" id="axesToggle"> Axes</label>
+      </div>
+    </section>
+
+    <section class="card" id="layersCard">
+      <h2>Layers &amp; Letters</h2>
+      <p class="step-hint">Tap a letter here, or click it in the 3D view, to select it — then resize it, nudge it, or make it solid. Each letter is a stack of 3 parts: shell, base and face. The eye buttons hide a part in the preview only, so you can see inside — exports always include every letter.</p>
+      <div id="layersList" class="layers-list"></div>
+      <div id="letterEditor" class="letter-editor" hidden>
+        <h3 id="edTitle">Letter</h3>
+        <label class="field">
+          <span>Letter scale <output id="edScaleOut">100%</output></span>
+          <div class="range-num">
+            <input type="range" id="edScaleRange" min="50" max="200" step="1" value="100" title="Scale this letter only, around its own centre">
+            <input type="number" id="edScaleNum" value="100" min="50" max="200" step="1" title="Type a scale for this letter">
+          </div>
+        </label>
+        <div class="nudge-row">
+          <label class="field"><span>Nudge X (mm)</span><input type="number" id="edNudgeX" value="0" step="1" title="Move this letter left or right"></label>
+          <label class="field"><span>Nudge Y (mm)</span><input type="number" id="edNudgeY" value="0" step="1" title="Move this letter up or down"></label>
+        </div>
+        <div class="toggle-row" role="group" aria-label="Hollow or solid letter">
+          <button type="button" id="edHollowBtn" class="target-btn small-btn active" title="Normal hollow channel letter with room for the LED strip">Hollow channel</button>
+          <button type="button" id="edSolidBtn" class="target-btn small-btn" title="Filled solid letter — no channel and no LED cavity">Solid letter</button>
+        </div>
+        <p class="hint" id="edModeHint">Hollow channel — room inside for the LED strip.</p>
+      </div>
+      <p class="hint">Changing the text, font or spacing resets all letter edits.</p>
+      <button type="button" id="resetEditsBtn" class="btn small" title="Undo every per-letter scale, nudge and solid change">Reset letter edits</button>
+      <h3 class="sub-head">See inside</h3>
+      <label class="field"><span>Cut view <output id="cutOut">Off</output></span>
+        <input type="range" id="cutRange" min="0" max="1" step="0.01" value="0" title="Slice away the front of the sign to see the channels and LED cavity inside — view only, never exported"></label>
+      <label class="check-line" title="Make the channel shell see-through — view only, never exported"><input type="checkbox" id="ghostToggle"> Ghost shell (see-through)</label>
+      <p class="hint">Cut view and ghost shell change only the preview. Exports are never cut.</p>
+    </section>
+
+    <section class="card expert-only" hidden>
+      <h2>Fabrication (Expert)</h2>
+      <p class="step-hint">Fine fabrication settings: wall thickness, part thicknesses, snap-fit gap and letter spacing.</p>
+      <label class="field"><span>Wall thickness <output id="wallOut">2.4 mm</output></span>
+        <input type="range" id="wallRange" min="1.2" max="6" step="0.2" value="2.4"></label>
+      <label class="field"><span>Back base thickness <output id="baseOut">3 mm</output></span>
+        <input type="range" id="baseRange" min="1" max="10" step="0.5" value="3"></label>
+      <label class="field"><span>Diffuser face thickness <output id="faceOut">3 mm</output></span>
+        <input type="range" id="faceRange" min="1" max="8" step="0.5" value="3"></label>
+      <label class="field"><span>Snap-fit tolerance gap <output id="tolOut">0.30 mm</output></span>
+        <input type="range" id="tolRange" min="0" max="0.6" step="0.05" value="0.3"></label>
+      <label class="field"><span>Letter spacing <output id="spacingOut">0 mm</output></span>
+        <input type="range" id="spacingRange" min="-5" max="40" step="1" value="0"></label>
+    </section>
+
+    <section class="card" id="sliceCard">
+      <h2>Slice preview</h2>
+      <p class="step-hint">A simulation of the print layers: the real cross-section of your current design at one layer height — solid areas filled, walls outlined. This is not G-code — export the 3MF or STL and open it in OrcaSlicer to slice for real; both formats open there directly.</p>
+      <label class="field"><span>Layer height</span>
+        <select id="sliceLayerH" title="Layer height for the simulation">
+          <option value="0.12">0.12 mm — fine</option>
+          <option value="0.2" selected>0.20 mm — standard</option>
+          <option value="0.28">0.28 mm — fast</option>
+        </select>
+      </label>
+      <label class="field"><span>Layer <output id="sliceOut">—</output></span>
+        <input type="range" id="sliceRange" min="1" max="1" step="1" value="1" title="Scrub through the print layers, bottom to top"></label>
+      <canvas id="sliceCanvas" width="308" height="200" class="slice-canvas"></canvas>
+      <div class="slice-legend" aria-hidden="true"><span><i id="lgShell"></i>Shell</span><span><i id="lgBase"></i>Base</span><span><i id="lgFace"></i>Face</span></div>
+      <p class="hint" id="sliceInfo"></p>
+    </section>
+
+    <section class="card" id="exportCard">
+      <h2>Step 5 · Export</h2>
+      <p class="step-hint">Check the preview — it shows exactly what the exported file contains — then export.</p>
+      <label class="field"><span>Format</span>
+        <select id="exportFormat" title="File format for the export">
+          <option value="3mf">.3MF — full colour, multi-part (recommended)</option>
+          <option value="stl">.STL — binary, geometry only</option>
+          <option value="dxf">.DXF — R12-style, laser / CNC</option>
+          <option value="svg">.SVG — vector paths, laser / CNC</option>
+          <option value="step">.STEP — AP214 faceted (experimental)</option>
+          <option value="zip">.ZIP — full fabrication package + BOM</option>
+        </select>
+      </label>
+      <div id="formatWarning" class="warning" hidden></div>
+      <div class="export-preview" id="exportPreview">
+        <div class="ep-head"><span>Export preview</span><span id="epDims" class="ep-dims"></span></div>
+        <div id="epOutline" class="ep-outline"></div>
+        <ul class="ep-parts" id="epParts"></ul>
+        <p class="ep-note" id="epNote"></p>
+      </div>
+      <button id="exportBtn" class="btn accent big" title="Download the file for the selected format">Export 3MF — 3D print</button>
+      <div class="per-part expert-only" hidden>
+        <p class="hint">Per-part export (Expert):</p>
+        <div class="btn-row">
+          <button class="btn small" data-part-export="shell">Shell .STL</button>
+          <button class="btn small" data-part-export="base">Base .STL</button>
+          <button class="btn small" data-part-export="face">Face .STL</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn small" data-part-export="face-dxf">Face .DXF</button>
+          <button class="btn small" data-part-export="face-svg">Face .SVG</button>
+        </div>
+      </div>
+      <div class="bom" id="bomBox">
+        <h3>Bill of materials (estimate)</h3>
+        <ul>
+          <li><span id="bomLabelFilament">Filament:</span> <strong id="bomFilament">–</strong></li>
+          <li><span id="bomLabelLed">LED strip:</span> <strong id="bomLed">–</strong></li>
+          <li><span id="bomLabelPsu">12V PSU:</span> <strong id="bomPsu">–</strong></li>
+          <li><span id="bomLabelSize">Sign size:</span> <strong id="bomSize">–</strong></li>
+        </ul>
+      </div>
+    </section>
+
+  </aside>
+
+  <main class="stage">
+    <div class="stage-toolbar">
+      <div class="pov-group" role="group" aria-label="Camera point of view">
+        <button class="btn small" data-pov="iso" title="Camera: three-quarter view">Iso</button>
+        <button class="btn small" data-pov="front" title="Camera: straight-on front view">Front</button>
+        <button class="btn small" data-pov="back" title="Camera: view from behind the sign">Back</button>
+        <button class="btn small" data-pov="top" title="Camera: view from above">Top</button>
+        <button class="btn small" data-pov="side" title="Camera: view from the side">Side</button>
+      </div>
+      <div class="bg-group" aria-label="Viewport background">
+        <span class="bg-label">Background</span>
+        <button class="swatch" data-bg="#0b0f17" style="background:#0b0f17" title="Midnight"></button>
+        <button class="swatch" data-bg="#3a4353" style="background:#3a4353" title="Slate"></button>
+        <button class="swatch" data-bg="#cfd6de" style="background:#cfd6de" title="Studio Light"></button>
+        <button class="swatch" data-bg="#ffffff" style="background:#ffffff" title="Pure White"></button>
+        <button type="button" class="color-trigger" data-color-input="bgCustom" data-color-title="Viewport background" aria-label="Custom background colour"><span class="color-chip"></span><span class="color-hex">#0b0f17</span></button>
+        <input type="color" id="bgCustom" value="#0b0f17" class="color-proxy" tabindex="-1" aria-hidden="true">
+      </div>
+    </div>
+    <div id="viewport"></div>
+    <p class="stage-hint">Drag to orbit · scroll or pinch to zoom · right-drag to pan</p>
+  </main>
+</div>
+
+<div id="helpOverlay" class="help-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="help-box">
+    <div class="help-head"><h2 id="helpTitle">Quick start</h2><button type="button" id="helpClose" class="btn small">✕ Close</button></div>
+    <ol class="help-steps">
+      <li><strong>Type your text &amp; pick a font</strong> — Step 1. Or drop in your own artwork or font file.</li>
+      <li><strong>Set the size</strong> — Step 2. Letter height, overall sign width and channel depth, all in millimetres.</li>
+      <li><strong>Choose how it's made</strong> — Step 3. 3D Printer for channel letters, Laser / CNC for flat sheet cutouts, Hybrid for both.</li>
+      <li><strong>Pick colours &amp; the LED glow</strong> — Step 4. Shell, back base and face colours.</li>
+      <li><strong>Check the preview &amp; export</strong> — Step 5. The export preview shows exactly what the file contains, then hit Export.</li>
+      <li><strong>Fine-tune single letters</strong> — Layers &amp; Letters: resize, nudge or make one letter solid, peek inside with Cut view, and check the Slice preview before you print.</li>
+    </ol>
+    <p class="hint">Tip: drag in the 3D view to orbit. In Layers &amp; Letters you can select any letter to resize it, move it, or make it solid, and Slice preview shows the print layers before you export. The Expert switch (top right) unlocks wall thickness, tolerances and per-part exports. Open this guide any time with the ? Help button.</p>
+    <button type="button" id="helpStart" class="btn accent big">Start designing</button>
+  </div>
+</div>
+
+<div id="colorPop" class="color-pop" hidden role="dialog" aria-label="Choose colour">
+  <div class="color-pop-head"><span id="colorPopTitle">Colour</span><button type="button" id="colorPopClose" class="btn small">Done</button></div>
+  <div class="color-pop-preview" id="popPreview"></div>
+  <label class="field"><span>Hue <output id="popHOut">0°</output></span><input type="range" id="popH" min="0" max="360" step="1" value="0"></label>
+  <label class="field"><span>Saturation <output id="popSOut">100%</output></span><input type="range" id="popS" min="0" max="100" step="1" value="100"></label>
+  <label class="field"><span>Lightness <output id="popLOut">50%</output></span><input type="range" id="popL" min="0" max="100" step="1" value="50"></label>
+  <label class="field"><span>Hex</span><input type="text" id="colorPopHex" value="#ffffff" spellcheck="false"></label>
+  <div class="pop-swatches">
+    <button type="button" class="pop-swatch" data-hex="#ffffff" style="background:#ffffff" aria-label="White"></button>
+    <button type="button" class="pop-swatch" data-hex="#f5f7fa" style="background:#f5f7fa" aria-label="Diffuser white"></button>
+    <button type="button" class="pop-swatch" data-hex="#111111" style="background:#111111" aria-label="Black"></button>
+    <button type="button" class="pop-swatch" data-hex="#39424f" style="background:#39424f" aria-label="Charcoal"></button>
+    <button type="button" class="pop-swatch" data-hex="#808080" style="background:#808080" aria-label="Grey"></button>
+    <button type="button" class="pop-swatch" data-hex="#ff0000" style="background:#ff0000" aria-label="Red"></button>
+    <button type="button" class="pop-swatch" data-hex="#ff6a00" style="background:#ff6a00" aria-label="Orange"></button>
+    <button type="button" class="pop-swatch" data-hex="#ffd23e" style="background:#ffd23e" aria-label="Yellow"></button>
+    <button type="button" class="pop-swatch" data-hex="#00c853" style="background:#00c853" aria-label="Green"></button>
+    <button type="button" class="pop-swatch" data-hex="#00e5ff" style="background:#00e5ff" aria-label="Cyan"></button>
+    <button type="button" class="pop-swatch" data-hex="#2f6fed" style="background:#2f6fed" aria-label="Blue"></button>
+    <button type="button" class="pop-swatch" data-hex="#7b1fa2" style="background:#7b1fa2" aria-label="Purple"></button>
+    <button type="button" class="pop-swatch" data-hex="#ff4081" style="background:#ff4081" aria-label="Pink"></button>
+    <button type="button" class="pop-swatch" data-hex="#ffd9a0" style="background:#ffd9a0" aria-label="Warm white LED"></button>
+    <button type="button" class="pop-swatch" data-hex="#0b0f17" style="background:#0b0f17" aria-label="Midnight"></button>
+    <button type="button" class="pop-swatch" data-hex="#3a4353" style="background:#3a4353" aria-label="Slate"></button>
+    <button type="button" class="pop-swatch" data-hex="#cfd6de" style="background:#cfd6de" aria-label="Studio light"></button>
+    <button type="button" class="pop-swatch" data-hex="#0a2a5e" style="background:#0a2a5e" aria-label="Blueprint"></button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="svgImportHost" class="svg-host" aria-hidden="true"></div>
+
+<script>window.__SIGNS_FONTS__ = /*SIGNS_FONTS*/;</script>
+<script>/*SIGNS_JS*/</script>
+<script>
+document.getElementById('signsCloseBtn').addEventListener('click', () => {
+  if (window.parent && window.parent.__JS3D_SIGNS_CLOSE__) window.parent.__JS3D_SIGNS_CLOSE__();
+});
+</script>
+</body>
+</html>

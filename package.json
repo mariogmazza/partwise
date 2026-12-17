@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "node build.mjs",
     "preview": "vite preview",
-    "build:all": "node build.mjs --all"
+    "build:all": "node build.mjs --all",
+    "test:browser": "node integration.mjs"
   },
   "keywords": [],
   "author": "",

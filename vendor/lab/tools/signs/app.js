@@ -1771,3 +1771,14 @@ updateExportPreview();
 syncAllColorTriggers();
 loadDefaultFont();
 animate();
+
+// Partwise uses the same multipart geometry and colors as the native 3MF export.
+window.partwiseSignFile = async () => {
+  const name = state.text.trim() || 'sign';
+  const parts = state.source.kind === 'mesh'
+    ? state.importedGeos?.map((geometry, i) => ({id:'m'+i, name:'Imported_'+(i+1),geometry,colorHex:state.colors.shell}))
+    : exportParts();
+  if (!parts?.length) throw Error('Type some text or add artwork in Sign maker before sending it.');
+  const model = await build3mf(parts, name);
+  return new File([model], (slug(name) || 'sign') + '.3mf', { type: 'model/3mf' });
+};

@@ -113,9 +113,11 @@ export function run(
   const warnings = [],
     pins = [],
     joins = [];
-  let parts = [];
+  let parts = [],
+    gapVolume = 0;
   if (o.mode === "color") {
     progress("Tracing color boundaries…");
+    let main = o.base;
     let colors = faceColors(model).map((c) =>
       o.merge.includes(c) ? o.base : c,
     );
@@ -145,7 +147,7 @@ export function run(
       const split = splitSolidByColors(
         runtime,
         { vertices: triples(model.p), faces: triples(model.t), colors },
-        { depth: o.depth },
+        { depth: o.depth, main: o.base },
         [],
       );
       if (split.error || split.pieces.length < 2)
@@ -156,7 +158,53 @@ export function run(
         warnings.push(
           "Some fine details stayed on the main body. Check the assembly before printing.",
         );
+      main = split.base;
       parts = split.pieces.map(({ solid, color }) => ({ solid, color }));
+    }
+    if (o.shrink || o.separateInserts) {
+      const scale = 1 - (o.shrink ?? 0) / 100;
+      if (!(scale >= 0.95 && scale <= 1))
+        fail("Choose an insert shrink between 0% and 5%.");
+      if (!parts.some((p) => p.color === main))
+        fail("Select a main color for the insert fit.");
+      progress("Checking individual inserts…");
+      parts = parts.flatMap(({ solid, color }) => {
+        if (color === main) return [{ solid, color }];
+        const shells = solid.decompose();
+        // Negative shells describe cavities. Their surrounding material must stay attached.
+        if (shells.some((s) => s.volume() <= 0)) {
+          warnings.push(
+            "A hollow group stayed together at its original size. Check its fit.",
+          );
+          return [{ solid, color }];
+        }
+        if (shells.length > 512)
+          fail(
+            "Too many small islands. Merge details or turn off insert adjustments.",
+          );
+        const inserts = shells.map((s) => {
+          if (scale === 1) return s;
+          const { min, max } = s.boundingBox();
+          const center = V.map((i) => (min[i] + max[i]) / 2);
+          const adjusted = s
+            .translate(center.map((v) => -v))
+            .scale(scale)
+            .translate(center);
+          gapVolume += s.volume() * (1 - scale ** 3);
+          return adjusted;
+        });
+        return o.separateInserts
+          ? inserts.map((s) => ({ solid: s, color }))
+          : [{ solid: M.compose(inserts), color }];
+      });
+      if (parts.length > 128)
+        fail("Over 128 pieces. Keep inserts grouped or merge small details.");
+      if (gapVolume > 0)
+        warnings.push(
+          "Inserts scaled to " +
+            round(100 * scale) +
+            "% around their own centers. Check irregular edges and test the fit.",
+        );
     }
     if (o.fitColors) {
       // Split oversized color bodies in place and preserve assembly coordinates.
@@ -178,8 +226,8 @@ export function run(
           if (!solid.isEmpty()) list.push({ solid, color });
           return list;
         });
-        if (parts.length > 64)
-          fail("More than 64 parts. Reduce the scale or merge some colors.");
+        if (parts.length > 128)
+          fail("More than 128 parts. Reduce the scale or merge some colors.");
       }
     }
   } else {
@@ -337,6 +385,7 @@ export function run(
     !pieces.length ||
     Math.abs(
       root.volume() -
+        gapVolume -
         vol -
         pins.length *
           (o.length + 1) *

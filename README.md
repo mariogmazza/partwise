@@ -6,11 +6,13 @@ Partwise is an installable 3D design and fabrication workspace. Start from a gui
 - CAD workshop contains JumpStart 3D, including beginner tools, parametric history, sculpting, architecture, lessons, specialist builders and CAM. Sign maker includes the OpenSign3D workflow.
 - Print prep checks dimensions, separates colors and oversized prints, adds dowels, estimates material and exports pieces.
 
-Use Send to for a geometry copy. Keep your editable design in the original workspace. Specialist builders have their own export panels. Verify toolpaths, workholding and machine settings before using any CAM output.
+Use Send to for a geometry copy. Keep your editable design in the original workspace. Sign maker sends a multipart 3MF directly. Other specialist builders have their own export panels. Verify toolpaths, workholding and machine settings before using any CAM output.
 
 ## Build from source
 
 Use a Linux environment with Node 24, npm, the Info-ZIP zip command and several GB of RAM and disk space. From the source root run `npm ci`, `npm test`, then `npm run build`. The first build also installs and compiles the two vendored editors. This can take several minutes. Run `npm run build:all` to regenerate them after vendor edits. When adding vendor files regenerate vendor-files.txt with `git -c core.quotePath=false ls-files vendor > vendor-files.txt` after staging. For a local check run `npm run preview -- --host 127.0.0.1 --port 4173` and open http://127.0.0.1:4173/. The Vite dev server alone only runs the shell and print components. The service worker and downloads are production build features.
+
+For browser integration tests after building, run `npm run test:browser` with CHROMIUM_PATH set to the local Chromium executable, or install the Playwright Chromium browser using the CLI in vendor/lab. To regenerate the channel-letter bundle after editing tools/signs, run `python3 tools/make_signs.py` inside vendor/lab before rebuilding the workshop.
 
 ## Install and host
 
@@ -24,7 +26,7 @@ Allow the first load to finish online. Open each editor and tool online before o
 2. Generate parts. Drag the exploded view slider. Select either part to isolate it, then select it again to see all parts.
 3. Export the ZIP for separate STLs and pin notes, or the 3MF for color and assembly coordinates. Check dimensions and orient each component in your slicer. Print a test joint before committing to the model.
 4. To try modeling, use Add shape, New, Box. Then subtract a cylinder at the top face with X and Y set to 10 mm. Use Undo to revert.
-5. For painted files, select By color and decide which details should remain part of the main body. Supported encodings and limits are in ANALYSIS.md.
+5. For painted files, select By color and decide which details should remain part of the main body. Choose a main body and try 1% shrink on the inserts for extra fit clearance. Supported encodings and limits are in ANALYSIS.md.
 
 ## Requirements and licensing
 
