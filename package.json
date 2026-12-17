@@ -1,0 +1,31 @@
+{
+  "name": "partwise",
+  "version": "1.0.0",
+  "description": "An offline-first 3D model and print preparation studio",
+  "scripts": {
+    "test": "node test.mjs --color",
+    "dev": "vite",
+    "build": "node build.mjs",
+    "preview": "vite preview",
+    "build:all": "node build.mjs --all"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.94.0",
+    "manifold-3d": "^3.5.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.184.0",
+    "three-mesh-bvh": "^0.10.1",
+    "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "marked": "^18.4.2",
+    "prettier": "^3.10.3"
+  }
+}

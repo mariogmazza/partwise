@@ -1,0 +1,778 @@
+.shell {
+  --dock: 56px;
+  --primary: #245fef;
+  --ink: #172339;
+  color: var(--ink);
+}
+.pwHome {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  background: #f7f9fc;
+  overflow: hidden;
+}
+.rail,
+.pwSide {
+  background: white;
+  width: 228px;
+  flex: none;
+}
+.pwSide {
+  height: 100%;
+  border-right: 1px solid #e4e9f1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+  overflow-y: auto;
+}
+.pwBrand {
+  font-size: 23px;
+  letter-spacing: -1px;
+  font-weight: 750;
+  gap: 10px;
+  min-height: 74px;
+  padding: 0 12px;
+  align-self: flex-start;
+}
+.pwBrand img {
+  width: 33px;
+}
+button.pwBrand:hover {
+  background: none;
+}
+.pwNav {
+  border-bottom: 1px solid #e8ecf2;
+  padding: 18px 0;
+  display: grid;
+  gap: 5px;
+}
+.pwNav h4 {
+  margin: 9px 14px 10px;
+  color: #8390a5;
+  font-size: 11px;
+  letter-spacing: 1.25px;
+  text-transform: uppercase;
+  font-weight: 640;
+}
+.pwNav button {
+  height: 44px;
+  gap: 13px;
+  justify-content: start;
+  padding: 0 14px;
+  color: #536179;
+  font-weight: 535;
+}
+.pwNav svg,
+.pwDock svg,
+.pwTop svg,
+.pwBlue svg,
+.pwOutline svg {
+  width: 19px;
+  height: 19px;
+}
+.pwNav .selected,
+.pwNav .selected:hover {
+  color: var(--primary);
+  background: #ebf2ff;
+  font-weight: 630;
+}
+.pwNav.bottom {
+  margin-top: auto;
+  border: none;
+}
+.pwDevice {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-top: 1px solid #e8ecf2;
+  padding: 22px 12px 6px;
+  margin-top: 12px;
+  font-weight: 580;
+  color: #49586e;
+  font-size: 13px;
+}
+.pwDevice small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.pwPage {
+  flex: 1;
+  overflow: auto;
+  min-width: 0;
+}
+.pwTop,
+.pwDock,
+.pwRight,
+.pwRow,
+.pwBar,
+.pwIntro > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pwTop {
+  height: 73px;
+  background: white;
+  border-bottom: 1px solid #e4e9f1;
+  padding: 0 clamp(24px, 3.7vw, 68px);
+}
+.pwTop > span {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+}
+.pwSearch {
+  margin-left: auto;
+  background: #f6f8fb;
+  border: 1px solid #e4e9f1;
+  justify-content: start;
+  padding: 0 11px;
+  width: 245px;
+  height: 38px;
+  color: #758298;
+  font-size: 13px;
+  font-weight: 450;
+}
+.pwSearch kbd {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font: 11px Inter;
+  background: white;
+}
+.pwSquare {
+  width: 38px;
+  height: 38px;
+  color: #516179;
+  flex-shrink: 0;
+}
+.pwContent {
+  max-width: 1440px;
+  padding: clamp(24px, 2.8vw, 50px) clamp(24px, 3.7vw, 68px) 64px;
+  margin: auto;
+}
+.pwHero {
+  height: clamp(244px, 20.4vw, 322px);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, #e7efff, #e1ecff 50%, #cfdeff);
+  border-radius: 21px;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+}
+.pwHero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#5282d955 0.9px, transparent 1px) 0 0/17px 17px;
+  mask-image: linear-gradient(90deg, transparent 30%, #000 90%);
+  z-index: -1;
+}
+.pwHero:after {
+  position: absolute;
+  bottom: -53%;
+  right: -8%;
+  content: "";
+  width: 77%;
+  height: 130%;
+  background:
+    repeating-linear-gradient(30deg, #6592dc45 0 0.9px, transparent 1.5px 35px),
+    repeating-linear-gradient(-30deg, #6592dc45 0 0.9px, transparent 1.5px 35px);
+  mask-image: radial-gradient(ellipse, #000 5%, transparent 69%);
+  z-index: -1;
+}
+.pwIntro {
+  padding-left: 4.4%;
+  z-index: 1;
+  max-width: 61%;
+}
+.pwIntro h1,
+.pwContent h1 {
+  font-size: clamp(30px, 3.12vw, 51px);
+  letter-spacing: -0.053em;
+  line-height: 1.16;
+  font-weight: 700;
+}
+.pwIntro p,
+.pwMeta {
+  font-size: clamp(14px, 1.1vw, 17px);
+  letter-spacing: -0.2px;
+  color: #526481;
+  margin: 12px 0 27px;
+  line-height: 1.55;
+}
+.pwBlue,
+.pwOutline {
+  padding: 0 19px;
+  height: 44px;
+  font-size: 14px;
+  letter-spacing: -0.17px;
+  font-weight: 590;
+  box-shadow: 0 2px 4px #1934620c;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: center;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.pwBlue {
+  background: var(--primary);
+  color: white;
+}
+button.pwBlue:not(:disabled):hover {
+  background: #144dda;
+}
+.pwOutline {
+  background: white;
+  color: #273857;
+  border: 1px solid #dae2ef;
+}
+.pwRobot {
+  width: 46%;
+  height: 100%;
+  position: absolute;
+  right: 2%;
+  top: 0;
+}
+button.pwRobot:hover,
+button.pwRobot:active {
+  background: transparent;
+}
+.pip {
+  height: 100%;
+  width: 100%;
+  position: relative;
+}
+.pip img,
+.pip svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: transform 0.25s;
+}
+.pip img {
+  filter: drop-shadow(5px 13px 8px #2045882c);
+}
+.pwRobot:hover img {
+  transform: translateY(-4px) rotate(2deg);
+}
+.pip:before {
+  content: "";
+  background: radial-gradient(ellipse, #4169b340, transparent 66%);
+  position: absolute;
+  bottom: 0;
+  left: 26%;
+  width: 50%;
+  height: 13%;
+}
+.pwRow {
+  justify-content: space-between;
+}
+.pwSection {
+  margin: 34px 0 17px;
+}
+.pwSection h2 {
+  font-weight: 660;
+  font-size: 21px;
+  letter-spacing: -0.67px;
+}
+.pwSection button {
+  color: var(--primary);
+  font-size: 13px;
+  height: 30px;
+  font-weight: 590;
+}
+.pwSection svg {
+  width: 16px;
+}
+.pwTiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 21px);
+}
+.pwTiles button,
+.pwLessons button,
+.designList button,
+.pwEmpty {
+  background: white;
+  border: 1px solid #e0e6ee;
+  box-shadow: 0 2px 4px #32467505;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.pwTiles button {
+  flex-direction: column;
+  gap: 0;
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+}
+.pwTiles button:hover,
+.pwLessons button:hover,
+.designList button:hover {
+  border-color: #adbefc;
+  background: white;
+  transform: translateY(-2px);
+}
+.pwTiles button div {
+  background: linear-gradient(132deg, #ffffff38, transparent), var(--tile);
+  height: clamp(106px, 9.5vw, 161px);
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.pwTiles img {
+  width: 99%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+  filter: drop-shadow(3px 8px 5px #23366321);
+}
+.pwTiles strong {
+  font-size: clamp(12px, 1.05vw, 16px);
+  letter-spacing: -0.27px;
+  padding: 16px 0;
+}
+.pwLessons,
+.designList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.pwLessons button,
+.designList button {
+  padding: 18px;
+  gap: 14px;
+  text-align: left;
+  justify-content: start;
+  min-width: 0;
+}
+.pwLessons button > span,
+.designList button > span {
+  width: 49px;
+  height: 49px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #3e61cb;
+  flex: none;
+}
+.pwLessons button:nth-child(2) span {
+  color: #098f77;
+}
+.pwLessons button:nth-child(3) span {
+  color: #d5760e;
+}
+.pwLessons button > svg,
+.designList button > svg,
+.pwTools button > svg:last-child {
+  margin-left: auto;
+  width: 17px;
+  color: #8090a7;
+}
+.pwLessons strong,
+.designList strong {
+  font-size: 14px;
+  letter-spacing: -0.24px;
+}
+.pwLessons div,
+.designList div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.designList button > span {
+  background: #edf2ff;
+}
+.designList img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.pwEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 50px 20px;
+  text-align: center;
+}
+.pwBar {
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.pwDock {
+  height: var(--dock);
+  padding: 0 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.pwDock .pwBrand {
+  min-height: var(--dock);
+  font-size: 19px;
+  padding: 0 8px;
+  gap: 6px;
+}
+.pwDock .pwBrand img {
+  width: 27px;
+}
+.pwSpace {
+  height: 37px;
+  padding: 0 14px;
+  background: #edf3ff;
+  color: #1c54cb;
+  font-weight: 600;
+  font-size: 13px;
+}
+.pwRight {
+  margin-left: auto;
+  gap: 4px;
+}
+.pwRight .pwBlue,
+.lessonBox .pwBlue {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 14px;
+}
+.pwEditor {
+  position: fixed;
+  inset: var(--dock) 0 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pwEditor.visible {
+  visibility: visible;
+  pointer-events: auto;
+}
+.pwEditor iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #f8fafc;
+}
+.pwEditor .app {
+  height: 100%;
+}
+.pwEditor .brand {
+  display: none;
+}
+.pwEditor .project {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.immersive {
+  --dock: 0px;
+}
+.immersive .pwDock {
+  display: none;
+}
+.pwExit {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  background: white;
+  box-shadow: 0 1px 10px #253e6540;
+  z-index: 15;
+}
+.pwDialog {
+  width: min(510px, 94vw);
+}
+.pwDialog > div {
+  padding: 24px;
+}
+.pwDialog p {
+  margin: 15px 0;
+}
+.pwDialog .search {
+  margin: 15px 0;
+}
+.pwDialog .pwBlue:not(.pwBar button) {
+  width: 100%;
+  margin-top: 20px;
+}
+.pwTools {
+  max-height: 58dvh;
+  overflow: auto;
+}
+.pwTools button,
+.pwFormat {
+  padding: 13px 10px;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  gap: 14px;
+}
+.pwTools button > svg:first-child,
+.pwFormat svg {
+  color: var(--primary);
+  width: 21px;
+}
+.pwTools small,
+.pwFormat small {
+  line-height: 1.45;
+}
+.pwTools button ~ .pwNothing {
+  display: none;
+}
+.pwFormat {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+}
+.pwFormat.picked {
+  background: #edf3ff;
+  border-color: var(--primary);
+}
+.pwFormat div + svg {
+  margin-left: auto;
+}
+.lessonBox,
+.pwWorking {
+  position: fixed;
+  z-index: 30;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 18px;
+  width: min(365px, 94vw);
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 32px #0b255d23;
+}
+.lessonBox p {
+  margin: 6px 0 14px;
+}
+.pwWorking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 560;
+  pointer-events: auto;
+}
+.pwWorking svg {
+  animation: spin 1.2s linear infinite;
+  color: var(--blue);
+  width: 19px;
+}
+.pwWorking button {
+  margin-left: auto;
+  color: var(--blue);
+}
+.mobileOnly {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .rail,
+  .pwSide {
+    width: 201px;
+  }
+  .pwTiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pwTiles img {
+    max-width: 170px;
+  }
+  .pwLessons button,
+  .designList button {
+    padding: 13px;
+    gap: 8px;
+  }
+  .designList,
+  .pwLessons {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pwIntro {
+    max-width: 56%;
+  }
+  .pwIntro p {
+    max-width: 350px;
+  }
+}
+@media (max-width: 910px) {
+  .rail {
+    display: none;
+  }
+  .rail.shown {
+    display: block;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+  }
+  .pwShade {
+    position: fixed;
+    inset: 0;
+    background: #0d203960;
+    z-index: 19;
+  }
+  .mobileOnly {
+    display: flex;
+  }
+  .pwTop {
+    height: 59px;
+  }
+  .pwRobot {
+    right: 0;
+  }
+  .pwIntro > div {
+    gap: 7px;
+  }
+  .pwIntro button {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 655px) {
+  .pwTop {
+    gap: 5px;
+    padding: 0 12px;
+  }
+  .pwTop > span {
+    font-size: 16px;
+  }
+  .pwSearch {
+    font-size: 0;
+    gap: 0;
+    background: transparent;
+    border: 0;
+    width: 38px;
+  }
+  .pwSearch kbd {
+    display: none;
+  }
+  .pwContent {
+    padding: 17px 16px 45px;
+  }
+  .pwHero {
+    min-height: 224px;
+    height: auto;
+    padding: 24px 0 19px;
+    border-radius: 15px;
+  }
+  .pwIntro {
+    padding-left: 18px;
+    max-width: 100%;
+  }
+  .pwIntro h1 {
+    font-size: clamp(25px, 6vw, 31px);
+    max-width: 60%;
+  }
+  .pwIntro p {
+    font-size: 13px;
+    max-width: 59%;
+    margin: 9px 0 17px;
+  }
+  .pwIntro button {
+    font-size: 13px;
+    height: 40px;
+  }
+  .pwRobot {
+    top: 7px;
+    right: -6%;
+    width: 52%;
+    height: 67%;
+    z-index: 2;
+  }
+  .pip img {
+    object-fit: contain;
+  }
+  .pip svg {
+    display: none;
+  }
+  .pwTiles {
+    gap: 10px;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pwTiles button div {
+    height: 100px;
+  }
+  .pwTiles strong {
+    font-size: 13px;
+    padding: 11px 0;
+  }
+  .pwSection {
+    margin: 22px 0 11px;
+  }
+  .pwSection h2 {
+    font-size: 18px;
+  }
+  .pwLessons,
+  .designList {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .pwDock .pwBrand {
+    display: none;
+  }
+  .pwDock {
+    gap: 3px;
+    padding: 0 6px;
+  }
+  .pwSpace {
+    gap: 5px;
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .pwSpace svg:first-child {
+    display: none;
+  }
+  .pwRight {
+    gap: 0;
+  }
+  .pwRight .pwBlue {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+  .pwRight .pwSquare {
+    width: 31px;
+  }
+  .pwDialog > div {
+    padding: 18px;
+  }
+  .pwBar {
+    gap: 6px;
+  }
+  .pwBar button,
+  .pwBar a {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .pwEditor .app header {
+    justify-content: flex-end;
+  }
+  .pwEditor .app .project {
+    display: flex;
+  }
+  .pwEditor .app .project span {
+    max-width: 90px;
+  }
+  .pwEditor .app .project > svg {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .pwSpace svg {
+    display: none;
+  }
+  .pwRight .pwBlue svg {
+    display: none;
+  }
+  .pwIntro button {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .pwHero {
+    padding: 17px 0;
+  }
+  .pwIntro {
+    padding-left: 12px;
+  }
+  .pwTiles strong {
+    font-size: 12px;
+  }
+}
