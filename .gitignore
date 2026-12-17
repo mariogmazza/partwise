@@ -10,3 +10,5 @@ __pycache__/
 vendor/studio/apps/web/public/store.php
 
 release/
+
+/hosted-dist/

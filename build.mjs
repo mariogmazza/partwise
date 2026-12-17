@@ -32,7 +32,7 @@ for (const path of [
   "ANALYSIS.md",
 ])
   if (existsSync(path)) add(path);
-for (const dir of ["src", "public"])
+for (const dir of ["src", "public", "scripts"])
   for (const f of readdirSync(dir, { recursive: true, withFileTypes: true }))
     if (f.isFile()) add(f.parentPath + "/" + f.name);
 for (const pkg of [

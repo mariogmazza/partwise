@@ -39,3 +39,7 @@ Allow the first load to finish online. Open each editor and tool online before o
 ## Requirements and licensing
 
 Use a modern browser with WebGL 2, WebAssembly, module workers and IndexedDB. A device with more memory is preferable for complex paint. See ANALYSIS.md for verification and limits. Partwise is licensed under AGPL-3.0-only. See LICENSE and NOTICE.md. Serve corresponding source with the app, including after modifications.
+
+## Prepare Sites hosting
+
+The downloaded PWA is a complete ordinary static build. For Sites' 256 MiB static asset limit, run `python3 scripts/prepare-hosting.py` after building. It creates hosted-dist with compact guide pages, font data and a small browser decoder. All languages and tools remain included. The hosted decoder uses DecompressionStream, supported in current Chromium and Safari browsers. Host the generated files at the origin root. Use Sites' standard static deployment manifest with its directory set to the generated output path. The preparation script expects the 1.0.0 source download to be available on GitHub. Update its release URL when preparing a later version.
