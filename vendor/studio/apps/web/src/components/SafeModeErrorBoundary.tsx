@@ -81,7 +81,7 @@ export function SafeModeScreen({ error, projectId, projectName, onGoToDashboard,
     setBackup("busy");
     const bytes = await storedProjectPackage(projectId);
     if (bytes && bytes.byteLength > 0) {
-      saveBytes(bytes, projectName || "layerling");
+      saveBytes(bytes, projectName || "partwise");
       setBackup("idle");
     } else {
       setBackup("missing");

@@ -21,9 +21,9 @@ const ALIASES = {
   hero: "action figure figurine poseable doll character", heroine: "action figure figurine poseable doll character", "ball joint kit": "action figure poseable joint socket",
   "sparse infill pattern": "infill pattern grid triangles crosshatch rectilinear", "sparse infill smooth factor": "smooth infill orca",
   flexigen: "articulated print in place", gears: "cog spur rack", "quick hinge": "hinge", fasteners: "bolt nut screw washer", hollow: "shell wall",
-  // the JumpStart original 3.0.8.3-3.0.8.62 tools
+  // workshop tools added later
   "scan studio": "3d scan scanner photogrammetry webcam photos phone kinect realsense lidar mat", bender: "bend fold curve sheet metal arc ring autoform vacuum form thermoform",
-  ruler: "measure distance dimension size workplane", "jumpstart academy": "academy profile xp badges grade course lessons qr teacher check my work",
+  ruler: "measure distance dimension size workplane", "partwise academy": "academy profile xp badges grade course lessons qr teacher check my work",
   "send to class quest": "teacher class quest beam qr send design academy",
 };
 

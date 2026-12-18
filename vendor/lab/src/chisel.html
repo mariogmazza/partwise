@@ -4072,7 +4072,7 @@ const CUBE = (() => {
   cube.render = () => { vp.sync(); baseRender(); };
   return { vp, cube, frame() { vp.tick(); cube.render(); }, stop() { vp.anim = null; } };
 })();
-// ---- the tab on the panel's edge pushes the right panel away (like Tinkercad) and brings it back
+// ---- the tab on the panel's edge pushes the right panel away and brings it back
 (() => {
   const KEY = 'jumpstart.chisel.tucked';
   const tab = document.createElement('button');

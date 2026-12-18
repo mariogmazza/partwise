@@ -77,7 +77,7 @@ describe("the full backup into the backup folder", () => {
   const hour = FULL_BACKUP_INTERVAL_MS;
 
   it("is named after the time, so the names sort like the times", () => {
-    expect(fullBackupFolderName(at)).toBe("layerling backup 2026-11-11 20-31-05.zip");
+    expect(fullBackupFolderName(at)).toBe("Partwise backup 2026-11-11 20-31-05.zip");
   });
 
   it("lets the oldest go beyond the last three and never touches other files", () => {
@@ -156,7 +156,7 @@ describe("names in the backup folder", () => {
 
   it("leaves out what a file name may not hold", () => {
     expect(backupNameStem('a/b:c*?"<>|d. ')).toBe("a_b_c_d");
-    expect(backupNameStem("   ")).toBe("layerling");
+    expect(backupNameStem("   ")).toBe("partwise");
   });
 
   it("removes only its own older copies of that design and kind", () => {

@@ -259,7 +259,7 @@ export function dispatchLayerlingMcpCommand({
     return Promise.resolve({
       commandId: "",
       ok: false,
-      error: typeof editorNumber === "number" ? `No open Partwise editor ${editorNumber}` : "No matching open Layerling editor",
+      error: typeof editorNumber === "number" ? `No open Partwise editor ${editorNumber}` : "No matching open Partwise editor",
       completedAt: Date.now(),
     } satisfies LayerlingMcpCommandResult);
   }

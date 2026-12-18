@@ -91,7 +91,7 @@ export function showImportToast({ app, bodyId, fileName, mesh, ntOrig, info, fra
     }
     const k = kNow();
     const extras = extrasAt(k);
-    const tip = !replacement && ["OBJ", "GLB", "STL"].includes(info.format) && !(info.parts > 1) ? "\nFrom Tinkercad? Export OBJ, and put shapes you want separate in a bundle group first." : "";
+    const tip = !replacement && ["OBJ", "GLB", "STL"].includes(info.format) && !(info.parts > 1) ? "" : "";
     const msg = `${replacement ? "Replaced from" : "Imported"} ${fileName}: ${size.map((v) => showLen(v * k, 1)).join(" × ")} ${getUnit()}` + (extras.length ? " · " + extras.join(" · ") : "") + tip;
     if (text.textContent !== msg) text.textContent = msg; // the toast area is a live region: say it again only when it changed
     for (const b of buttons) b.setAttribute("aria-pressed", String(Math.abs(MM_PER[b.dataset.unit] / fileMM - k) < 1e-9));

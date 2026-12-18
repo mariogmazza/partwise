@@ -86,8 +86,6 @@ Göz simgesinin yanındaki ok olan {{ui:editor.visibilityOptions}}, neleri göst
 
 ### Alt bilgi
 
-Pencerenin en altında: {{ui:dashboard.sponsor}} projeyi destekleyebileceğiniz sayfaya götürür; {{ui:dashboard.userGuide}} bu kılavuzu açar; {{ui:dashboard.forum}} sorular, fikirler ve hata bildirimleri için ayrılan yere (GitHub üzerindeki tartışmalar, Almancada drucktipps3d forumu) götürür; {{ui:editor.bugReport}} hata bildirimi için bir ZIP dosyası oluşturur; {{ui:dashboard.projectOnGitHub}} GitHub üzerindeki projeye yönlendirir ve sürüm numarası sürüm notlarını açar. Künye ve gizlilik politikası bağlantıları, kullandığınız layerling kopyasını kim çalıştırıyorsa ona aittir. Başlangıç sayfasında {{ui:dashboard.shortcutsLink}} klavye kısayolları listesini açar; künye ve gizlilik politikası altındaki küçük satırda, marka notunun yanındadır.
-
 ### Odak modu
 
 Küçük bir ekranda {{ui:focusMode.enter}}, başlık satırını ve alt bilgiyi çalışma alanına verir: sağ üstte dışa bakan iki oklu düğme, [[Ctrl]]+[[Shift]]+[[F]] veya komut arama bu modu açar. Şerit yukarı kayar ve görünüm pencerenin kenarına kadar uzanır. Şeridin altındaki küçük bir çubuk başlangıç sayfası için ev simgesini, {{ui:editor.modeGeometry}} ve {{ui:editor.modeSketch}} sekmelerini, büyüteci, ayarları ve odak modunu kapatan içe bakan iki oklu düğmeyi tutar; çubuğu tutamağından başka bir yere sürükleyebilirsiniz, tutamağa çift tıklamak onu yerine geri koyar. layerling bu seçimi bu tarayıcıda hatırlar ve tarayıcı tüm ekranı kapladığında (F11) kendiliğinden odak moduna geçer.

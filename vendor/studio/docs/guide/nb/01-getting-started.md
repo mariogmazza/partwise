@@ -86,8 +86,6 @@ Bryteren **mm | in** ved siden av {{ui:inspector.snapGrid}} endrer enheten, rute
 
 ### Bunnteksten
 
-Nederst i vinduet: {{ui:dashboard.sponsor}} fører til siden der du kan støtte prosjektet; {{ui:dashboard.userGuide}} åpner denne veiledningen; {{ui:dashboard.forum}} fører til stedet for spørsmål, ideer og feilrapporter (diskusjonene på GitHub, eller forumet til drucktipps3d på tysk); {{ui:editor.bugReport}} lager en ZIP-fil til en feilrapport; {{ui:dashboard.projectOnGitHub}} fører til prosjektet på GitHub, og versjonsnummeret åpner utgivelsesnotatene. Lenkene til impressum og personvernerklæring tilhører den som driver kopien av layerling du bruker. På startsiden åpner {{ui:dashboard.shortcutsLink}} listen over hurtigtaster, og kolofon og personvernerklæring står i den lille linjen under, ved siden av varemerkemerknaden.
-
 ### Fokusmodus
 
 På en liten skjerm gir {{ui:focusMode.enter}} plassen fra tittelraden og bunnteksten til arbeidet: knappen med de to pilene som peker utover øverst til høyre, [[Ctrl]]+[[Shift]]+[[F]] eller kommandosøket slår den på. Verktøybåndet flytter seg opp, og visningen når helt ned til kanten av vinduet. En liten linje under verktøybåndet beholder huset til startsiden, fanene {{ui:editor.modeGeometry}} og {{ui:editor.modeSketch}}, forstørrelsesglasset, innstillingene og knappen med de to pilene som peker innover, som avslutter fokusmodus; dra linjen etter håndtaket til et annet sted, og et dobbeltklikk på håndtaket setter den tilbake. layerling husker valget i denne nettleseren, og når nettleseren fyller hele skjermen (F11), bytter den til fokusmodus av seg selv.

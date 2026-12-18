@@ -16,7 +16,7 @@ export function isProjectTooLargeError(error: unknown): boolean {
  * deleting the history would not help there.
  */
 export function isProjectPartTooLargeError(error: unknown): boolean {
-  return error instanceof Error && /(Imported mesh|Display edges) (is|are) too large for a layerling project file|exceeds the per-asset size limit/i.test(error.message);
+  return error instanceof Error && /(Imported mesh|Display edges) (is|are) too large for a (?:layerling|Partwise) project file|exceeds the per-asset size limit/i.test(error.message);
 }
 
 /**

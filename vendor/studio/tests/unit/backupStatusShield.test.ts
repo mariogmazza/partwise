@@ -109,7 +109,7 @@ describe("on the start page", () => {
     act(() => button.click());
     const popover = page.querySelector(".backup-status-popover")!;
     expect(popover.textContent).toContain(t("storageNotice.automatic", { when: "Dec 7, 16:48" }));
-    expect(popover.querySelector("a, button")).not.toBeNull();
+    expect(popover.querySelector("a[href^=\"http\"]")).toBeNull();
     act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(page.querySelector(".backup-status-popover")).toBeNull();
   });

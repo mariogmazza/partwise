@@ -58,7 +58,7 @@ describe("audit gp4-mcp: store prune timer and leave poll waiter handling", () =
 
     // No listLayerlingMcpEditors(), no other editor heartbeat, no new dispatch.
     await vi.advanceTimersByTimeAsync(1);
-    expect(state.result).toMatchObject({ ok: false, error: "Layerling editor 1 is no longer open" });
+    expect(state.result).toMatchObject({ ok: false, error: "Partwise editor 1 is no longer open" });
   });
 
   it("prunes a silently crashed busy editor after BUSY_STALE_MS with no other bridge traffic", async () => {
@@ -68,7 +68,7 @@ describe("audit gp4-mcp: store prune timer and leave poll waiter handling", () =
     expect(state.result).toBeNull();
 
     await vi.advanceTimersByTimeAsync(1);
-    expect(state.result).toMatchObject({ ok: false, error: "Layerling editor 1 is no longer open" });
+    expect(state.result).toMatchObject({ ok: false, error: "Partwise editor 1 is no longer open" });
   });
 
   it("settles an active poll waiter on leave without refreshing lastSeen so a reload queues incoming commands", async () => {

@@ -77,7 +77,7 @@ const SOURCE_CODE = "https://github.com/henmedia/layerling";
 export function supportUrl(environment, language) {
   const own = environment.NEXT_PUBLIC_SPONSOR_URL?.trim();
   const off = environment.NEXT_PUBLIC_SUPPORT_HINT?.trim().toLowerCase() === "off";
-  const url = own || (off ? "" : "https://layerling.com/support.html");
+  const url = own || (off ? "" : "");
   if (!url || (own && !url.startsWith("/"))) return url;
   return `${url}${url.includes("?") ? "&" : "?"}lang=${language}`;
 }
@@ -94,8 +94,8 @@ export function renderFooter({ language, messages, environment, version }) {
   const fallback = LANGUAGE_INFO[language].legal;
   const left = [];
   const sponsorUrl = supportUrl(environment, language);
-  if (sponsorUrl) left.push(link(sponsorUrl, environment.NEXT_PUBLIC_SPONSOR_LABEL?.trim() || messages["dashboard.sponsor"], external));
-  left.push(link(GUIDE_LANGUAGES[language].forumUrl, messages["dashboard.forum"], external));
+  if (sponsorUrl) left.push(link(sponsorUrl, environment.NEXT_PUBLIC_SPONSOR_LABEL?.trim() || "Support", external));
+  if (GUIDE_LANGUAGES[language].forumUrl) left.push(link(GUIDE_LANGUAGES[language].forumUrl, messages["dashboard.forum"] ?? "", external));
   const imprintUrl = environment.NEXT_PUBLIC_IMPRINT_URL?.trim();
   if (imprintUrl) left.push(link(imprintUrl, environment.NEXT_PUBLIC_IMPRINT_LABEL?.trim() || fallback.imprint));
   const privacyUrl = environment.NEXT_PUBLIC_PRIVACY_URL?.trim();
@@ -110,7 +110,7 @@ export function renderFooter({ language, messages, environment, version }) {
 }
 
 export function escapeHtml(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 /**

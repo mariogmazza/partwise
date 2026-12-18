@@ -60,12 +60,12 @@ describe("designs from a newer layerling", () => {
     } catch (error) {
       message = (error as Error).message;
     }
-    expect(message).toMatch(/^This design was saved with layerling 99\.0\.0, newer than this layerling/);
+    expect(message).toMatch(/^This design was saved with Partwise 99\.0\.0, newer than this Partwise/);
     expect(message).toMatch(/warpDrive/);
     setLanguage("de");
-    expect(localizedError(message)).toContain(`mit layerling 99.0.0 gespeichert, du hast ${LYL_CREATED_WITH_VERSION}`);
+    expect(localizedError(message)).toContain(`mit Partwise 99.0.0 gespeichert, du hast ${LYL_CREATED_WITH_VERSION}`);
     setLanguage("en");
-    expect(localizedError(message)).toContain(`saved with layerling 99.0.0, and you have ${LYL_CREATED_WITH_VERSION}`);
+    expect(localizedError(message)).toContain(`saved with Partwise 99.0.0, and you have ${LYL_CREATED_WITH_VERSION}`);
   });
 
   it("keeps the plain reason for a broken design from this or an older version", async () => {

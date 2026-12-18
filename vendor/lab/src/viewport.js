@@ -43,7 +43,7 @@ void main(){
     float b = 1.0 - min(min(e.x, e.y) / 2.0, 1.0);
     col = mix(col, cMajor, b); a = max(a, b);
   }
-  if (under > 0.5) a = min(a, 0.4); // #96 faint lines from below, as in Tinkercad
+  if (under > 0.5) a = min(a, 0.4); // #96 faint lines from below
   gl_FragColor = vec4(col, a);
 }`;
 

@@ -1,12 +1,17 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import whatsNew from "@/lib/whatsNew.json";
 import { forLanguage } from "../../scripts/split-whats-new.mjs";
 import { precachePaths } from "../../scripts/generate-service-worker.mjs";
 
 type Entry = { version: string; items: Array<Record<string, unknown>> };
-const entries = whatsNew as unknown as Entry[];
+// A made-up list in the shape of whatsNew.json, so the cut is tested whatever the shipped list holds.
+const LANGS = ["en", "de", "fr", "es", "it", "nl", "pl", "cs", "sv", "ja"];
+const text = (word: string) => Object.fromEntries(LANGS.map((lang) => [lang, `${word} (${lang}) ${"x".repeat(40)}`]));
+const entries: Entry[] = [
+  { version: "1.2.0", items: [{ title: text("Ruler"), body: text("Measures") }, { title: { en: "Only English" }, body: { en: "Body" } }] },
+  { version: "1.1.0", items: [{ title: text("Hinge"), body: text("Folds") }] },
+];
 
 describe("What's new cut per language (Antigravity round 31, point 3)", () => {
   afterEach(() => {

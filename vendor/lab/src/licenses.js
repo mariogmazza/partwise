@@ -62,7 +62,7 @@ export const CREDITS = [
  {
   "name": "Liberation Serif Bold and Liberation Mono Bold (fonts, subsets)",
   "ver": "",
-  "use": "The \"Serif\" and \"Mono\" fonts of the Text tool. Shortened to the letters the tool needs and renamed JumpStart Serif / JumpStart Mono, since modified versions may not use the original names.",
+  "use": "The \"Serif\" and \"Mono\" fonts of the Text tool. Shortened to the letters the tool needs and renamed, since modified versions may not use the original names.",
   "copy": "Digitized data copyright © 2010 Google Corporation; Copyright © 2012 Red Hat, Inc.",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -71,7 +71,7 @@ export const CREDITS = [
  {
   "name": "Anton (font, subset)",
   "ver": "",
-  "use": "The \"Bold condensed\" font of the Text tool (a subset, renamed JumpStart Bold condensed).",
+  "use": "The \"Bold condensed\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -80,7 +80,7 @@ export const CREDITS = [
  {
   "name": "Bebas Neue (font, subset)",
   "ver": "",
-  "use": "The \"Tall capitals\" font of the Text tool (a subset, renamed JumpStart Tall capitals).",
+  "use": "The \"Tall capitals\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -89,7 +89,7 @@ export const CREDITS = [
  {
   "name": "Archivo Black (font, subset)",
   "ver": "",
-  "use": "The \"Heavy sans\" font of the Text tool (a subset, renamed JumpStart Heavy sans).",
+  "use": "The \"Heavy sans\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -98,7 +98,7 @@ export const CREDITS = [
  {
   "name": "Montserrat (font, subset)",
   "ver": "",
-  "use": "The \"Modern sans\" font of the Text tool (a subset, renamed JumpStart Modern sans).",
+  "use": "The \"Modern sans\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -107,7 +107,7 @@ export const CREDITS = [
  {
   "name": "Oswald (font, subset)",
   "ver": "",
-  "use": "The \"Condensed sans\" font of the Text tool (a subset, renamed JumpStart Condensed sans).",
+  "use": "The \"Condensed sans\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -116,7 +116,7 @@ export const CREDITS = [
  {
   "name": "Lato (font, subset)",
   "ver": "",
-  "use": "The \"Clean sans\" font of the Text tool, a subset renamed JumpStart Clean sans because \"Lato\" is a Reserved Font Name.",
+  "use": "The \"Clean sans\" font of the Text tool, a subset renamed because \"Lato\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name \"Lato\". Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL).",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -125,7 +125,7 @@ export const CREDITS = [
  {
   "name": "Fredoka (font, subset)",
   "ver": "",
-  "use": "The \"Rounded bubbly\" font of the Text tool (a subset, renamed JumpStart Rounded bubbly).",
+  "use": "The \"Rounded bubbly\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -134,7 +134,7 @@ export const CREDITS = [
  {
   "name": "Varela Round (font, subset)",
   "ver": "",
-  "use": "The \"Rounded\" font of the Text tool, a subset renamed JumpStart Rounded because \"Varela Round\" is a Reserved Font Name.",
+  "use": "The \"Rounded\" font of the Text tool, a subset renamed because \"Varela Round\" is a Reserved Font Name.",
   "copy": "Copyright 2023 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and 'Varela Round'.",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -143,7 +143,7 @@ export const CREDITS = [
  {
   "name": "Nunito (font, subset)",
   "ver": "",
-  "use": "The \"Rounded heavy\" font of the Text tool (a subset, renamed JumpStart Rounded heavy).",
+  "use": "The \"Rounded heavy\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -152,7 +152,7 @@ export const CREDITS = [
  {
   "name": "Baloo 2 (font, subset)",
   "ver": "",
-  "use": "The \"Friendly rounded\" font of the Text tool (a subset, renamed JumpStart Friendly rounded).",
+  "use": "The \"Friendly rounded\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -161,7 +161,7 @@ export const CREDITS = [
  {
   "name": "Roboto Slab (font, subset)",
   "ver": "",
-  "use": "The \"Slab serif\" font of the Text tool (a subset, renamed JumpStart Slab serif).",
+  "use": "The \"Slab serif\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2018 The Roboto Slab Project Authors (https://github.com/googlefonts/robotoslab)",
   "lic": "Apache License 2.0",
   "text": "apache",
@@ -170,7 +170,7 @@ export const CREDITS = [
  {
   "name": "Alfa Slab One (font, subset)",
   "ver": "",
-  "use": "The \"Heavy slab\" font of the Text tool, a subset renamed JumpStart Heavy slab because \"Alfa Slab One\" is a Reserved Font Name.",
+  "use": "The \"Heavy slab\" font of the Text tool, a subset renamed because \"Alfa Slab One\" is a Reserved Font Name.",
   "copy": "Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name \"Alfa Slab\".",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -179,7 +179,7 @@ export const CREDITS = [
  {
   "name": "Abril Fatface (font, subset)",
   "ver": "",
-  "use": "The \"Fancy serif\" font of the Text tool, a subset renamed JumpStart Fancy serif because \"Abril Fatface\" is a Reserved Font Name.",
+  "use": "The \"Fancy serif\" font of the Text tool, a subset renamed because \"Abril Fatface\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names \"Abril\" and \"Abril Fatface\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -188,7 +188,7 @@ export const CREDITS = [
  {
   "name": "Cinzel (font, subset)",
   "ver": "",
-  "use": "The \"Roman capitals\" font of the Text tool (a subset, renamed JumpStart Roman capitals).",
+  "use": "The \"Roman capitals\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -197,7 +197,7 @@ export const CREDITS = [
  {
   "name": "Ultra (font, subset)",
   "ver": "",
-  "use": "The \"Poster serif\" font of the Text tool (a subset, renamed JumpStart Poster serif).",
+  "use": "The \"Poster serif\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence.\rhttp://www.apache.org/licenses/LICENSE-2.0.html",
   "lic": "Apache License 2.0",
   "text": "apache",
@@ -206,7 +206,7 @@ export const CREDITS = [
  {
   "name": "Lobster (font, subset)",
   "ver": "",
-  "use": "The \"Bold script\" font of the Text tool, a subset renamed JumpStart Bold script because \"Lobster\" is a Reserved Font Name.",
+  "use": "The \"Bold script\" font of the Text tool, a subset renamed because \"Lobster\" is a Reserved Font Name.",
   "copy": "Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name \"Lobster\".",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -215,7 +215,7 @@ export const CREDITS = [
  {
   "name": "Pacifico (font, subset)",
   "ver": "",
-  "use": "The \"Surf script\" font of the Text tool (a subset, renamed JumpStart Surf script).",
+  "use": "The \"Surf script\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -224,7 +224,7 @@ export const CREDITS = [
  {
   "name": "Dancing Script (font, subset)",
   "ver": "",
-  "use": "The \"Flowing script\" font of the Text tool, a subset renamed JumpStart Flowing script because \"Dancing Script\" is a Reserved Font Name.",
+  "use": "The \"Flowing script\" font of the Text tool, a subset renamed because \"Dancing Script\" is a Reserved Font Name.",
   "copy": "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name \"Dancing Script\".",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -233,7 +233,7 @@ export const CREDITS = [
  {
   "name": "Permanent Marker (font, subset)",
   "ver": "",
-  "use": "The \"Marker pen\" font of the Text tool (a subset, renamed JumpStart Marker pen).",
+  "use": "The \"Marker pen\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright (c) 2010 by Font Diner, Inc. All rights reserved.",
   "lic": "Apache License 2.0",
   "text": "apache",
@@ -242,7 +242,7 @@ export const CREDITS = [
  {
   "name": "Caveat (font, subset)",
   "ver": "",
-  "use": "The \"Handwriting\" font of the Text tool (a subset, renamed JumpStart Handwriting).",
+  "use": "The \"Handwriting\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -251,7 +251,7 @@ export const CREDITS = [
  {
   "name": "Kalam (font, subset)",
   "ver": "",
-  "use": "The \"Handwriting bold\" font of the Text tool (a subset, renamed JumpStart Handwriting bold).",
+  "use": "The \"Handwriting bold\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -260,7 +260,7 @@ export const CREDITS = [
  {
   "name": "Bangers (font, subset)",
   "ver": "",
-  "use": "The \"Comic book\" font of the Text tool (a subset, renamed JumpStart Comic book).",
+  "use": "The \"Comic book\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -269,7 +269,7 @@ export const CREDITS = [
  {
   "name": "Luckiest Guy (font, subset)",
   "ver": "",
-  "use": "The \"Cartoon\" font of the Text tool (a subset, renamed JumpStart Cartoon).",
+  "use": "The \"Cartoon\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence.\rhttp://www.apache.org/licenses/LICENSE-2.0.html",
   "lic": "Apache License 2.0",
   "text": "apache",
@@ -278,7 +278,7 @@ export const CREDITS = [
  {
   "name": "Bungee (font, subset)",
   "ver": "",
-  "use": "The \"Signage\" font of the Text tool (a subset, renamed JumpStart Signage).",
+  "use": "The \"Signage\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -287,7 +287,7 @@ export const CREDITS = [
  {
   "name": "Titan One (font, subset)",
   "ver": "",
-  "use": "The \"Chunky\" font of the Text tool, a subset renamed JumpStart Chunky because \"Titan One\" is a Reserved Font Name.",
+  "use": "The \"Chunky\" font of the Text tool, a subset renamed because \"Titan One\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2011 Rodrigo Fuenzalida (hello@rfuenzalida.com), with Reserved Font Name \"Titan One\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -296,7 +296,7 @@ export const CREDITS = [
  {
   "name": "Lilita One (font, subset)",
   "ver": "",
-  "use": "The \"Playful bold\" font of the Text tool, a subset renamed JumpStart Playful bold because \"Lilita One\" is a Reserved Font Name.",
+  "use": "The \"Playful bold\" font of the Text tool, a subset renamed because \"Lilita One\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names \"Lilita One\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -305,7 +305,7 @@ export const CREDITS = [
  {
   "name": "Chewy (font, subset)",
   "ver": "",
-  "use": "The \"Bouncy\" font of the Text tool (a subset, renamed JumpStart Bouncy).",
+  "use": "The \"Bouncy\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright (c) 2010 by Font Diner, Inc DBA Sideshow. All rights reserved.",
   "lic": "Apache License 2.0",
   "text": "apache",
@@ -314,7 +314,7 @@ export const CREDITS = [
  {
   "name": "Cherry Bomb One (font, subset)",
   "ver": "",
-  "use": "The \"Bubble\" font of the Text tool (a subset, renamed JumpStart Bubble).",
+  "use": "The \"Bubble\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2019 The Cherry Bomb Project Authors (https://github.com/satsuyako/CherryBomb)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -323,7 +323,7 @@ export const CREDITS = [
  {
   "name": "Creepster (font, subset)",
   "ver": "",
-  "use": "The \"Spooky\" font of the Text tool, a subset renamed JumpStart Spooky because \"Creepster\" is a Reserved Font Name.",
+  "use": "The \"Spooky\" font of the Text tool, a subset renamed because \"Creepster\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com), with Reserved Font Names \"Creepster\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -332,7 +332,7 @@ export const CREDITS = [
  {
   "name": "Orbitron (font, subset)",
   "ver": "",
-  "use": "The \"Sci-fi\" font of the Text tool, a subset renamed JumpStart Sci-fi because \"Orbitron\" is a Reserved Font Name.",
+  "use": "The \"Sci-fi\" font of the Text tool, a subset renamed because \"Orbitron\" is a Reserved Font Name.",
   "copy": "Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: \"Orbitron\".",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -341,7 +341,7 @@ export const CREDITS = [
  {
   "name": "Audiowide (font, subset)",
   "ver": "",
-  "use": "The \"Futuristic\" font of the Text tool, a subset renamed JumpStart Futuristic because \"Audiowide\" is a Reserved Font Name.",
+  "use": "The \"Futuristic\" font of the Text tool, a subset renamed because \"Audiowide\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved\rFont Name \"Audiowide\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -350,7 +350,7 @@ export const CREDITS = [
  {
   "name": "Russo One (font, subset)",
   "ver": "",
-  "use": "The \"Sporty\" font of the Text tool, a subset renamed JumpStart Sporty because \"Russo One\" is a Reserved Font Name.",
+  "use": "The \"Sporty\" font of the Text tool, a subset renamed because \"Russo One\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name \"Russo\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -359,7 +359,7 @@ export const CREDITS = [
  {
   "name": "Press Start 2P (font, subset)",
   "ver": "",
-  "use": "The \"Pixel game\" font of the Text tool, a subset renamed JumpStart Pixel game because \"Press Start 2P\" is a Reserved Font Name.",
+  "use": "The \"Pixel game\" font of the Text tool, a subset renamed because \"Press Start 2P\" is a Reserved Font Name.",
   "copy": "Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name \"Press Start 2P\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -368,7 +368,7 @@ export const CREDITS = [
  {
   "name": "Black Ops One (font, subset)",
   "ver": "",
-  "use": "The \"Stamped\" font of the Text tool (a subset, renamed JumpStart Stamped).",
+  "use": "The \"Stamped\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Black-Ops)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -377,7 +377,7 @@ export const CREDITS = [
  {
   "name": "Allerta Stencil (font, subset)",
   "ver": "",
-  "use": "The \"Stencil\" font of the Text tool, a subset renamed JumpStart Stencil because \"Allerta Stencil\" is a Reserved Font Name.",
+  "use": "The \"Stencil\" font of the Text tool, a subset renamed because \"Allerta Stencil\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2009, Matt McInerney <matt@pixelspread.com> with Reserved Font Name Allerta.",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -386,7 +386,7 @@ export const CREDITS = [
  {
   "name": "Saira Stencil One (font, subset)",
   "ver": "",
-  "use": "The \"Stencil bold\" font of the Text tool (a subset, renamed JumpStart Stencil bold).",
+  "use": "The \"Stencil bold\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -395,7 +395,7 @@ export const CREDITS = [
  {
   "name": "UnifrakturMaguntia (font, subset)",
   "ver": "",
-  "use": "The \"Old English\" font of the Text tool, a subset renamed JumpStart Old English because \"UnifrakturMaguntia\" is a Reserved Font Name.",
+  "use": "The \"Old English\" font of the Text tool, a subset renamed because \"UnifrakturMaguntia\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2010 j. 'mach' wust with Reserved Font Name UnifrakturMaguntia.\nCopyright (c) 2009 Peter Wiegel.\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -404,7 +404,7 @@ export const CREDITS = [
  {
   "name": "Pirata One (font, subset)",
   "ver": "",
-  "use": "The \"Pirate blackletter\" font of the Text tool, a subset renamed JumpStart Pirate blackletter because \"Pirata One\" is a Reserved Font Name.",
+  "use": "The \"Pirate blackletter\" font of the Text tool, a subset renamed because \"Pirata One\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2012, Rodrigo Fuenzalida, Nicolas Massi (www.taip.com.ar / abc.taip.com.ar), with Reserved Font Name 'Pirata'",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -413,7 +413,7 @@ export const CREDITS = [
  {
   "name": "Rye (font, subset)",
   "ver": "",
-  "use": "The \"Wild West\" font of the Text tool, a subset renamed JumpStart Wild West because \"Rye\" is a Reserved Font Name.",
+  "use": "The \"Wild West\" font of the Text tool, a subset renamed because \"Rye\" is a Reserved Font Name.",
   "copy": "Copyright (c) 2010 by Sorkin Type Co with Reserved Font Name Rye.\r\rThis Font Software is licensed under the SIL Open Font License, Version 1.1. This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -422,7 +422,7 @@ export const CREDITS = [
  {
   "name": "Special Elite (font, subset)",
   "ver": "",
-  "use": "The \"Typewriter\" font of the Text tool (a subset, renamed JumpStart Typewriter).",
+  "use": "The \"Typewriter\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence.\rhttp://www.apache.org/licenses/LICENSE-2.0.html",
   "lic": "Apache License 2.0",
   "text": "apache",
@@ -431,7 +431,7 @@ export const CREDITS = [
  {
   "name": "Graduate (font, subset)",
   "ver": "",
-  "use": "The \"College\" font of the Text tool, a subset renamed JumpStart College because \"Graduate\" is a Reserved Font Name.",
+  "use": "The \"College\" font of the Text tool, a subset renamed because \"Graduate\" is a Reserved Font Name.",
   "copy": "Copyright 2012 The Graduate Project Authors (https://github.com/etunni/graduate) with Reserved Font Name \"Graduate\"",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -440,7 +440,7 @@ export const CREDITS = [
  {
   "name": "Staatliches (font, subset)",
   "ver": "",
-  "use": "The \"Narrow caps\" font of the Text tool (a subset, renamed JumpStart Narrow caps).",
+  "use": "The \"Narrow caps\" font of the Text tool (a subset, renamed).",
   "copy": "Copyright 2018 The Staatliches Project Authors (https://github.com/googlefonts/staatliches)",
   "lic": "SIL Open Font License 1.1",
   "text": "ofl",
@@ -506,7 +506,7 @@ CREDITS.push({
 }, {
   name: "Clipper2 (inside Manifold)",
   ver: "",
-  use: "The 2D polygon operations inside Manifold; JumpStart 3D does not call them.",
+  use: "The 2D polygon operations inside Manifold; Partwise CAD does not call them.",
   copy: "Copyright (c) Angus Johnson",
   lic: "Boost Software License 1.0",
   text: "bsl-clipper2",

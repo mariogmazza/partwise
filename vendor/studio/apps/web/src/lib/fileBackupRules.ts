@@ -118,7 +118,7 @@ export function backupStamp(date: Date) {
 /** A design's name as the start of a file name: without characters Windows or macOS refuse, never empty. */
 export function backupNameStem(name: string) {
   const stem = name.replace(/\.(lyl|skf)$/i, "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
-  return stem.slice(0, 120) || "layerling";
+  return stem.slice(0, 120) || "partwise";
 }
 
 /** The copy in the backup folder: "Name 2026-11-11 20-31-05.lyl", a snapshot with " auto" before the ending. */

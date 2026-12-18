@@ -102,7 +102,7 @@ describe("text written piece by piece into bytes", () => {
     ];
     const text = exportMeshesToObj(meshes);
     expect(Buffer.from(exportMeshesToObjBytes(meshes)).equals(Buffer.from(new TextEncoder().encode(text)))).toBe(true);
-    expect(text.startsWith("# Layerling OBJ export\n# Z-up, millimetres\no Körper 1\nv ")).toBe(true);
+    expect(text.startsWith("# Partwise OBJ export\n# Z-up, millimetres\no Körper 1\nv ")).toBe(true);
   });
 });
 

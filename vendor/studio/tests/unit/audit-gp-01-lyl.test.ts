@@ -80,7 +80,7 @@ describe("audit gp-01: lylProject packing and unpacking", () => {
     }
 
     const beforeBytes = process.memoryUsage().arrayBuffers;
-    await expect(inspectLylProjectPackage(forged, { bounded: true })).rejects.toThrow(/not a layerling project/i);
+    await expect(inspectLylProjectPackage(forged, { bounded: true })).rejects.toThrow(/not a Partwise project/i);
     const afterBytes = process.memoryUsage().arrayBuffers;
     // Before the fix, 4 x 256 MiB = 1 GiB was eagerly allocated in ArrayBuffers.
     expect(afterBytes - beforeBytes).toBeLessThan(64 * 1024 * 1024);

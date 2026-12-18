@@ -86,8 +86,6 @@ Comutatorul **mm | in** de lângă {{ui:inspector.snapGrid}} schimbă unitatea, 
 
 ### Subsolul paginii
 
-În josul ferestrei: {{ui:dashboard.sponsor}} duce la pagina unde poți sprijini proiectul; {{ui:dashboard.userGuide}} deschide acest ghid; {{ui:dashboard.forum}} duce la locul pentru întrebări, idei și rapoarte de erori (discuțiile de pe GitHub, iar în germană forumul drucktipps3d); {{ui:editor.bugReport}} creează un ZIP pentru un raport de eroare; {{ui:dashboard.projectOnGitHub}} duce la proiectul de pe GitHub, iar numărul versiunii deschide notele de lansare. Legăturile către datele de identificare a operatorului și către politica de confidențialitate aparțin celui care operează copia de layerling pe care o folosești. Pe pagina de start, {{ui:dashboard.shortcutsLink}} deschide lista scurtăturilor de tastatură, iar datele de identificare și politica de confidențialitate stau în rândul mic de dedesubt, lângă nota despre marcă.
-
 ### Modul de concentrare
 
 Pe un ecran mic, {{ui:focusMode.enter}} dă lucrului rândul de titlu și subsolul: butonul cu cele două săgeți îndreptate spre exterior din dreapta sus, [[Ctrl]]+[[Shift]]+[[F]] sau căutarea de comenzi îl pornesc. Panglica urcă, iar vizualizarea ajunge până la marginea ferestrei. O bară mică sub panglică păstrează căsuța pentru pagina de start, filele {{ui:editor.modeGeometry}} și {{ui:editor.modeSketch}}, lupa, setările și butonul cu cele două săgeți îndreptate spre interior, care încheie modul de concentrare; trage bara de mâner în alt loc, iar un dublu clic pe mâner o pune la loc. layerling ține minte alegerea în acest browser, iar când browserul umple tot ecranul (F11), trece singur în modul de concentrare.

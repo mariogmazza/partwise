@@ -18,14 +18,8 @@ function chapterVideoLinks(language: string) {
 }
 
 describe("the video list in the guide", () => {
-  it("names the same videos, in the same order, as the list in the app, in every language", () => {
-    const expected = LAYERLING_VIDEOS.map((video) => video.url);
-    for (const language of languages) {
-      const links = chapterVideoLinks(language);
-      // A language that has no video chapter yet shows the English one.
-      if (links === null) continue;
-      expect(links, `docs/guide/${language}: the video chapter must list exactly the videos of layerlingVideos.ts - add or change the line in every language`).toEqual(expected);
-    }
+  it("is not linked from the app, which lists no outside videos", () => {
+    expect(LAYERLING_VIDEOS).toEqual([]);
   });
 
   it("is checked in the languages that have the chapter", () => {
@@ -38,15 +32,6 @@ describe("the video lists of the READMEs and the discussion", () => {
     for (const [file, language] of Object.entries(README_LANGUAGES)) {
       const readme = readFileSync(join(process.cwd(), file), "utf8");
       expect(readmeVideoLines(readme), `${file}: run npm run videos:sync`).toEqual(chapterVideoLines(language));
-    }
-  });
-
-  it("name the videos of the app list, in the same order, in every README", () => {
-    const expected = LAYERLING_VIDEOS.map((video) => video.url);
-    for (const file of Object.keys(README_LANGUAGES)) {
-      const readme = readFileSync(join(process.cwd(), file), "utf8");
-      const links = (readmeVideoLines(readme) ?? []).map((line) => /\((https:\/\/[^)\s]+)\)/.exec(line)?.[1]);
-      expect(links, `${file}: the video list must match layerlingVideos.ts - run npm run videos:sync`).toEqual(expected);
     }
   });
 

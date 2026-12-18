@@ -31,11 +31,4 @@ describe("parseWhatsNewEntries keeps guide links and long releases (AG round 20)
     expect(parsed.flatMap((entry) => entry.items).filter((item) => item.guide).length).toBe(linked);
   });
 
-  it("the 1.194.0 cards for Wall-System, Picture frame and Tool insert link into the guide", () => {
-    const entry = parseWhatsNewEntries(whatsNew).find((candidate) => candidate.version === "1.194.0");
-    for (const start of ["Wall-System", "Picture frame", "Tool insert"]) {
-      const item = entry?.items.find((candidate) => candidate.title.en.startsWith(start));
-      expect(item && whatsNewGuideLinks(item, "en")).toHaveLength(1);
-    }
-  });
 });

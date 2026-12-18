@@ -849,7 +849,7 @@ const PUP = (() => {
   }
   async function mcOpen() {
     const o = sel; if (!o) { toast('Select the character to animate first', true); return; }
-    if (!poseApi()) { toast('Motion capture works inside JumpStart 3D (it brings the pose model)', true); return; }
+    if (!poseApi()) { toast('Motion capture works inside Partwise CAD (it brings the pose model)', true); return; }
     mcUI(); MC.el.hidden = false; MC.frames = []; MC.state = 'loading'; mcButtons();
     MC.el.querySelector('#mcFor').textContent = 'for ' + o.name;
     mcMsg('Loading the pose model (built in, works offline)…');

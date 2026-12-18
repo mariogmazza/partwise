@@ -63,7 +63,7 @@ describe("an editor busy with an MCP command", () => {
     await vi.advanceTimersByTimeAsync(LAYERLING_MCP_STALE_MS + 1);
     expect(listed()).toEqual([]);
     await vi.advanceTimersByTimeAsync(0);
-    expect(state.result).toMatchObject({ ok: false, error: "Layerling editor 1 is no longer open" });
+    expect(state.result).toMatchObject({ ok: false, error: "Partwise editor 1 is no longer open" });
   });
 
   it("is given up in the end when it fell silent without a word", async () => {

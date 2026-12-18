@@ -1,6 +1,6 @@
 /**
  * The languages layerling speaks, and everything about each one that is not a translated
- * sentence: how it names itself, how it writes numbers, where its community meets, and which
+ * sentence: how it names itself, how it writes numbers, and which
  * folder holds its guide. The build-only guide page chrome texts live in `guideLanguageTexts.ts`. One entry per language is all the code has to know; the sentences
  * themselves live in `messages.<code>.ts` and the guide in `docs/guide/<code>/`.
  *
@@ -45,8 +45,6 @@ export type LanguageInfo = {
   quotes: readonly [string, string];
   /** Folder of its guide pages under the site root. */
   guideDir: string;
-  /** Where its community meets: the forum or the project's discussions. */
-  communityUrl: string;
   /** The README that explains the project in this language, as a file name in the repository. */
   readme: string;
   /** The anchor of the Windows quickstart section in that README. */
@@ -67,8 +65,6 @@ export type LanguageInfo = {
   complete: boolean;
 };
 
-const GITHUB_DISCUSSIONS = "";
-const DRUCKTIPPS_FORUM = "";
 
 export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
   cs: {
@@ -77,7 +73,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "cs-CZ",
     quotes: ["„", "“"],
     guideDir: "prirucka",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Údaje o provozovateli", privacy: "Ochrana osobních údajů" },
@@ -91,7 +86,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "en-US",
     quotes: ["“", "”"],
     guideDir: "guide",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Imprint", privacy: "Privacy Policy" },
@@ -105,7 +99,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "ms-MY",
     quotes: ["“", "”"],
     guideDir: "guide-ms",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Notis undang-undang", privacy: "Dasar privasi" },
@@ -119,7 +112,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "th-TH",
     quotes: ["“", "”"],
     guideDir: "guide-th",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "ข้อมูลทางกฎหมาย", privacy: "นโยบายความเป็นส่วนตัว" },
@@ -133,7 +125,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "de-DE",
     quotes: ["„", "“"],
     guideDir: "anleitung",
-    communityUrl: DRUCKTIPPS_FORUM,
     readme: "README.de.md",
     quickstartAnchor: "schnellstart-unter-windows",
     legal: { imprint: "Impressum", privacy: "Datenschutz" },
@@ -149,7 +140,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "es-ES",
     quotes: ["«", "»"],
     guideDir: "guia-es",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.es.md",
     quickstartAnchor: "inicio-rápido-en-windows",
     legal: { imprint: "Aviso legal", privacy: "Política de privacidad" },
@@ -180,7 +170,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "nb-NO",
     quotes: ["«", "»"],
     guideDir: "veiledning",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Utgiverinformasjon", privacy: "Personvern" },
@@ -195,7 +184,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "nl-NL",
     quotes: ["“", "”"],
     guideDir: "handleiding",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.nl.md",
     quickstartAnchor: "snelstart-op-windows",
     legal: { imprint: "Colofon", privacy: "Privacybeleid" },
@@ -209,7 +197,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "fr-FR",
     quotes: ["« ", " »"],
     guideDir: "guide-fr",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Mentions légales", privacy: "Politique de confidentialité" },
@@ -234,7 +221,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     // Polish quotation marks: low opening, high closing (the same pair German uses).
     quotes: ["„", "”"],
     guideDir: "instrukcja",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.pl.md",
     quickstartAnchor: "szybki-start-w-windows",
     legal: { imprint: "Nota prawna", privacy: "Polityka prywatności" },
@@ -250,7 +236,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     // Turkish uses the plain double quotation marks.
     quotes: ["“", "”"],
     guideDir: "kilavuz",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Künye", privacy: "Gizlilik" },
@@ -265,7 +250,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "ru-RU",
     quotes: ["«", "»"],
     guideDir: "ru",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Выходные данные", privacy: "Политика конфиденциальности" },
@@ -281,7 +265,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "pt-BR",
     quotes: ["“", "”"],
     guideDir: "guia",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Informações legais", privacy: "Política de privacidade" },
@@ -295,7 +278,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "pt-PT",
     quotes: ["«", "»"],
     guideDir: "guia-pt-pt",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Informações legais", privacy: "Política de privacidade" },
@@ -312,7 +294,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     // Finnish quotation marks: the same mark on both sides.
     quotes: ["”", "”"],
     guideDir: "opas",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Yhteystiedot", privacy: "Tietosuoja" },
@@ -329,7 +310,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "ro-RO",
     quotes: ["„", "”"],
     guideDir: "ghid",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Informații legale", privacy: "Confidențialitate" },
@@ -344,7 +324,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "sl-SI",
     quotes: ["„", "“"],
     guideDir: "navodila",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Odtis", privacy: "Zasebnost" },
@@ -358,7 +337,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "sv-SE",
     quotes: ["”", "”"],
     guideDir: "handbok",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.sv.md",
     quickstartAnchor: "snabbstart-i-windows",
     legal: { imprint: "Juridisk information", privacy: "Integritetspolicy" },
@@ -390,7 +368,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     // Hungarian quotation marks: low opening, high closing.
     quotes: ["„", "”"],
     guideDir: "utmutato",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Impresszum", privacy: "Adatvédelem" },
@@ -406,7 +383,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "da-DK",
     quotes: ["“", "”"],
     guideDir: "vejledning",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Impressum", privacy: "Privatlivspolitik" },
@@ -421,7 +397,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "it-IT",
     quotes: ["«", "»"],
     guideDir: "it",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "Note legali", privacy: "Informativa sulla privacy" },
@@ -448,7 +423,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "he-IL",
     quotes: ["«", "»"],
     guideDir: "madrich",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.md",
     quickstartAnchor: "windows-quickstart",
     legal: { imprint: "פרטי המפעיל", privacy: "מדיניות פרטיות" },
@@ -465,7 +439,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "ar-AE",
     quotes: ["«", "»"],
     guideDir: "dalil",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.ar.md",
     quickstartAnchor: "البدء-السريع-على-windows",
     legal: { imprint: "بيانات الناشر", privacy: "سياسة الخصوصية" },
@@ -481,7 +454,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "ko-KR",
     quotes: ["“", "”"],
     guideDir: "guide-ko",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.ko.md",
     quickstartAnchor: "windows-빠른-시작",
     legal: { imprint: "운영자 정보", privacy: "개인정보 처리방침" },
@@ -498,7 +470,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "ja-JP",
     quotes: ["「", "」"],
     guideDir: "guide-ja",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.ja.md",
     quickstartAnchor: "windows-クイックスタート",
     legal: { imprint: "運営者情報", privacy: "プライバシーポリシー" },
@@ -515,7 +486,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "zh-CN",
     quotes: ["“", "”"],
     guideDir: "zh-cn",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.zh-cn.md",
     quickstartAnchor: "windows-快速上手",
     legal: { imprint: "版本说明", privacy: "隐私政策" },
@@ -532,7 +502,6 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     numberLocale: "zh-TW",
     quotes: ["「", "」"],
     guideDir: "zh-tw",
-    communityUrl: GITHUB_DISCUSSIONS,
     readme: "README.zh-tw.md",
     quickstartAnchor: "windows-快速上手",
     legal: { imprint: "版本說明", privacy: "隱私權政策" },

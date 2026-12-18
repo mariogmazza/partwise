@@ -125,7 +125,7 @@ describe("the written list", () => {
     const changelog = readFileSync("docs/CHANGELOG.md", "utf8");
     const headings = new Set([...changelog.matchAll(/^## (\d+\.\d+\.\d+)\s*$/gm)].map((match) => match[1]));
     // The version being prepared has no heading until the release renames "Unreleased".
-    const prepared = WHATS_NEW[0].version;
+    const prepared = WHATS_NEW[0]?.version;
     for (const { version } of WHATS_NEW) {
       if (version === prepared && changelog.includes("## Unreleased")) continue;
       expect(headings.has(version), `${version} in the changelog`).toBe(true);

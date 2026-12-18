@@ -220,7 +220,7 @@ describe("layerling OBJ keeps o bodies apart (#2489)", () => {
     expect((own.shapes[2].elevation ?? 0) - (own.shapes[0].elevation ?? 0)).toBeCloseTo(10, 6);
 
     // Without the layerling header it is a foreign file: bodies of one colour still join by colour.
-    const foreign = importedShapesFromObj("parts.obj", text.replace(/^# Layerling OBJ export\r?\n/, ""));
+    const foreign = importedShapesFromObj("parts.obj", text.replace(/^# Partwise OBJ export\r?\n/, ""));
     expect(foreign.split).toBe(true);
     expect(foreign.shapes).toHaveLength(2);
     expect(foreign.shapes.map((shape) => shape.color)).toEqual(["#e8590c", "#0098c7"]);

@@ -86,8 +86,6 @@ Kohdan {{ui:inspector.snapGrid}} vieressä oleva **mm | in** -kytkin vaihtaa tä
 
 ### Alatunniste
 
-Ikkunan alareunassa: {{ui:dashboard.sponsor}} vie sivulle, jolla voit tukea projektia; {{ui:dashboard.userGuide}} avaa tämän oppaan; {{ui:dashboard.forum}} vie kysymysten, ideoiden ja virheilmoitusten keskustelupaikkaan (GitHub-keskusteluihin, saksaksi drucktipps3d-foorumille); {{ui:editor.bugReport}} luo ZIP-paketin virheilmoitusta varten; {{ui:dashboard.projectOnGitHub}} vie GitHub-projektiin, ja versionumero avaa julkaisutiedot. Oikeudellisiin tietoihin ja tietosuojaselosteeseen johtavat linkit kuuluvat sille, joka ylläpitää käyttämääsi layerling-asennusta. Aloitussivulla {{ui:dashboard.shortcutsLink}} avaa pikanäppäinten luettelon, ja julkaisijatiedot ja tietosuojaseloste ovat pienellä rivillä alla, tavaramerkkihuomautuksen vieressä.
-
 ### Keskittymistila
 
 Pienellä näytöllä {{ui:focusMode.enter}} vapauttaa otsikkorivin ja alatunnisteen työtilan käyttöön: saat sen päälle oikean yläkulman kahdella ulospäin osoittavalla nuolella varustetusta painikkeesta, yhdistelmällä [[Ctrl]]+[[Shift]]+[[F]] tai komentohaulla. Valintanauha siirtyy ylemmäs ja näkymä ulottuu ikkunan alareunaan saakka. Valintanauhan alla olevassa pienessä palkissa säilyvät aloitussivulle vievä talokuvake, välilehdet {{ui:editor.modeGeometry}} ja {{ui:editor.modeSketch}}, suurennuslasi, asetukset sekä kahdella sisäänpäin osoittavalla nuolella varustettu painike, joka lopettaa keskittymistilan; voit vetää palkin kahvasta toiseen kohtaan, ja kaksoisnapsautus kahvasta palauttaa sen paikalleen. layerling muistaa valinnan tässä selaimessa, ja kun selain on koko näytön tilassa (F11), ohjelma siirtyy keskittymistilaan itsestään.

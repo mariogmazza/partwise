@@ -2985,7 +2985,7 @@ async function validateDocumentAndAssets(raw: unknown, files: ArchiveFiles) {
   if (!knownSchema(document.schema)) throw new Error("This file is not a Partwise project");
   if (!Number.isInteger(document.formatVersion)) throw new Error("Partwise formatVersion is missing");
   if (document.formatVersion > LYL_NEWEST_READABLE_FORMAT_VERSION) {
-    throw new Error(`This project uses project format ${document.formatVersion}, which requires a newer layerling version`);
+    throw new Error(`This project uses project format ${document.formatVersion}, which requires a newer Partwise version`);
   }
   if (document.formatVersion < LYL_OLDEST_READABLE_FORMAT_VERSION) {
     throw new Error(`Packaged project format ${document.formatVersion} requires migration support that is not available`);
@@ -3588,7 +3588,7 @@ export function isNewerLayerlingVersion(saved: unknown, current: string) {
 function newerDesignError(saved: unknown, error: unknown) {
   if (!isNewerLayerlingVersion(saved, LYL_CREATED_WITH_VERSION)) return error;
   const detail = error instanceof Error ? error.message : String(error);
-  return new Error(`This design was saved with layerling ${saved as string}, newer than this layerling ${LYL_CREATED_WITH_VERSION}, and holds something this version does not know yet (${detail})`);
+  return new Error(`This design was saved with Partwise ${saved as string}, newer than this Partwise ${LYL_CREATED_WITH_VERSION}, and holds something this version does not know yet (${detail})`);
 }
 
 /** Every string anywhere in a value: the asset ids a state refers to, whatever field holds them. */
@@ -3775,7 +3775,7 @@ export async function importLylProject(input: ArrayBuffer | Uint8Array, options:
     if (!knownSchema(document.schema)) throw new Error("This file is not a Partwise project");
     if (document.formatVersion === 0) return migrateV0(document);
     if (typeof document.formatVersion === "number" && document.formatVersion > LYL_FORMAT_VERSION) {
-      throw new Error(`This project uses project format ${document.formatVersion}, which requires a newer layerling version`);
+      throw new Error(`This project uses project format ${document.formatVersion}, which requires a newer Partwise version`);
     }
     throw new Error("This legacy project version is not supported");
   }

@@ -189,7 +189,7 @@ function threeMfPackageFiles(meshes: readonly ThreeMfExportBody[], metadata: Thr
   const model = new TextChunks();
   model.write(`<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="${CORE_NAMESPACE}" xmlns:m="${MATERIAL_NAMESPACE}">
-${title}  <metadata name="Application">layerling</metadata>
+${title}  <metadata name="Application">Partwise</metadata>
  <resources>
   <basematerials id="1">${materials}</basematerials>
 ${colorGroups}`);

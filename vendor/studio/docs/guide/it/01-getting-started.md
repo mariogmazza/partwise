@@ -86,8 +86,6 @@ L’interruttore **mm | in** accanto a {{ui:inspector.snapGrid}} cambia l’unit
 
 ### Piè di pagina
 
-In fondo alla finestra trovi {{ui:dashboard.sponsor}}, che porta alla pagina per sostenere il progetto; {{ui:dashboard.userGuide}}, che apre questa guida; {{ui:dashboard.forum}}, per domande, idee e segnalazioni di problemi (le discussioni su GitHub oppure, in tedesco, il forum di drucktipps3d); {{ui:editor.bugReport}}, che crea un file ZIP per segnalare un problema; e {{ui:dashboard.projectOnGitHub}}, che porta al progetto su GitHub. Il numero di versione apre le note di rilascio. I collegamenti alle note legali e all’informativa sulla privacy dipendono da chi gestisce la copia di layerling che stai usando. Nella pagina iniziale, {{ui:dashboard.shortcutsLink}} apre l'elenco delle scorciatoie da tastiera, e note legali e informativa sulla privacy stanno nella riga piccola sotto, accanto alla nota sul marchio.
-
 ### Modalità concentrazione
 
 Su uno schermo piccolo la {{ui:focusMode.enter}} lascia al lavoro la riga del titolo e il piè di pagina: la attivano il pulsante con le due frecce verso l’esterno in alto a destra, [[Ctrl]]+[[Shift]]+[[F]] o la ricerca dei comandi. La barra multifunzione sale e la vista arriva fino al bordo della finestra. Una piccola barra sotto la barra multifunzione conserva la casetta per la pagina iniziale, le schede {{ui:editor.modeGeometry}} e {{ui:editor.modeSketch}}, la lente, le impostazioni e il pulsante con le due frecce verso l’interno, che chiude la modalità; trascina la barra dalla sua maniglia in un altro punto, un doppio clic sulla maniglia la rimette a posto. layerling ricorda la scelta in questo browser e, finché il browser riempie tutto lo schermo (F11), passa da solo alla modalità concentrazione.

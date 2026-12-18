@@ -27,44 +27,34 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("audit gp5-02: useAppUpdate and AppFooter duplicate GitHub fetch", () => {
-  it("skips GitHub release fetch when useAppUpdate is disabled", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ tag_name: "v9.0.0", html_url: "https://github.com/henmedia/layerling/releases/tag/v9.0.0" })),
-    );
-
+describe("audit gp5-02: the update check asks no outside site", () => {
+  it("does not fetch anything from useAppUpdate, switched on or off", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
     container = document.createElement("div");
     root = createRoot(container);
     await act(async () => {
       root!.render(createElement(HookProbe, { version: "1.0.0", enabled: false }));
     });
-    expect(fetchSpy).not.toHaveBeenCalled();
-
     await act(async () => {
       root!.render(createElement(HookProbe, { version: "1.0.0", enabled: true }));
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("does not fetch GitHub releases in AppFooter when updateInfo is passed by the caller", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ tag_name: "v9.0.0", html_url: "https://github.com/henmedia/layerling/releases/tag/v9.0.0" })),
-    );
-
+  it("does not fetch anything from AppFooter", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
     container = document.createElement("div");
     root = createRoot(container);
     await act(async () => {
       root!.render(createElement(AppFooter, { version: "1.0.0", updateInfo: null }));
     });
-    expect(fetchSpy).not.toHaveBeenCalled();
-
     await act(async () => {
       root!.render(createElement(AppFooter, { version: "1.0.0" }));
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("does not stay checking when it is switched off while the answer is still out", async () => {
+  it("is never left checking", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>(() => undefined));
     const seen: boolean[] = [];
     function Probe({ enabled }: { enabled: boolean }) {
@@ -74,7 +64,6 @@ describe("audit gp5-02: useAppUpdate and AppFooter duplicate GitHub fetch", () =
     container = document.createElement("div");
     root = createRoot(container);
     await act(async () => root!.render(createElement(Probe, { enabled: true })));
-    expect(seen.at(-1)).toBe(true);
     await act(async () => root!.render(createElement(Probe, { enabled: false })));
     expect(seen.at(-1)).toBe(false);
   });

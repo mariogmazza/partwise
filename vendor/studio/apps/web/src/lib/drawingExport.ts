@@ -442,7 +442,7 @@ function drawSheet(
   line([blockX, titleTop + 25], [width - MARGIN, titleTop + 25]);
   line([blockX + blockWidth / 2, titleTop + 14], [blockX + blockWidth / 2, titleTop + 25]);
   for (let column = 1; column < 3; column++) line([blockX + blockWidth * column / 3, titleTop + 25], [blockX + blockWidth * column / 3, height - MARGIN]);
-  text([blockX + 3, titleTop + 4], `LAYERLING · ${paper ?? labels.customSheet} · ${labels.firstAngle}`, 2);
+  text([blockX + 3, titleTop + 4], `PARTWISE · ${paper ?? labels.customSheet} · ${labels.firstAngle}`, 2);
   const displayChars = Array.from(title);
   const displayTitle = displayChars.length > 64 ? `${displayChars.slice(0, 61).join("")}...` : title;
   text([blockX + 3, titleTop + 10], displayTitle, Math.min(4, (blockWidth - 6) / Math.max(1, textWidth(displayTitle))));

@@ -736,7 +736,7 @@ describe("layerling .lyl project packages", () => {
       (document as { formatVersion: number }).formatVersion = LYL_NEWEST_READABLE_FORMAT_VERSION + 1;
     });
 
-    await expect(importLylProject(future)).rejects.toThrow("requires a newer layerling version");
+    await expect(importLylProject(future)).rejects.toThrow("requires a newer Partwise version");
   });
 
   it("rejects missing references, duplicate IDs, cyclic groups, unknown operations, and corrupt assets", async () => {

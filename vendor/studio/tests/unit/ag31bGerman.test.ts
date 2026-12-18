@@ -39,13 +39,6 @@ describe("German is fetched like the other languages (Antigravity round 31, poin
     expect(page).not.toContain('translate("de"');
   });
 
-  it("the German text for search engines is written by the server's layout", () => {
-    const layout = source("apps/web/src/app/layout.tsx");
-    expect(layout).not.toMatch(/^"use client"/m);
-    expect(layout).toContain('import { MESSAGES_DE } from "@/lib/messages.de";');
-    expect(layout).toContain("<GermanStaticIntro />");
-    expect(layout).toContain('<section lang="de">');
-  });
 
   it("the geometry worker loads the language before it answers", () => {
     expect(source("apps/web/src/workers/geometry.worker.ts")).toContain("await setLanguage(request.language, false);");

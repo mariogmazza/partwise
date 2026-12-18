@@ -23,7 +23,8 @@ function stlHeader(buffer: ArrayBuffer) {
  * flat (Discussion #1450).
  */
 function stlUsesLayerlingYUp(buffer: ArrayBuffer) {
-  return stlHeader(buffer).includes("layerling");
+  const header = stlHeader(buffer);
+  return header.includes("layerling") || header.includes("partwise");
 }
 
 /** The name an imported body takes after its file. */

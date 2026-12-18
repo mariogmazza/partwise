@@ -28,9 +28,6 @@ const GROUPS = [
   ["welcome.groupAiTitle", "welcome.groupAiBody"],
 ] as const satisfies ReadonlyArray<readonly [MessageKey, MessageKey]>;
 
-/** A bookmark by a member of the community that turns a Tinkercad design into a .lyl file; not part of layerling. */
-export const TINKERCAD_IMPORTER_URL = "";
-
 /**
  * A chapter next to a language's guide overview ("/guide/index.html"). This text is also written out for every
  * language at build time, with nothing but the translations at hand, so the language is found by its overview's
@@ -47,12 +44,6 @@ export function WelcomeGuideBody({ tr }: { tr: Translate }) {
   return (
     <>
       <p>{tr("welcome.lead")}</p>
-      <p className="dashboard-welcome-switch">
-        <strong>{tr("welcome.switchTitle")}</strong> {tr("welcome.switchBody")} {tr("welcome.switchImport")}{" "}
-        <a href={TINKERCAD_IMPORTER_URL} target="_blank" rel="noopener noreferrer">
-          {tr("welcome.switchImportLink")}
-        </a>
-      </p>
       <div className="dashboard-welcome-more">
         <h3>{tr("welcome.groupsTitle")}</h3>
         <ul>

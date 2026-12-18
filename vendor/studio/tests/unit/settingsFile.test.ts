@@ -159,6 +159,6 @@ describe("settings file (Discussion #1407)", () => {
   });
 
   it("names the download after the day", () => {
-    expect(settingsFileName(NOW)).toBe("layerling-settings-2026-11-06.json");
+    expect(settingsFileName(NOW)).toBe("partwise-settings-2026-11-06.json");
   });
 });

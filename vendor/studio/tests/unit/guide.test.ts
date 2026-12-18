@@ -191,13 +191,13 @@ describe("guide footer", () => {
     expect(full).toContain("v9.9.9");
     const bare = renderFooter({ language: "en", messages: await loadMessages("en"), version: "1.0.0", environment: {} });
     expect(bare).not.toMatch(/Imprint|Privacy|impressum/i);
-    expect(bare).toContain("Discussions");
+    expect(bare).not.toContain("support.html");
   });
 
-  it("links the project's support page by default and drops it when switched off", async () => {
+  it("links no support page unless an installation sets one", async () => {
     const messages = await loadMessages("en");
     const byDefault = renderFooter({ language: "en", messages, version: "1.0.0", environment: {} });
-    expect(byDefault).toContain("https://layerling.com/support.html?lang=en");
+    expect(byDefault).not.toContain("support.html");
     const off = renderFooter({ language: "en", messages, version: "1.0.0", environment: { NEXT_PUBLIC_SUPPORT_HINT: "off" } });
     expect(off).not.toContain("support.html");
   });
@@ -207,8 +207,8 @@ describe("the donation link in a chapter", () => {
   const markdown = ["Free software.", "", "A [small donation](support:) helps."].join("\n");
   const render = (environment?: Record<string, string>) => renderBlocks(markdown, { language: "de", messages: {}, environment }).html;
 
-  it("leads to the project's support page, in the reader's language", () => {
-    expect(render()).toContain('href="https://layerling.com/support.html?lang=de"');
+  it("is left out, with its paragraph, where no installation sets a page", () => {
+    expect(render()).toBe("<p>Free software.</p>");
   });
 
   it("leads to an installation's own page where it has one", () => {

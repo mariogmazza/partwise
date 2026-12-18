@@ -86,8 +86,6 @@ Suis **mm | in** di sebelah {{ui:inspector.snapGrid}} menukar unit, grid plat da
 
 ### Pengaki
 
-Di bahagian bawah tetingkap: {{ui:dashboard.sponsor}} membawa ke halaman tempat anda boleh menyokong projek ini; {{ui:dashboard.userGuide}} membuka panduan ini; {{ui:dashboard.forum}} membawa ke tempat untuk soalan, idea dan laporan pepijat (perbincangan di GitHub, dalam bahasa Jerman forum drucktipps3d); {{ui:editor.bugReport}} menghasilkan fail ZIP untuk laporan pepijat; {{ui:dashboard.projectOnGitHub}} membawa ke projek di GitHub, dan nombor versi membuka nota keluaran. Pautan ke maklumat penerbit dan dasar privasi adalah milik pihak yang mengendalikan salinan layerling yang anda gunakan. Di halaman mula, {{ui:dashboard.shortcutsLink}} membuka senarai pintasan papan kekunci, dan maklumat penerbit serta dasar privasi berada dalam baris kecil di bawah, di sebelah nota tanda dagangan.
-
 ### Mod fokus
 
 Pada skrin kecil, {{ui:focusMode.enter}} memberikan ruang baris tajuk dan pengaki kepada kerja anda: butang dengan dua anak panah yang menghala keluar di penjuru kanan atas, [[Ctrl]]+[[Shift]]+[[F]] atau carian arahan menghidupkannya. Reben bergerak ke atas dan paparan memanjang hingga ke pinggir tetingkap. Satu bar kecil di bawah reben mengekalkan ikon rumah untuk halaman permulaan, tab {{ui:editor.modeGeometry}} dan {{ui:editor.modeSketch}}, kanta pembesar, tetapan dan butang dengan dua anak panah yang menghala ke dalam untuk menamatkan mod fokus; seret bar tersebut pada pemegangnya ke tempat lain, dan klik dua kali pada pemegangnya mengembalikannya ke tempat asal. layerling mengingati pilihan ini dalam pelayar ini, dan apabila pelayar memenuhi keseluruhan skrin (F11), ia bertukar ke mod fokus secara automatik.
