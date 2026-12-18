@@ -76,7 +76,7 @@ export type SettingsFile = {
 
 /** The file name a download gets: layerling-settings-2026-11-06.json. */
 export function settingsFileName(now: Date) {
-  return `layerling-settings-${now.toISOString().slice(0, 10)}.json`;
+  return `partwise-settings-${now.toISOString().slice(0, 10)}.json`;
 }
 
 function readText(storage: Pick<Storage, "getItem"> | null, key: string) {

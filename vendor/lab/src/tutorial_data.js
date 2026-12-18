@@ -33,7 +33,7 @@ const saveStep = () => ({
     "Look at the name: it now ends in <b>v1</b>. Each time you save this design again, the number goes up: v2, v3…",
   ],
   when: "Save whenever you finish a step you're proud of, and always before you close the app. Older saves keep their own number, so you can tell your versions apart.",
-  tip: "Your design is already kept in this browser after every change; Save adds a numbered version. Crash recovery, when it is on, also keeps extra copies named \"… autosave v1\", \"… autosave v2\" in case the app closes by accident. Find them under Your designs → Autosaves.", // jumpstart-3d: the Autosave button is labelled Crash recovery now
+  tip: "Your design is already kept in this browser after every change; Save adds a numbered version. Crash recovery, when it is on, also keeps extra copies named \"… autosave v1\", \"… autosave v2\" in case the app closes by accident. Find them under Your designs → Autosaves.", // the Autosave button is labelled Crash recovery now
   check: (t) => t.saved(),
 });
 const exportStep = () => ({
@@ -198,15 +198,15 @@ export const TUTORIALS = [
           "The tag, the letters and the hole become one keychain, with the hole cut out.",
         ],
         when: "Group last: it joins the solids and cuts the holes. To change something later, Ungroup, fix it, and group again.",
-        check: (t) => t.groups().some((g) => t.cuts(g) && t.childKinds(g).includes("text")), // jumpstart-3d: require removed material when its volume is known
-        strict: "The cutter does not cut the block yet: move it so it overlaps, then group again.", // jumpstart-3d: keep Next on an uncut hole step
+        check: (t) => t.groups().some((g) => t.cuts(g) && t.childKinds(g).includes("text")), // require removed material when its volume is known
+        strict: "The cutter does not cut the block yet: move it so it overlaps, then group again.", // keep Next on an uncut hole step
       },
       {
         title: "Pick a color", tool: "Color", icon: "appearance", show: { sel: ".inspector .colors, #inspector .colors" },
         how: ["With the keychain selected, click a color in the panel on the right."],
         when: "Colors help you tell parts apart on screen. (The printer uses whatever filament is loaded.)",
       },
-      { // jumpstart-3d: share link
+      { // share link
         title: "Share it as a link", tool: "Export → Share link…", icon: "copy", show: { sel: "#btn-share-link", via: "#btn-export" },
         how: [
           "Click the <b>Export</b> button (the down-arrow at the top right), then choose <b>Share link…</b>.",
@@ -328,8 +328,8 @@ export const TUTORIALS = [
         title: "Group it", tool: "Group", icon: "group", show: { sel: "#bb-group" },
         how: ["With both selected (or <b>Ctrl+A</b>), click <b>Group</b>. Orbit the view to look inside: it's hollow with a floor."],
         when: "Group to cut the hole out of the solid.",
-        check: (t) => t.groups().some((g) => t.cuts(g)), // jumpstart-3d: require removed material when its volume is known
-        strict: "The cutter does not cut the block yet: move it so it overlaps, then group again.", // jumpstart-3d: keep Next on an uncut hole step
+        check: (t) => t.groups().some((g) => t.cuts(g)), // require removed material when its volume is known
+        strict: "The cutter does not cut the block yet: move it so it overlaps, then group again.", // keep Next on an uncut hole step
       },
       {
         title: "Add a texture", tool: "Texture", icon: "texture", show: { sel: "#bb-texture" },
@@ -400,8 +400,8 @@ export const TUTORIALS = [
         title: "Group it", tool: "Group", icon: "group", show: { sel: "#bb-group" },
         how: ["Press <b>Ctrl+A</b>, then click <b>Group</b> (or press <b>Ctrl+G</b>)."],
         when: "Grouping joins the base, slope and lip into one stand and cuts the slot.",
-        check: (t) => t.groups().some((g) => t.cuts(g) && t.childKinds(g).includes("wedge")), // jumpstart-3d: overlapping solids keep the hole check if no joined volume is available
-        strict: "The cutter does not cut the block yet: move it so it overlaps, then group again.", // jumpstart-3d: keep Next on an uncut hole step
+        check: (t) => t.groups().some((g) => t.cuts(g) && t.childKinds(g).includes("wedge")), // overlapping solids keep the hole check if no joined volume is available
+        strict: "The cutter does not cut the block yet: move it so it overlaps, then group again.", // keep Next on an uncut hole step
       },
       {
         title: "Test the angle", tool: "Measure", icon: "measure", show: { sel: "#bb-measure" },
@@ -1517,7 +1517,7 @@ export const TUTORIALS = [
         check: (t) => t.sketchLines(4),
       },
       {
-        title: "Add two parameters", tool: "Parameters list (+)", icon: "text", show: { sel: "#browser .param-add", via: "#ribbon .panel-toggle" }, // jumpstart-3d: the Browser panel is closed at 860 px and below
+        title: "Add two parameters", tool: "Parameters list (+)", icon: "text", show: { sel: "#browser .param-add", via: "#ribbon .panel-toggle" }, // the Browser panel is closed at 860 px and below
         how: [
           "In the browser on the left, find <b>Parameters</b> and click <b>+</b>. Rename <b>p1</b> to <b>w</b> and type <b>60</b> as its value.",
           "Click <b>+</b> again. Name it <b>h</b> and type <b>w/2</b> as its value. It shows <b>30 mm</b>.",
@@ -1550,7 +1550,7 @@ export const TUTORIALS = [
         check: (t) => t.bodies().some((b) => b.node.exprs && b.node.exprs.dist),
       },
       {
-        title: "Change one number", tool: "Parameters list", icon: "text", show: { sel: "#browser .param-expr", via: "#ribbon .panel-toggle" }, // jumpstart-3d: the Browser panel is closed at 860 px and below
+        title: "Change one number", tool: "Parameters list", icon: "text", show: { sel: "#browser .param-expr", via: "#ribbon .panel-toggle" }, // the Browser panel is closed at 860 px and below
         how: [
           "In <b>Parameters</b>, click the value box of <b>w</b>, type <b>80</b> and press <b>Enter</b>.",
           "The rectangle is wider, <b>h</b> follows to 40, and the bracket rebuilds. Press <b>Ctrl+Z</b> to take it back, or <b>Ctrl+Y</b> to redo.",
@@ -1559,7 +1559,7 @@ export const TUTORIALS = [
         check: (t) => { const w = (t.doc().params || []).find((q) => q.name.toLowerCase() === "w"); return !!w && t.near(w.value, 80, 0.01); },
       },
       {
-        title: "Export the parameters", tool: "Parameters → CSV", icon: "import", show: { sel: "#browser .param-csv-out", via: "#ribbon .panel-toggle" }, // jumpstart-3d: the Browser panel is closed at 860 px and below
+        title: "Export the parameters", tool: "Parameters → CSV", icon: "import", show: { sel: "#browser .param-csv-out", via: "#ribbon .panel-toggle" }, // the Browser panel is closed at 860 px and below
         how: [
           "Next to <b>Parameters</b>, click <b>CSV ↓</b>. The names and values are saved as a small spreadsheet file.",
           "<b>CSV ↑</b> reads a file like it back in: names that exist take the new value, new names are added.",

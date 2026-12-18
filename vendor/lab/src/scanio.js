@@ -5,33 +5,33 @@
 // CSV, TXT: x y z [r g b] [nx ny nz]) and PCD (text or binary).
 // Kinect, RealSense, iPhone/iPad LiDAR apps and most desktop scanners save one of these.
 import { readMeshFile } from "./meshimport.js";
-import { SCAN_POINT_LIMIT, cleanScan, cleanTriangles } from "./scanguard.js"; // jumpstart-3d: bounded counts, clean triangles and points
-// jumpstart-3d: friendly errors for files whose numbers don't add up (a header count bigger than the file, and the like)
+import { SCAN_POINT_LIMIT, cleanScan, cleanTriangles } from "./scanguard.js"; // bounded counts, clean triangles and points
+// friendly errors for files whose numbers don't add up (a header count bigger than the file, and the like)
 const damaged = (kind, why) => new Error("That " + kind + " file is damaged or cut short (" + why + "), so it can't be read.");
 const tooMany = (n, max) => new Error("That scan has " + Math.round(n).toLocaleString() + " points: more than this device can open (" + max.toLocaleString() + "). Thin it in the scanner's software first.");
 
 // a scan: { P: Float32Array xyz, I: Uint32Array | null (triangles), C: Uint8Array rgb | null,
 //           N: Float32Array | null, name, format, unit }
 export async function readScanFile(name, bytes, opts = {}) {
-  const max = opts.maxPoints || SCAN_POINT_LIMIT; // jumpstart-3d: the most points this device opens
+  const max = opts.maxPoints || SCAN_POINT_LIMIT; // the most points this device opens
   const ext = (name.split(".").pop() || "").toLowerCase();
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const head = new TextDecoder().decode(u8.subarray(0, Math.min(u8.length, 512)));
   let s;
-  if (ext === "ply" || head.startsWith("ply")) s = readPLY(u8, max); // jumpstart-3d: point limit
-  else if (ext === "obj") s = readOBJ(new TextDecoder().decode(u8), max); // jumpstart-3d: point limit
-  else if (ext === "glb" || (u8[0] === 0x67 && u8[1] === 0x6c && u8[2] === 0x54 && u8[3] === 0x46)) s = await readGLB(u8, max); // jumpstart-3d: point limit
-  else if (ext === "pcd" || head.startsWith("# .PCD") || /^VERSION/m.test(head)) s = readPCD(u8, max); // jumpstart-3d: point limit
-  else if (["xyz", "pts", "asc", "csv", "txt", "xyzrgb", "xyzn"].includes(ext)) s = readXYZ(new TextDecoder().decode(u8), max); // jumpstart-3d: point limit
-  else if (ext === "stl" || ext === "3mf") { const r = await readMeshFile(u8); s = { P: r.mesh.V, I: r.mesh.I, C: null, format: r.format, unitKnown: !!r.unitFromFile }; } // jumpstart-3d: a 3MF says its unit (the reader already made it mm)
-  else throw new Error("JumpStart can't read ." + ext + " scans. Save the scan as PLY, OBJ, STL, GLB, XYZ or PCD.");
-  if (s.P && s.P.length / 3 > max) throw tooMany(s.P.length / 3, max); // jumpstart-3d: STL and 3MF too
-  if (s.P) s = cleanScan(s); // jumpstart-3d: points that aren't numbers go (with their triangles); triangles point at real points
+  if (ext === "ply" || head.startsWith("ply")) s = readPLY(u8, max); // point limit
+  else if (ext === "obj") s = readOBJ(new TextDecoder().decode(u8), max); // point limit
+  else if (ext === "glb" || (u8[0] === 0x67 && u8[1] === 0x6c && u8[2] === 0x54 && u8[3] === 0x46)) s = await readGLB(u8, max); // point limit
+  else if (ext === "pcd" || head.startsWith("# .PCD") || /^VERSION/m.test(head)) s = readPCD(u8, max); // point limit
+  else if (["xyz", "pts", "asc", "csv", "txt", "xyzrgb", "xyzn"].includes(ext)) s = readXYZ(new TextDecoder().decode(u8), max); // point limit
+  else if (ext === "stl" || ext === "3mf") { const r = await readMeshFile(u8); s = { P: r.mesh.V, I: r.mesh.I, C: null, format: r.format, unitKnown: !!r.unitFromFile }; } // a 3MF says its unit (the reader already made it mm)
+  else throw new Error("Partwise can't read ." + ext + " scans. Save the scan as PLY, OBJ, STL, GLB, XYZ or PCD.");
+  if (s.P && s.P.length / 3 > max) throw tooMany(s.P.length / 3, max); // STL and 3MF too
+  if (s.P) s = cleanScan(s); // points that aren't numbers go (with their triangles); triangles point at real points
   if (!s.P || s.P.length < 9) throw new Error("There are no points in that file.");
   s.name = name.replace(/\.[^.]+$/, "");
   s.format = s.format || ext.toUpperCase();
   // the unit: scanners save metres (most depth cameras and phone apps) or millimetres
-  // jumpstart-3d: only for files with no unit of their own; a 3MF's unit is honoured (a 1 mm part came in at 1000 mm)
+  // only for files with no unit of their own; a 3MF's unit is honoured (a 1 mm part came in at 1000 mm)
   const b = bounds(s.P), diag = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
   s.unit = s.unitKnown ? "mm" : diag < 4 ? "m" : diag < 40 && /glb|obj/i.test(ext) ? "cm?" : "mm";
   delete s.unitKnown;
@@ -64,19 +64,19 @@ function readPLY(u8, max) {
   const els = [];
   for (const l of lines) {
     const w = l.trim().split(/\s+/);
-    if (w[0] === "element") { const count = Number(w[2]); if (!Number.isInteger(count) || count < 0) throw damaged("PLY", "an element count isn't a whole number"); els.push({ name: w[1], count, props: [] }); } // jumpstart-3d: whole-number counts
+    if (w[0] === "element") { const count = Number(w[2]); if (!Number.isInteger(count) || count < 0) throw damaged("PLY", "an element count isn't a whole number"); els.push({ name: w[1], count, props: [] }); } // whole-number counts
     else if (w[0] === "property" && els.length) {
       if (w[1] === "list") els[els.length - 1].props.push({ list: true, ct: w[2], it: w[3], name: w[4] });
       else els[els.length - 1].props.push({ t: w[1], name: w[2] });
     }
   }
-  // jumpstart-3d: a Map, so a type named "toString" or "constructor" is unknown (as a plain object it passed the check,
+  // a Map, so a type named "toString" or "constructor" is unknown (as a plain object it passed the check,
   // the row size became a string, the size check compared NaN and was skipped)
   const SZ = new Map([["char", 1], ["uchar", 1], ["int8", 1], ["uint8", 1], ["short", 2], ["ushort", 2], ["int16", 2], ["uint16", 2], ["int", 4], ["uint", 4], ["int32", 4], ["uint32", 4], ["float", 4], ["float32", 4], ["double", 8], ["float64", 8]]);
   const isF = (t) => /float|double/.test(t);
   const vEl = els.find((e) => e.name === "vertex"), fEl = els.find((e) => e.name === "face");
   if (!vEl) throw new Error("That PLY file has no points.");
-  // jumpstart-3d: every count is bounded by the lines or bytes really in the file before anything is allocated
+  // every count is bounded by the lines or bytes really in the file before anything is allocated
   for (const e of els) if (e.count > 0 && !e.props.length) throw damaged("PLY", "an element with no properties");
   let body = null;
   if (fmt === "ascii") {
@@ -88,7 +88,7 @@ function readPLY(u8, max) {
     let need = 0;
     for (const e of els) {
       let row = 0;
-      for (const p of e.props) { const t = p.list ? [p.ct, p.it] : [p.t]; if (!t.every((x) => SZ.has(x))) throw damaged("PLY", "an unknown number type"); row += SZ.get(t[0]); } // jumpstart-3d: Map lookups
+      for (const p of e.props) { const t = p.list ? [p.ct, p.it] : [p.t]; if (!t.every((x) => SZ.has(x))) throw damaged("PLY", "an unknown number type"); row += SZ.get(t[0]); } // Map lookups
       need += e.count * row;
     }
     if (need > u8.length - end) throw damaged("PLY", "the header promises more than the file holds");
@@ -109,7 +109,7 @@ function readPLY(u8, max) {
   };
   const addFace = (f) => { for (let k = 1; k + 1 < f.length; k++) tris.push(f[0], f[k], f[k + 1]); };
   if (fmt === "ascii") {
-    let li = 0; // jumpstart-3d: body was read above, to bound the counts
+    let li = 0; // body was read above, to bound the counts
     for (const e of els) {
       for (let c = 0; c < e.count; c++) {
         while (li < body.length && !body[li].trim()) li++;
@@ -121,14 +121,14 @@ function readPLY(u8, max) {
   } else {
     const le = fmt === "binary_little_endian", dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
     let off = end;
-    const rd = (t) => { let v; switch (t) { case "char": case "int8": v = dv.getInt8(off); break; case "uchar": case "uint8": v = dv.getUint8(off); break; case "short": case "int16": v = dv.getInt16(off, le); break; case "ushort": case "uint16": v = dv.getUint16(off, le); break; case "int": case "int32": v = dv.getInt32(off, le); break; case "uint": case "uint32": v = dv.getUint32(off, le); break; case "float": case "float32": v = dv.getFloat32(off, le); break; default: v = dv.getFloat64(off, le); } off += SZ.get(t) || 4; return v; }; // jumpstart-3d: Map lookup
+    const rd = (t) => { let v; switch (t) { case "char": case "int8": v = dv.getInt8(off); break; case "uchar": case "uint8": v = dv.getUint8(off); break; case "short": case "int16": v = dv.getInt16(off, le); break; case "ushort": case "uint16": v = dv.getUint16(off, le); break; case "int": case "int32": v = dv.getInt32(off, le); break; case "uint": case "uint32": v = dv.getUint32(off, le); break; case "float": case "float32": v = dv.getFloat32(off, le); break; default: v = dv.getFloat64(off, le); } off += SZ.get(t) || 4; return v; }; // Map lookup
     for (const e of els) {
       const row = new Array(e.props.length);
       for (let c = 0; c < e.count; c++) {
         let face = null;
         for (let q = 0; q < e.props.length; q++) {
           const p = e.props[q];
-          if (p.list) { const n = rd(p.ct); if (!Number.isInteger(n) || n < 0 || off + n * SZ.get(p.it) > u8.length) throw damaged("PLY", "a list longer than the file"); const arr = new Array(n); for (let k = 0; k < n; k++) arr[k] = rd(p.it); if (/vertex_ind/.test(p.name)) face = arr; } // jumpstart-3d: bounded list
+          if (p.list) { const n = rd(p.ct); if (!Number.isInteger(n) || n < 0 || off + n * SZ.get(p.it) > u8.length) throw damaged("PLY", "a list longer than the file"); const arr = new Array(n); for (let k = 0; k < n; k++) arr[k] = rd(p.it); if (/vertex_ind/.test(p.name)) face = arr; } // bounded list
           else row[q] = rd(p.t);
         }
         if (e === vEl) take(row, c);
@@ -136,7 +136,7 @@ function readPLY(u8, max) {
       }
     }
   }
-  return { P, I: cleanTriangles(tris, nv), C, N, format: "PLY" }; // jumpstart-3d: only triangles whose corners are real points
+  return { P, I: cleanTriangles(tris, nv), C, N, format: "PLY" }; // only triangles whose corners are real points
 }
 
 // ------------------------------------------------------------------ OBJ
@@ -147,14 +147,14 @@ function readOBJ(txt, max) {
     if (line.startsWith("v ")) {
       const w = line.trim().split(/\s+/).map(Number);
       P.push(w[1], w[2], w[3]);
-      if (P.length > max * 3) throw tooMany(P.length / 3, max); // jumpstart-3d: point limit
+      if (P.length > max * 3) throw tooMany(P.length / 3, max); // point limit
       if (w.length >= 7) { hasC = true; const f = w[4] <= 1 && w[5] <= 1 && w[6] <= 1; C.push(toByte(w[4], f), toByte(w[5], f), toByte(w[6], f)); } else C.push(200, 200, 200);
     } else if (line.startsWith("f ")) {
       const ids = line.trim().split(/\s+/).slice(1).map((s) => { const v = parseInt(s, 10); return v < 0 ? P.length / 3 + v : v - 1; });
       for (let k = 1; k + 1 < ids.length; k++) I.push(ids[0], ids[k], ids[k + 1]);
     }
   }
-  return { P: new Float32Array(P), I: cleanTriangles(I, P.length / 3), C: hasC ? Uint8Array.from(C) : null, format: "OBJ" }; // jumpstart-3d: only real corners
+  return { P: new Float32Array(P), I: cleanTriangles(I, P.length / 3), C: hasC ? Uint8Array.from(C) : null, format: "OBJ" }; // only real corners
 }
 
 // ------------------------------------------------------------------ point lists
@@ -167,7 +167,7 @@ function readXYZ(txt, max) {
     const v = w.map(Number);
     if (!cols) cols = v.length;
     P.push(v[0], v[1], v[2]);
-    if (P.length > max * 3) throw tooMany(P.length / 3, max); // jumpstart-3d: point limit
+    if (P.length > max * 3) throw tooMany(P.length / 3, max); // point limit
     // x y z r g b (0..255 or 0..1), x y z nx ny nz, x y z r g b nx ny nz, PTS: x y z intensity r g b
     let c = null, n = null;
     if (cols === 6) { if (Math.abs(v[3]) <= 1 && Math.abs(v[4]) <= 1 && Math.abs(v[5]) <= 1 && (v[3] < 0 || v[4] < 0 || v[5] < 0 || Math.hypot(v[3], v[4], v[5]) > 0.9)) n = v.slice(3, 6); else c = v.slice(3, 6); }
@@ -188,10 +188,10 @@ function readPCD(u8, max) {
   const F = field("FIELDS"), S = field("SIZE").map(Number), T = field("TYPE"), Cn = field("COUNT").map(Number);
   let n = +field("POINTS")[0] || +field("WIDTH")[0] * (+field("HEIGHT")[0] || 1);
   const ixyz = ["x", "y", "z"].map((k) => F.indexOf(k)), irgb = F.indexOf("rgb") >= 0 ? F.indexOf("rgb") : F.indexOf("rgba");
-  // jumpstart-3d: the point count is a whole number, bounded by the lines or bytes really there before anything is allocated
+  // the point count is a whole number, bounded by the lines or bytes really there before anything is allocated
   if (!Number.isInteger(n) || n < 0) throw damaged("PCD", "the point count isn't a whole number");
   if (ixyz.some((i) => i < 0)) throw new Error("That PCD file has no x y z fields.");
-  // jumpstart-3d: compressed or unknown data is refused here, before the points are allocated (it was refused after)
+  // compressed or unknown data is refused here, before the points are allocated (it was refused after)
   if (dataKind === "binary_compressed") throw new Error("Compressed PCD files can't be read: save it as text or binary PCD, or as PLY.");
   if (dataKind !== "ascii" && dataKind !== "binary") throw new Error("That PCD file's data kind (" + dataKind.slice(0, 30) + ") can't be read: save it as text or binary PCD, or as PLY.");
   const dataAt = m.index + m[0].length;
@@ -213,13 +213,13 @@ function readPCD(u8, max) {
   const C = irgb >= 0 ? new Uint8Array(n * 3) : null;
   const setRGB = (p, v) => { C[p * 3] = (v >> 16) & 255; C[p * 3 + 1] = (v >> 8) & 255; C[p * 3 + 2] = v & 255; };
   if (dataKind === "ascii") {
-    for (let p = 0; p < n; p++) { // jumpstart-3d: body and n read above
+    for (let p = 0; p < n; p++) { // body and n read above
       const w = body[p].trim().split(/\s+/);
       for (let k = 0; k < 3; k++) P[p * 3 + k] = +w[ixyz[k]];
       if (C) { const f = new DataView(new ArrayBuffer(4)); if (T[irgb] === "F") { f.setFloat32(0, +w[irgb], true); setRGB(p, f.getUint32(0, true)); } else setRGB(p, +w[irgb]); }
     }
   } else if (dataKind === "binary") {
-    const dv = new DataView(u8.buffer, u8.byteOffset + dataAt); // jumpstart-3d: offs and rs worked out (and checked) above
+    const dv = new DataView(u8.buffer, u8.byteOffset + dataAt); // offs and rs worked out (and checked) above
     for (let p = 0; p < n; p++) {
       for (let k = 0; k < 3; k++) { const o = p * rs + offs[ixyz[k]]; P[p * 3 + k] = S[ixyz[k]] === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true); }
       if (C) setRGB(p, dv.getUint32(p * rs + offs[irgb], true));
@@ -238,14 +238,14 @@ function dropNaN(s) {
 }
 
 // ------------------------------------------------------------------ GLB (glTF binary)
-// jumpstart-3d: the accessor kinds GLB scans use, and the most nodes one file may visit
+// the accessor kinds GLB scans use, and the most nodes one file may visit
 const GLTF_TYPES = new Map([["SCALAR", 1], ["VEC2", 2], ["VEC3", 3], ["VEC4", 4]]);
 const GLTF_COMPONENTS = new Map([[5126, Float32Array], [5125, Uint32Array], [5123, Uint16Array], [5121, Uint8Array]]);
 const GLB_VISITS = 100000;
 async function readGLB(u8, max) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   let off = 12, json = null, bin = null;
-  while (off + 8 <= u8.length) { // jumpstart-3d: a chunk header must fit
+  while (off + 8 <= u8.length) { // a chunk header must fit
     const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
     const chunk = u8.subarray(off + 8, off + 8 + len);
     if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(chunk));
@@ -253,7 +253,7 @@ async function readGLB(u8, max) {
     off += 8 + len;
   }
   if (!json || !bin) throw new Error("That GLB file is empty.");
-  // jumpstart-3d: an accessor must be of a known kind and lie inside its buffer view, and the view inside the BIN chunk,
+  // an accessor must be of a known kind and lie inside its buffer view, and the view inside the BIN chunk,
   // before anything is allocated (lookups through Maps, so a type like "constructor" is just unknown)
   const whole = (v) => Number.isInteger(v) && v >= 0;
   const acc = (i) => {
@@ -280,7 +280,7 @@ async function readGLB(u8, max) {
   const textureOf = async (mat) => {
     const t = mat && mat.pbrMetallicRoughness && mat.pbrMetallicRoughness.baseColorTexture;
     if (!t || typeof createImageBitmap === "undefined") return null;
-    // jumpstart-3d: a texture, image or view that isn't there (or lies outside the file) just means no colors
+    // a texture, image or view that isn't there (or lies outside the file) just means no colors
     const tx = Array.isArray(json.textures) && whole(t.index) ? json.textures[t.index] : null, src = tx && tx.source;
     if (!whole(src)) return null;
     if (images.has(src)) return images.get(src);
@@ -302,7 +302,7 @@ async function readGLB(u8, max) {
     const [x, y, z, w] = r;
     return [(1 - 2 * (y * y + z * z)) * s[0], 2 * (x * y + z * w) * s[0], 2 * (x * z - y * w) * s[0], 0, 2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0, 2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0, t[0], t[1], t[2], 1];
   };
-  // jumpstart-3d: a node is skipped when it is already on the path from the root (a loop), past 32 levels deep, or
+  // a node is skipped when it is already on the path from the root (a loop), past 32 levels deep, or
   // after GLB_VISITS nodes in all (shared children); the points in all are capped at `max`
   const onPath = new Set();
   let visits = 0;
@@ -328,23 +328,23 @@ async function readGLB(u8, max) {
         else if (tex) { hasC = true; const u = ((uv.v[c * 2] % 1) + 1) % 1, v = ((uv.v[c * 2 + 1] % 1) + 1) % 1; const px = Math.min(tex.W - 1, Math.floor(u * tex.W)), py = Math.min(tex.H - 1, Math.floor(v * tex.H)), i = (py * tex.W + px) * 4; C.push(tex.d[i], tex.d[i + 1], tex.d[i + 2]); }
         else C.push(toByte(fac[0], true), toByte(fac[1], true), toByte(fac[2], true));
       }
-      if (prim.indices != null) { const ix = cleanTriangles(acc(prim.indices).v, pos.v.length / 3); if (ix) for (let k = 0; k < ix.length; k++) I.push(base + ix[k]); } // jumpstart-3d: indices inside this primitive's points
+      if (prim.indices != null) { const ix = cleanTriangles(acc(prim.indices).v, pos.v.length / 3); if (ix) for (let k = 0; k < ix.length; k++) I.push(base + ix[k]); } // indices inside this primitive's points
       else if ((prim.mode ?? 4) === 4) for (let k = 0; k < pos.v.length / 3; k++) I.push(base + k);
     }
-    onPath.add(ni); // jumpstart-3d: loop guard
+    onPath.add(ni); // loop guard
     for (const c of Array.isArray(n.children) ? n.children : []) await walk(c, M);
     onPath.delete(ni);
   };
   const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-  const scene = (Array.isArray(json.scenes) && (json.scenes[json.scene || 0] || json.scenes[0])) || { nodes: (Array.isArray(json.nodes) ? json.nodes : []).map((_, i) => i) }; // jumpstart-3d: a missing scene or node list
+  const scene = (Array.isArray(json.scenes) && (json.scenes[json.scene || 0] || json.scenes[0])) || { nodes: (Array.isArray(json.nodes) ? json.nodes : []).map((_, i) => i) }; // a missing scene or node list
   for (const ni of Array.isArray(scene.nodes) ? scene.nodes : []) await walk(ni, ID);
-  return { P: new Float32Array(P), I: cleanTriangles(I, P.length / 3), C: hasC ? Uint8Array.from(C) : null, format: "GLB" }; // jumpstart-3d: clean triangles
+  return { P: new Float32Array(P), I: cleanTriangles(I, P.length / 3), C: hasC ? Uint8Array.from(C) : null, format: "GLB" }; // clean triangles
 }
 
 // ------------------------------------------------------------------ saving
 export function writePLY(V, I, C) {
   const nv = V.length / 3, nt = I ? I.length / 3 : 0;
-  const hdr = `ply\nformat binary_little_endian 1.0\ncomment JumpStart 3D Scan Studio\nelement vertex ${nv}\nproperty float x\nproperty float y\nproperty float z\n${C ? "property uchar red\nproperty uchar green\nproperty uchar blue\n" : ""}element face ${nt}\nproperty list uchar int vertex_indices\nend_header\n`;
+  const hdr = `ply\nformat binary_little_endian 1.0\ncomment Partwise CAD Scan Studio\nelement vertex ${nv}\nproperty float x\nproperty float y\nproperty float z\n${C ? "property uchar red\nproperty uchar green\nproperty uchar blue\n" : ""}element face ${nt}\nproperty list uchar int vertex_indices\nend_header\n`;
   const h = new TextEncoder().encode(hdr), vs = 12 + (C ? 3 : 0);
   const buf = new ArrayBuffer(h.length + nv * vs + nt * 13), dv = new DataView(buf);
   new Uint8Array(buf).set(h);
@@ -354,14 +354,14 @@ export function writePLY(V, I, C) {
   return new Uint8Array(buf);
 }
 export function writeOBJ(V, I, C) {
-  const out = ["# JumpStart 3D Scan Studio (vertex colors: x y z r g b)"];
+  const out = ["# Partwise CAD Scan Studio (vertex colors: x y z r g b)"];
   for (let p = 0; p < V.length / 3; p++) out.push(`v ${V[p * 3].toFixed(4)} ${V[p * 3 + 1].toFixed(4)} ${V[p * 3 + 2].toFixed(4)}` + (C ? ` ${(C[p * 3] / 255).toFixed(3)} ${(C[p * 3 + 1] / 255).toFixed(3)} ${(C[p * 3 + 2] / 255).toFixed(3)}` : ""));
   for (let t = 0; t < I.length; t += 3) out.push(`f ${I[t] + 1} ${I[t + 1] + 1} ${I[t + 2] + 1}`);
   return new TextEncoder().encode(out.join("\n") + "\n");
 }
 export function writeSTL(V, I) {
   const nt = I.length / 3, buf = new ArrayBuffer(84 + nt * 50), dv = new DataView(buf);
-  new Uint8Array(buf).set(new TextEncoder().encode("JumpStart 3D Scan Studio"));
+  new Uint8Array(buf).set(new TextEncoder().encode("Partwise CAD Scan Studio"));
   dv.setUint32(80, nt, true);
   let o = 84;
   for (let t = 0; t < nt; t++) {

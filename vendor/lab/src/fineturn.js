@@ -1,4 +1,4 @@
-// jumpstart-3d: fine rotation (issue #87). A "Turn" control in the status bar, beside the unit switch: pick an axis and a step
+// fine rotation (issue #87). A "Turn" control in the status bar, beside the unit switch: pick an axis and a step
 // (15, 5, 1, 0.5 or 0.1 degrees); − and + turn the selected shapes by that step and are big enough for a finger; Snap back
 // lines the shape up with the grid again (the nearest right-angle position, each shape in place about its own middle). The , and . keys use the same step.
 import * as THREE from "three";

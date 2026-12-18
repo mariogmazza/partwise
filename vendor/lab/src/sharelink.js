@@ -1,4 +1,4 @@
-// jumpstart-3d: share link. A small editable design travels in the part of a web address after the "#": nothing is
+// share link. A small editable design travels in the part of a web address after the "#": nothing is
 // uploaded, the browser never sends that part to a server, and no service stores it. Open/Export > Share link… makes the link;
 // opening a link (or pasting one into Import shared link) asks first and adds the design as a NEW one, never over the open one.
 //
@@ -19,7 +19,7 @@ import { GEAR_DEFAULTS } from "./gearlib.js";
 import { JIG_DEFAULTS } from "./jigs.js";
 import { pruneAssets, usedAssetEntries } from "./meshstore.js";
 import { cleanMarbleRun } from "./marbleguard.js";
-import { checkBendStep } from "./bendmath.js"; // jumpstart-3d: the JumpStart original 3.0.8.5 Bender steps open from links
+import { checkBendStep } from "./bendmath.js"; // the Partwise original 3.0.8.5 Bender steps open from links
 
 // ---------------------------------------------------------------- limits (named, and tested at their edges)
 export const LIMITS = {
@@ -32,18 +32,18 @@ export const LIMITS = {
   PAINT_FACES: 4096, NAME: 256, EXPR: 512, STRING: 2048, ASSET_BYTES: 256 * 1024,
   // the most the app's own controls allow (advanced.js pattern box, beginner.js sliders, kernel.js coil and thread), so a link cannot ask the engine for more
   REPEAT: 200, REPEAT_TOTAL: 2000, CIRCULAR: 360, TURNS: 400, MEASURE: 1e5, SIDES: 24, PYRAMID_SIDES: 12, POINTS: 16,
-  // jumpstart-3d: the JumpStart original 2.9.3 parts. Browser folders; a rack of at most 400 teeth; outline pieces across the whole design; the pairs of
+  // the JumpStart original 2.9.3 parts. Browser folders; a rack of at most 400 teeth; outline pieces across the whole design; the pairs of
   // outline pieces the crossing check may compare before it gives up (a real gear needs a few per piece). Box Maker: compartments x bins.
   FOLDERS: 256, FOLDER_NAME: 60, RACK_TEETH: 400, OUTLINE_SEGMENTS: 20000, OUTLINE_PAIRS: 4e6, OUTLINE_HOLES: 16, BIN_WORK: 1600,
 };
-const SITE = "https://maxsikorski.github.io/jumpstart-3d/"; // the community website; a file:// copy shares this address, never its own path
+const SITE = "https://mariogmazza.github.io/partwise/workshop/index.html"; // a file:// copy shares this address, never its own path
 const PREFIX = "js3d=";
 const MAX_PROBLEM = "This design is too large for a reliable share link. Send a project file instead.";
 
 export class ShareError extends Error {
   constructor(kind, message) { super(message); this.kind = kind; } // kind: damaged | unsupported | toolarge | newer
 }
-const damaged = (why) => new ShareError("damaged", "This link is damaged or is not a JumpStart 3D design link" + (why ? " (" + why + ")" : "") + ".");
+const damaged = (why) => new ShareError("damaged", "This link is damaged or is not a Partwise CAD design link" + (why ? " (" + why + ")" : "") + ".");
 const tooBig = (m) => new ShareError("toolarge", m || "This link is too large to open safely.");
 const unsupported = (what) => new ShareError("unsupported", "This design uses something a link can't carry (" + what + "). Use a project file for this design.");
 
@@ -129,7 +129,7 @@ export function parseFragment(frag) {
   if (frag.length > LIMITS.FRAGMENT) throw tooBig("This link is too long to open safely.");
   const m = /^js3d=v([^.]*)\.([^.]*)\.(.*)$/.exec(frag);
   if (!m) throw damaged("not a design link");
-  if (m[1] !== "1") throw new ShareError("newer", "This link was made by a different version of JumpStart 3D (link format v" + m[1].slice(0, 8).replace(/[^A-Za-z0-9]/g, "") + "). Ask for a project file, or update the app.");
+  if (m[1] !== "1") throw new ShareError("newer", "This link was made by a different version of Partwise CAD (link format v" + m[1].slice(0, 8).replace(/[^A-Za-z0-9]/g, "") + "). Ask for a project file, or update the app.");
   if (m[2] !== "d" && m[2] !== "j") throw damaged("unknown compression");
   if (!/^[A-Za-z0-9_-]*$/.test(m[3])) throw damaged("bad character");
   return { codec: m[2], payload: m[3] };
@@ -207,12 +207,12 @@ const DOC_KEYS = new Set(["v", "id", "name", "mode", "created", "seq", "grid", "
 const PIPE_COIL_SECTIONS = new Set(["circle", "square", "triangle", "triangle-in", "rect", "rounded", "oval", "half", "pentagon", "hexagon", "octagon", "star", "cross"]);
 // the part kinds of the Fasteners dialog (FASTENER_KINDS in fasteners.js, which this module does not import; test/sharelink.test.mjs compares)
 export const FASTENER_KINDS = new Set(["hexbolt", "shcs", "button", "flat", "set", "wood", "rod", "nut", "nyloc", "sqnut", "washer", "lockw", "insert", "dowel", "cutter"]);
-const BODY_KEYS = new Set(["id", "name", "seq", "color", "hole", "hidden", "m", "node", "brick", "media", "locked", "fastener", "bin", "binLid", "binPart", "hinge", "hingePart", "gear", "gearPart", "folder", "jig", "jigPart", "kit", "autoform", "scan"]); // autoform, scan: jumpstart-3d: a formed sheet's settings (bender.js) and a scan's triangle count (scanstudio.js), the JumpStart original 3.0.8.62 // kit: jumpstart-3d: the shape library object a body came from (the JumpStart original 3.0.8.5) // fastener: the Fasteners dialog's settings (the JumpStart original 2.7.8, with our thread fit)
+const BODY_KEYS = new Set(["id", "name", "seq", "color", "hole", "hidden", "m", "node", "brick", "media", "locked", "fastener", "bin", "binLid", "binPart", "hinge", "hingePart", "gear", "gearPart", "folder", "jig", "jigPart", "kit", "autoform", "scan"]); // autoform, scan: jumpstart-3d: a formed sheet's settings (bender.js) and a scan's triangle count (scanstudio.js), the Partwise original 3.0.8.62 // kit: jumpstart-3d: the shape library object a body came from (the Partwise original 3.0.8.5) // fastener: the Fasteners dialog's settings (the Partwise original 2.7.8, with our thread fit)
 const NODE_TYPES = new Set(["prim", "extrude", "revolve", "sweep", "pipe", "coil", "group", "loft", "mirror", "placed", "mesh", "step"]);
-const NODE_KEYS = new Set(["t", "id", "name", "color", "hidden", "kind", "p", "mods", "exprs", "exprUnits", "children", "sketch", "profiles", "dist", "mode", "dist2", "axis", "axisWorld", "angle", "path", "orient", "taper", "tilt", "tiltDir", "twist", "chain", "section", "size", "size2", "cr", "points", "inner", "arm", "rot", "hollow", "wall", "edgeSegs", "railEdgeSegs", "railScale", "sections", "rail", "ruled", "closed", "src", "srcM", "srcBody", "plane", "asset", "k", "left", "pitch", "turns", "pos", "d", "h", "stretch", "keepPos", "regions", "op", "parts", "bottom", "firstPart", "fullDetail", "multi"]); // multi: jumpstart-3d: a multicolor group (the JumpStart original 3.0.8.5)
+const NODE_KEYS = new Set(["t", "id", "name", "color", "hidden", "kind", "p", "mods", "exprs", "exprUnits", "children", "sketch", "profiles", "dist", "mode", "dist2", "axis", "axisWorld", "angle", "path", "orient", "taper", "tilt", "tiltDir", "twist", "chain", "section", "size", "size2", "cr", "points", "inner", "arm", "rot", "hollow", "wall", "edgeSegs", "railEdgeSegs", "railScale", "sections", "rail", "ruled", "closed", "src", "srcM", "srcBody", "plane", "asset", "k", "left", "pitch", "turns", "pos", "d", "h", "stretch", "keepPos", "regions", "op", "parts", "bottom", "firstPart", "fullDetail", "multi"]); // multi: jumpstart-3d: a multicolor group (the Partwise original 3.0.8.5)
 const PRIM_KINDS = new Set(["box", "cylinder", "tube", "cone", "pyramid", "prism", "wedge", "sphere", "hemisphere", "torus", "text", "star", "heart", "roof", "roundroof", "paraboloid", "gem", "capsule", "arrow", "spring"]);
 const CHILD_KEYS = new Set(["node", "m", "hole", "color", "name", "hidden", "id", "seq"]);
-const MOD_TYPES = new Set(["fillopen", "fillet", "chamfer", "hole", "bool", "keeppiece", "halfspace", "sketchsplit", "splitface", "offset", "shell", "emboss", "facepat", "thread", "scale", "pattern", "bend"]); // bend: jumpstart-3d: Fold and Curve (the JumpStart original 3.0.8.5)
+const MOD_TYPES = new Set(["fillopen", "fillet", "chamfer", "hole", "bool", "keeppiece", "halfspace", "sketchsplit", "splitface", "offset", "shell", "emboss", "facepat", "thread", "scale", "pattern", "bend"]); // bend: jumpstart-3d: Fold and Curve (the Partwise original 3.0.8.5)
 const MOD_KEYS = new Set(["keep", "id", "seq", "t", "exprs", "exprUnits", "angle", "at", "ax1", "ax2", "cax", "cbDepth", "cbDia", "center", "chain", "smart", "clear", "closed", "cn", "count", "csAngle", "csDia", "curves", "d", "depth", "dia", "dir", "edges", "face", "faces", "feats", "flip", "k", "kind", "left", "length", "m", "mode", "n", "n1", "n2", "o", "op", "p", "piece", "pitch", "plane", "poly", "r", "s1", "s2", "sets", "side", "sym", "th", "through", "tip", "tool", "what", "size", "x", "str", "font", "along", "mirror", "reverse", "sketch", "tapped", "hidden", "src", "sole", "rib", "kh", "u", "sgn", "f", "pos", "a", "b", "q", "dirName"]); // u … dirName: jumpstart-3d: bend steps
 const SKETCH_KEYS = new Set(["id", "name", "seq", "plane", "pts", "ents", "hidden", "onBody", "faceCenter", "fromFace", "cons", "image"]);
 const ENT_KEYS = {
@@ -237,9 +237,9 @@ function positive(v, what) { if (!(num(v, what) > 0 && v <= LIMITS.MEASURE)) thr
 function nonnegative(v, what) { if (!(num(v, what) >= 0 && v <= LIMITS.MEASURE)) throw damaged(what); }
 function count(v, max, what) { if (!Number.isInteger(v) || v < 1 || v > max) throw damaged(what); }
 
-// jumpstart-3d: an extrude that carries its outline: { regions: [{ outer: [segment], holes?: [[segment]] }], plane: { o, x, n }, dist, mode }.
+// an extrude that carries its outline: { regions: [{ outer: [segment], holes?: [[segment]] }], plane: { o, x, n }, dist, mode }.
 // Segments are lines { t, a, b } and three-point arcs { t, a, b, m } in the plane (what bins.js writes); nothing else reaches the kernel.
-// jumpstart-3d: the JumpStart original 2.9.3 gears add a loop that is one whole circle { t: "circle", c, r } (a bore, a ring's rim, a lightening hole).
+// the JumpStart original 2.9.3 gears add a loop that is one whole circle { t: "circle", c, r } (a bore, a ring's rim, a lightening hole).
 // Every loop must be closed, every piece must have length, and no loop may cross or touch itself (except neighbours at their shared end):
 // the kernel makes each loop a face, and a loop that crosses itself is no face. How the holes lie against the outer loop and each other is
 // left to the kernel, which cuts each hole from the outline as a flat boolean: the app makes such outlines itself (a big gear's lightening
@@ -288,7 +288,7 @@ function inlineExtrude(n, ctx) {
   }
   const pl = obj(n.plane, "an outline plane"); allow(pl, new Set(["o", "x", "n"]), "an outline plane");
   vec(pl.o, 3, "plane"); if (pl.o.some((x) => Math.abs(x) > LIMITS.MEASURE)) throw damaged("plane"); normal(pl.x, "plane direction"); normal(pl.n, "plane normal");
-  // jumpstart-3d: the plane's x must lie across n, not along it (no plane can be built from two parallel directions)
+  // the plane's x must lie across n, not along it (no plane can be built from two parallel directions)
   if (Math.abs(pl.x[0] * pl.n[0] + pl.x[1] * pl.n[1] + pl.x[2] * pl.n[2]) / (Math.hypot(...pl.x) * Math.hypot(...pl.n)) > 0.999) throw damaged("plane direction");
   if (!(Math.abs(num(n.dist, "a distance")) <= LIMITS.MEASURE)) throw damaged("a distance");
   if (n.mode !== undefined && !["one", "sym", "two"].includes(n.mode)) throw damaged("an extrude mode");
@@ -405,7 +405,7 @@ function scan(root) {
 }
 
 // a number is finite, and no length is bigger than the app's own controls take (not the clock, counters or version numbers)
-const NOT_LENGTHS = new Set(["created", "seq", "ver", "_updated", "tris"]); // jumpstart-3d: tris: a scan's triangle count (body.scan)
+const NOT_LENGTHS = new Set(["created", "seq", "ver", "_updated", "tris"]); // tris: a scan's triangle count (body.scan)
 const tooLarge = () => tooBig("This design has a measurement larger than a link can open safely (over 100,000 mm). Use a project file for this design.");
 function measure(key, x) {
   if (!Number.isFinite(x)) throw damaged("a number is not finite");
@@ -512,14 +512,14 @@ export function validateEnvelope(env) {
       else if (e.t === "point") needP(e.p);
       else if (e.t === "text") { needP(e.p); text(e.str, "text", LIMITS.STRING); num(e.size, "text size"); if (e.angle !== undefined) num(e.angle, "angle"); if (e.font !== undefined) text(e.font, "font", 32); }
     }
-    const cid = new Set(), pinned = new Set(); // jumpstart-3d: fixed constraint (pinned: points already held by a Fixed or an origin pin)
+    const cid = new Set(), pinned = new Set(); // fixed constraint (pinned: points already held by a Fixed or an origin pin)
     for (const c of cons) {
       obj(c, "a constraint"); allow(c, CON_KEYS, "a constraint");
       if (typeof c.t !== "string" || !CON_TYPES.has(c.t)) throw unsupported("a " + String(c.t).slice(0, 16).replace(/[^\w ]/g, "?") + " constraint");
       id(c.id, "a constraint id"); if (cid.has(c.id)) throw damaged("duplicate constraint id"); cid.add(c.id);
       for (const k of ["p", "p1", "p2"]) if (c[k] !== undefined && c[k] !== null) needP(c[k]);
       for (const k of ["e", "e1", "e2"]) if (c[k] !== undefined && c[k] !== null && (typeof c[k] !== "string" || !eid.has(c[k]))) throw damaged("a constraint points at a missing shape");
-      if (c.t === "fixed" || c.t === "origin") { // jumpstart-3d: fixed constraint: a point is held once, and never one that is projected from a body
+      if (c.t === "fixed" || c.t === "origin") { // fixed constraint: a point is held once, and never one that is projected from a body
         if (c.t === "fixed") { needP(c.p); num(c.x, "fixed x"); num(c.y, "fixed y"); }
         if (pinned.has(c.p)) throw damaged("a point that is fixed twice");
         pinned.add(c.p);
@@ -528,11 +528,11 @@ export function validateEnvelope(env) {
       if (c.expr !== undefined) text(c.expr, "a dimension expression", LIMITS.EXPR);
       if (c.unit !== undefined && !UNITS.has(c.unit)) throw damaged("a dimension unit");
       if (c.name !== undefined) text(c.name, "a dimension name", 64);
-      if (c.sg !== undefined && c.sg !== 1 && c.sg !== -1) throw damaged("an angle direction"); // jumpstart-3d: sketch solver
+      if (c.sg !== undefined && c.sg !== 1 && c.sg !== -1) throw damaged("an angle direction"); // sketch solver
     }
     if (s.image !== undefined) {
       obj(s.image, "a sketch picture"); allow(s.image, new Set(["src", "name", "w", "h", "cx", "cy", "rot", "opacity"]), "a sketch picture");
-      if (s.image.src !== null) { text(s.image.src, "a picture", LIMITS.JSON_BYTES); image(s.image.src, "a sketch picture"); } // jumpstart-3d: preserve a quarantined picture placement
+      if (s.image.src !== null) { text(s.image.src, "a picture", LIMITS.JSON_BYTES); image(s.image.src, "a sketch picture"); } // preserve a quarantined picture placement
       if (ctx.assetBytes > LIMITS.ASSET_BYTES) throw tooBig("The pictures and imported models in this design are too big for a link.");
       for (const k of ["w", "h", "cx", "cy", "rot", "opacity"]) if (s.image[k] !== undefined) num(s.image[k], "a picture " + k);
     }
@@ -543,7 +543,7 @@ export function validateEnvelope(env) {
   const planes = arr(doc.planes === undefined ? [] : doc.planes, "planes", LIMITS.SKETCHES), plid = new Set();
   for (const p of planes) { obj(p, "a plane"); allow(p, PLANE_KEYS, "a plane"); id(p.id, "a plane id"); if (plid.has(p.id)) throw damaged("duplicate plane id"); plid.add(p.id); if (p.name !== undefined) text(p.name, "a plane name"); }
 
-  // jumpstart-3d: the JumpStart original 2.9.3 Browser folders: flat (no folder inside a folder), shown as text only
+  // the JumpStart original 2.9.3 Browser folders: flat (no folder inside a folder), shown as text only
   const folders = arr(doc.folders === undefined ? [] : doc.folders, "folders", LIMITS.FOLDERS), fid = new Set();
   for (const f of folders) {
     obj(f, "a folder"); allow(f, new Set(["id", "name", "open"]), "a folder");
@@ -559,12 +559,12 @@ export function validateEnvelope(env) {
     id(b.id, "a body id"); if (bid.has(b.id)) throw damaged("duplicate body id"); bid.add(b.id);
     text(b.name, "a body name"); num(b.seq, "a body number");
     if (typeof b.color !== "string" || !COLOR.test(b.color)) throw damaged("a body colour");
-    if (b.kit !== undefined) text(b.kit, "a shape library name", 64); // jumpstart-3d: kits
-    if (b.autoform !== undefined) { // jumpstart-3d: an Autoform sheet { t, gap, margin } in mm (the dialog offers 0.2-10, 0-10 and 0-50); nothing reads it back yet, so only plain, sane numbers
+    if (b.kit !== undefined) text(b.kit, "a shape library name", 64); // kits
+    if (b.autoform !== undefined) { // an Autoform sheet { t, gap, margin } in mm (the dialog offers 0.2-10, 0-10 and 0-50); nothing reads it back yet, so only plain, sane numbers
       const a = obj(b.autoform, "an Autoform sheet"); allow(a, new Set(["t", "gap", "margin"]), "an Autoform sheet");
       if (!(num(a.t, "an Autoform sheet thickness") > 0 && a.t <= 100) || !(num(a.gap, "an Autoform sheet gap") >= 0 && a.gap <= 100) || !(num(a.margin, "an Autoform sheet flange") >= 0 && a.margin <= 1000)) throw damaged("an Autoform sheet");
     }
-    if (b.scan !== undefined) { // jumpstart-3d: a scan added to the design { tris }: its triangle count, a whole number
+    if (b.scan !== undefined) { // a scan added to the design { tris }: its triangle count, a whole number
       const sc = obj(b.scan, "a scan"); allow(sc, new Set(["tris"]), "a scan");
       if (!Number.isInteger(sc.tris) || sc.tris < 0 || sc.tris > 1e9) throw damaged("a scan's triangle count");
     }
@@ -590,7 +590,7 @@ export function validateEnvelope(env) {
       for (const k of ["threads", "left"]) if (fa[k] !== undefined) bool(fa[k], k);
     }
     if (b.bin !== undefined && (b.binLid !== undefined || b.binPart !== undefined) || b.binLid !== undefined && b.binPart !== undefined || b.hinge !== undefined && b.hingePart !== undefined) throw damaged("conflicting part roles");
-    // jumpstart-3d: the JumpStart original 2.9.3 gear sets: the first gear holds the set (gear), every other gear points back at it (gearPart)
+    // the JumpStart original 2.9.3 gear sets: the first gear holds the set (gear), every other gear points back at it (gearPart)
     if ((b.gear !== undefined || b.gearPart !== undefined) && ["bin", "binLid", "binPart", "hinge", "hingePart", "gear", "gearPart"].filter((k) => b[k] !== undefined).length > 1) throw damaged("conflicting part roles");
     if (b.folder !== undefined && (typeof b.folder !== "string" || !fid.has(b.folder))) throw damaged("a body in a missing folder");
     if (b.gear !== undefined) gearSettings(b.gear);
@@ -600,7 +600,7 @@ export function validateEnvelope(env) {
     for (const k of ["binLid", "binPart", "hingePart", "gearPart", "jigPart"]) if (b[k] !== undefined) ref(b[k]);
     if (b.bin !== undefined) {
       const o = obj(b.bin, "a bin");
-      allow(o, new Set(["w", "d", "h", "cols", "rows", "wall", "divider", "floor", "radius", "shape", "inner", "scoop", "scoopR", "label", "labelW", "stack", "foot", "lid", "lidT", "clear", "lidId", "style", "units", "lock", "caseT", "pull", "hinge", "doorPull", "layout", "ids", "across", "sideLock", "doorCatch", "clips", "plates", "gplates", "plateFit", "dvFit"]), "a bin"); // jumpstart-3d: the JumpStart original 2.9.5 cases (drawer, tilt bin, door), stacking and the ids of the set's other bodies; 2.9.8 grids (across) and side joints (sideLock); 2.9.8.1 door catch (doorCatch)
+      allow(o, new Set(["w", "d", "h", "cols", "rows", "wall", "divider", "floor", "radius", "shape", "inner", "scoop", "scoopR", "label", "labelW", "stack", "foot", "lid", "lidT", "clear", "lidId", "style", "units", "lock", "caseT", "pull", "hinge", "doorPull", "layout", "ids", "across", "sideLock", "doorCatch", "clips", "plates", "gplates", "plateFit", "dvFit"]), "a bin"); // the Partwise original 2.9.5 cases (drawer, tilt bin, door), stacking and the ids of the set's other bodies; 2.9.8 grids (across) and side joints (sideLock); 2.9.8.1 door catch (doorCatch)
       for (const k of ["w", "d", "h", "wall", "divider", "floor", "scoopR", "labelW", "foot", "lidT", "caseT"]) if (o[k] !== undefined) positive(o[k], k);
       for (const k of ["radius", "inner", "clear"]) if (o[k] !== undefined) nonnegative(o[k], k);
       for (const k of ["cols", "rows"]) if (o[k] !== undefined) count(o[k], 20, k);
@@ -608,20 +608,20 @@ export function validateEnvelope(env) {
       if (o.shape !== undefined && !["square", "round", "hex"].includes(o.shape)) throw damaged("a bin shape");
       if (o.lidId != null) ref(o.lidId);
       if (o.units !== undefined) count(o.units, 8, "units");
-      if (o.across !== undefined) count(o.across, 8, "across"); // jumpstart-3d: 2.9.8 grids, 1 to 8 across like bins.js
+      if (o.across !== undefined) count(o.across, 8, "across"); // 2.9.8 grids, 1 to 8 across like bins.js
       for (const [k, list] of [["style", ["bin", "drawer", "tilt", "door"]], ["lock", ["dovetail", "pegs", "none"]], ["sideLock", ["dovetail", "pegs", "none"]], ["pull", ["bar", "knob", "notch"]], ["hinge", ["left", "right"]], ["doorPull", ["knob", "hole", "bar"]], ["doorCatch", ["none", "light", "firm"]], ["layout", ["", "stack", "print"]], ["clips", ["none", "back"]], ["plates", ["none", "top", "side", "both"]], ["gplates", ["none", "under", "side", "both"]], ["plateFit", ["tight", "snug", "loose"]], ["dvFit", ["snug", "normal", "loose"]]]) if (o[k] !== undefined && !list.includes(o[k])) throw damaged("a bin " + k);
       if (o.ids !== undefined) {
         const e = Object.entries(obj(o.ids, "a bin set"));
-        // jumpstart-3d: up to 8 x 8 units (2.9.8 grids): bin1-bin63 or case1-case63, front0-front63, and a lid
+        // up to 8 x 8 units (2.9.8 grids): bin1-bin63 or case1-case63, front0-front63, and a lid
         if (e.length > LIMITS.BODIES - 1) throw damaged("a bin set");
         for (const [k, v] of e) { if (!/^(?:lid|(?:bin|case)(?:[1-9]|[1-5]\d|6[0-3])|front(?:\d|[1-5]\d|6[0-3])|(?:clip|plate|gplate)[1-9]\d{0,2})$/.test(k)) throw unsupported("a bin set has " + k.slice(0, 16).replace(/[^\w.-]/g, "?")); ref(v); }
         // one body per part: the same body under two keys, or a lid other than lidId, is not a set the app makes
         if (new Set(e.map(([, v]) => v)).size !== e.length) throw damaged("a bin set lists a body twice");
         if (o.ids.lid !== undefined && o.lidId != null && o.ids.lid !== o.lidId) throw damaged("a bin set has two lids");
-        // jumpstart-3d: build 31 review: no part numbered past the set (units high x across)
+        // build 31 review: no part numbered past the set (units high x across)
         for (const [k] of e) if (/^(?:bin|case|front)/.test(k) && +k.replace(/^\D+/, "") >= (o.units ?? 1) * (o.across ?? 1)) throw damaged("a bin set part past the end of the set");
       }
-      // jumpstart-3d: build 31 review: the compartments of every bin together (bins and drawers have columns and rows, a tilt bin columns)
+      // build 31 review: the compartments of every bin together (bins and drawers have columns and rows, a tilt bin columns)
       const style = o.style ?? "bin", cells = style === "bin" || style === "drawer" ? (o.cols ?? 1) * (o.rows ?? 1) : style === "tilt" ? (o.cols ?? 1) : 1;
       if (cells * (o.units ?? 1) * (o.across ?? 1) > LIMITS.BIN_WORK) throw tooBig(`This Box Maker set has more compartments than a link can open (at most ${LIMITS.BIN_WORK} in all). Use a project file for this design.`);
     }
@@ -652,7 +652,7 @@ export function validateEnvelope(env) {
       if (!matches(target)) throw damaged("part references do not agree");
     };
     if (b.bin) check(b.bin, "lidId", (target) => target.binLid === b.id || target.binPart === b.id);
-    if (b.bin && b.bin.ids) for (const k of Object.keys(b.bin.ids)) check(b.bin.ids, k, (target) => target.binPart === b.id || target.binLid === b.id); // jumpstart-3d: 2.9.5 sets: every part points back at the first body
+    if (b.bin && b.bin.ids) for (const k of Object.keys(b.bin.ids)) check(b.bin.ids, k, (target) => target.binPart === b.id || target.binLid === b.id); // 2.9.5 sets: every part points back at the first body
     if (b.hinge) for (const key of ["bId", "pinId"]) check(b.hinge, key, (target) => target.hingePart === b.id);
     check(b, "binLid", (target) => target.bin?.lidId === b.id);
     check(b, "binPart", (target) => !!target.bin && (target.bin.lidId === b.id || Object.values(target.bin.ids || {}).includes(b.id)));
@@ -667,7 +667,7 @@ export function validateEnvelope(env) {
   return doc;
 }
 
-// jumpstart-3d: painted 3MF. The 3D Print Sim's filaments (paint3mf.js): { slots: ["#rrggbb"], of: { bodyId: slot }, faces: { bodyId: { n, f: { face: slot } } } }
+// painted 3MF. The 3D Print Sim's filaments (paint3mf.js): { slots: ["#rrggbb"], of: { bodyId: slot }, faces: { bodyId: { n, f: { face: slot } } } }
 function printPaint(pp, bid) {
   obj(pp, "the print paint"); allow(pp, new Set(["slots", "of", "faces"]), "the print paint");
   const slots = arr(pp.slots, "the filaments", MAX_SLOTS), slot = (v) => { if (!Number.isInteger(v) || v < 0 || v >= slots.length) throw damaged("a filament number"); };
@@ -686,7 +686,7 @@ function printPaint(pp, bid) {
   }
 }
 
-// jumpstart-3d: the JumpStart original 2.9.3 gear sets (gearlib.js, the Gears dialog in advanced.js). The settings make a new set on Edit, so they are held
+// the JumpStart original 2.9.3 gear sets (gearlib.js, the Gears dialog in advanced.js). The settings make a new set on Edit, so they are held
 // to the dialog's own ranges even when the saved gears look harmless: gear { o: settings, ids: { role: body }, jids: { role: joint }, base, base0, spin }.
 const GEAR_KEYS = new Set(Object.keys(GEAR_DEFAULTS));
 const GEAR_ROLE_NAMES = new Set(["g1", "g2", "rk", "ring", "sun", "p0", "p1", "p2", "p3", "p4", "p5"]);
@@ -826,7 +826,7 @@ function node(n, ctx, what) {
     bounds({ ...n.p, exprs: n.exprs, exprUnits: n.exprUnits }, ctx, [["turns", LIMITS.TURNS, "turns"], ["sides", n.kind === "pyramid" ? LIMITS.PYRAMID_SIDES : LIMITS.SIDES, "sides"], ["points", LIMITS.POINTS, "points"]]);
     for (const [k, v] of Object.entries(n.p)) { if (!/^[A-Za-z0-9_]{1,16}$/.test(k)) throw damaged("a size name"); if (typeof v !== "number" && typeof v !== "string" && typeof v !== "boolean") throw damaged("a size"); }
   } else if (t === "extrude" && n.sketch === undefined && n.profiles === undefined) {
-    inlineExtrude(n, ctx); // jumpstart-3d: the JumpStart original 2.9.5 Box Maker parts carry their own outline (regions on a plane), no sketch
+    inlineExtrude(n, ctx); // the Partwise original 2.9.5 Box Maker parts carry their own outline (regions on a plane), no sketch
   } else if (t === "extrude" || t === "revolve" || t === "sweep") {
     sk(n.sketch);
     arr(n.profiles, "profiles", LIMITS.SKETCH_ITEMS);
@@ -840,7 +840,7 @@ function node(n, ctx, what) {
     if (n.path !== undefined) path(n.path); else if (n.edgeSegs === undefined) throw damaged("a pipe path"); // a 3D sketch pipe carries edgeSegs instead
   } else if (t === "loft") {
     arr(n.sections, "loft sections", LIMITS.BODIES).forEach((s) => { obj(s, "a loft section"); allow(s, new Set(["sketch", "ref", "point"]), "a loft section");
-      // jumpstart-3d: a loft to a point is stored as { point: { sketch, id } } with no top-level sketch (advanced.js loft tool)
+      // a loft to a point is stored as { point: { sketch, id } } with no top-level sketch (advanced.js loft tool)
       if (s.point !== undefined) { obj(s.point, "a loft point"); allow(s.point, new Set(["sketch", "id"]), "a loft point"); sk(s.point.sketch); id(s.point.id, "a loft point id"); } else sk(s.sketch);
     });
     if (n.rail != null) path(n.rail);
@@ -859,7 +859,7 @@ function node(n, ctx, what) {
   }
   if (n.bottom !== undefined) vec(n.bottom, 3, "a model's bottom centre");
   if (n.firstPart !== undefined && (t !== "step" || n.parts || !bool(n.firstPart, "the first part flag"))) throw damaged("the first part flag");
-  // jumpstart-3d: angles and pipe sections from the JumpStart original 3.0.7.
+  // angles and pipe sections from the JumpStart original 3.0.7.
   if (n.section !== undefined && (t === "pipe" || t === "coil") && !PIPE_COIL_SECTIONS.has(n.section)) throw damaged("section");
   for (const [key, max] of [["tilt", 75], ["tiltDir", 360]]) {
     if (n[key] !== undefined && (t !== "extrude" || Math.abs(num(n[key], key)) > max)) throw damaged(key);
@@ -869,11 +869,11 @@ function node(n, ctx, what) {
     if (n[key] === undefined) continue;
     if (t !== "pipe" || num(n[key], key) < min || n[key] > max || (key === "points" && !Number.isInteger(n[key]))) throw damaged(key);
   }
-  if (n.stretch !== undefined && (!Array.isArray(n.stretch) || n.stretch.length !== 2 || !n.stretch.every((v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 1e3))) throw damaged("a stretch"); // jumpstart-3d: kernel.js scales the outline by it
+  if (n.stretch !== undefined && (!Array.isArray(n.stretch) || n.stretch.length !== 2 || !n.stretch.every((v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 1e3))) throw damaged("a stretch"); // kernel.js scales the outline by it
   if (n.edgeSegs !== undefined) { if (t !== "sweep" && t !== "pipe") throw damaged("a sweep or pipe path"); segments(n.edgeSegs); }
   if ((n.railEdgeSegs !== undefined || n.railScale !== undefined) && t !== "sweep") throw damaged("a sweep rail");
   if (n.fullDetail !== undefined && (t !== "mesh" || !bool(n.fullDetail, "the full-detail flag"))) throw damaged("the full-detail flag");
-  if (n.multi !== undefined && (t !== "group" || typeof n.multi !== "boolean")) throw damaged("the multicolor flag"); // jumpstart-3d: kits; false too (recoloured, or Multicolor unticked)
+  if (n.multi !== undefined && (t !== "group" || typeof n.multi !== "boolean")) throw damaged("the multicolor flag"); // kits; false too (recoloured, or Multicolor unticked)
   if (n.parts !== undefined && (t !== "step" || !bool(n.parts, "the parts flag"))) throw damaged("the parts flag"); // STEP parts (#173): one body per part of an imported file
   exprs(n, ctx);
   if (t === "coil") bounds(n, ctx, [["turns", LIMITS.TURNS, "turns"]]);
@@ -896,8 +896,8 @@ function node(n, ctx, what) {
         if (m.tool !== undefined) node(obj(m.tool, "a cutting shape"), ctx, what);
         if (m.m !== undefined) mat16(m.m, "a cutting shape placement");
       } else if (m.src !== undefined && !(m.t === "keeppiece" && m.src === "import")) throw damaged("a modifier source"); // STEP parts (#173): the piece of an imported file
-      if (m.t === "bend") { try { checkBendStep(m); } catch (e) { throw damaged("a bend step"); } if (m.dirName !== undefined) text(m.dirName, "a bend direction", 16); } // jumpstart-3d: Fold and Curve
-      else if (m.u !== undefined || m.sgn !== undefined || m.f !== undefined || m.pos !== undefined || m.a !== undefined || m.b !== undefined || m.q !== undefined || m.dirName !== undefined) throw damaged("a modifier setting"); // jumpstart-3d: bend-only fields
+      if (m.t === "bend") { try { checkBendStep(m); } catch (e) { throw damaged("a bend step"); } if (m.dirName !== undefined) text(m.dirName, "a bend direction", 16); } // Fold and Curve
+      else if (m.u !== undefined || m.sgn !== undefined || m.f !== undefined || m.pos !== undefined || m.a !== undefined || m.b !== undefined || m.q !== undefined || m.dirName !== undefined) throw damaged("a modifier setting"); // bend-only fields
       if (m.t === "fillopen") {
         obj(m.plane, "an opening plane"); allow(m.plane, new Set(["o", "n"]), "an opening plane");
         vec(m.plane.o, 3, "plane origin"); normal(m.plane.n, "plane normal");

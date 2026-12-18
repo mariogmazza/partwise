@@ -6,7 +6,7 @@ import { initPhoneFit } from "./phonefit.js";
 import { initA11yNames } from "./a11ynames.js";
 import { startPlateJob, fitsPlate, flatness, verdict, curvedBottom } from "./printcheck.js";
 import { ICON } from "./icons.js";
-import { store, primName } from "./store.js"; // jumpstart-3d: primName names the basic shapes in More
+import { store, primName } from "./store.js"; // primName names the basic shapes in More
 import { showSimpleAbout } from "./simpleabout.js";
 import { initSimpleAdvanced } from "./simpleadvanced.js";
 
@@ -19,7 +19,7 @@ const TOOLS = {
 };
 const PARTS = ["fastener", "gear", "nameplate", "knurl", "spring", "hinge"];
 const MAKERS = ["bins", "neon", "cosforge"];
-TOOLS.layerscape = ["Layerscape", "layerscape"]; MAKERS.push("layerscape"); // the JumpStart original 2.9.8.9.x: its new Beginner maker
+TOOLS.layerscape = ["Layerscape", "layerscape"]; MAKERS.push("layerscape"); // the Partwise original 2.9.8.9.x: its new Beginner maker
 
 function initPlate(app) {
   const $ = (id) => document.getElementById(id);
@@ -51,7 +51,7 @@ function initPlate(app) {
   }
   shapes.innerHTML = '<h2>Shapes and parts</h2><p>Basic shapes and holes are in the strip at the bottom</p><div class="simple-grid"><button type="button" data-dock="objects">Shapes</button><button type="button" data-dock="holes">Holes</button></div>';
   group(shapes, "Parts", PARTS); group(shapes, "Makers", MAKERS);
-  // jumpstart-3d: search Beginner's basic shapes. The strip draws one category at a time (Basic shapes, More shapes, the ready-made
+  // search Beginner's basic shapes. The strip draws one category at a time (Basic shapes, More shapes, the ready-made
   // objects), so the list comes from Beginner's fixed list, and a click asks Beginner to show the Basic shapes before it adds one.
   more.innerHTML = '<input id="simple-find" type="search" placeholder="Find a tool" aria-label="Find a tool"><p id="simple-empty" hidden>No tool by that name here.</p>';
   const shapeMatches = group(more, "Shapes", []);
@@ -77,7 +77,7 @@ function initPlate(app) {
   const runners = document.createElement("div"); runners.hidden = true; document.body.append(runners);
   const workshop = group(more, "Workshop", []).querySelector(".simple-grid");
   for (const [id, label, icon, title, run] of [
-    ["simple-run-marble", "Marble Run Maker", "marble", "Build, race and print a marble run", () => app.openMarble()], // jumpstart-3d: More only
+    ["simple-run-marble", "Marble Run Maker", "marble", "Build, race and print a marble run", () => app.openMarble()], // More only
     ["simple-run-rib", "Rib", "rib", "Reinforce: straight ribs or corner gussets standing on a flat face", () => app.advanced.rib()],
     ["simple-run-keyhole", "Keyhole slot", "keyhole", "Cut keyhole slots in a face so the part hangs on screws", () => app.advanced.keyhole()],
     ["simple-run-jigs", "Jig Maker", "jig", "Woodworking jigs: miter box, dowel and pocket-hole jigs, squares, drill guides and joint jigs", () => app.advanced.jigs()],
@@ -90,7 +90,7 @@ function initPlate(app) {
   }
   const footer = document.createElement("button"); footer.id = "simple-original"; footer.type = "button"; footer.textContent = "Switch to Original →"; more.append(footer);
   const find = $("simple-find");
-  // jumpstart-3d: keep the global search at the end, even when the panel has local matches.
+  // keep the global search at the end, even when the panel has local matches.
   const findAll = document.createElement("button");
   findAll.type = "button"; findAll.id = "simple-find-all"; more.append(findAll);
   const originalOrder = new WeakMap();
@@ -104,7 +104,7 @@ function initPlate(app) {
     if (button.title.toLowerCase().includes(q)) return 4;
     return Infinity;
   }
-  // jumpstart-3d: DOM order also determines Tab and arrow navigation. Restore the menu's order on clearing Find.
+  // DOM order also determines Tab and arrow navigation. Restore the menu's order on clearing Find.
   function sortMatches(elements, scores, end = null) {
     for (const el of elements) if (!originalOrder.has(el)) originalOrder.set(el, nextOrder++);
     elements.sort((a, b) => scores.get(a) - scores.get(b) || originalOrder.get(a) - originalOrder.get(b));
@@ -132,7 +132,7 @@ function initPlate(app) {
       section.hidden = !buttons.some(b => !b.hidden) || (section === shapeMatches && (!q || app.mode !== "beginner" || app.sketcher?.active));
       if (reorder) sortMatches(buttons, scores);
     }
-    // jumpstart-3d: rank each section by its best available action. Mode- and phone-only tools may be hidden by CSS.
+    // rank each section by its best available action. Mode- and phone-only tools may be hidden by CSS.
     let count = 0;
     for (const section of sections) {
       let best = Infinity;
@@ -152,10 +152,10 @@ function initPlate(app) {
     $("simple-empty").hidden = !q || count > 0;
   }
   function sync() {
-    // jumpstart-3d: Beginner dropdown menus live under body, so include their tools in Simple and tutorial proxies.
+    // Beginner dropdown menus live under body, so include their tools in Simple and tutorial proxies.
     for (const original of document.querySelectorAll('#ribbon .bbar button[id^="bb-"], .bb-menu[id^="bb-dd-"] button[id^="bb-"]')) {
       const key = original.id.slice(3);
-      if (key === "marble") continue; // jumpstart-3d: the More entry above serves both workspaces
+      if (key === "marble") continue; // the More entry above serves both workspaces
       if (!TOOLS[key]) { TOOLS[key] = [original.getAttribute("aria-label") || original.textContent.trim(), ""]; other.querySelector(".simple-grid").append(proxy(key)); }
     }
     for (const b of work.querySelectorAll('button[data-for^="bb-"]')) {
@@ -174,7 +174,7 @@ function initPlate(app) {
     shapes.hidden = more.hidden = true; shapeButton.setAttribute("aria-expanded", "false"); moreButton.setAttribute("aria-expanded", "false");
     if (focus && was) was.focus();
   }
-  // jumpstart-3d: show the panel before ranking so a saved query sees the tools available in this mode.
+  // show the panel before ranking so a saved query sees the tools available in this mode.
   function toggle(panel, button) { const opening = panel.hidden; close(); if (opening) { panel.hidden = false; sync(); if (panel === more && !matchMedia("(max-width: 640px)").matches) { panel.style.bottom = (work.clientHeight - rail.offsetTop - rail.offsetHeight) + "px"; panel.style.maxHeight = rail.offsetHeight + "px"; } else { panel.style.bottom = ""; panel.style.maxHeight = ""; } button.setAttribute("aria-expanded", "true"); } }
   shapeButton.onclick = () => toggle(shapes, shapeButton); moreButton.onclick = () => toggle(more, moreButton);
   move.onclick = () => {
@@ -192,18 +192,18 @@ function initPlate(app) {
     if (b.dataset.dock) { $("dock-" + b.dataset.dock)?.click(); close(); return; }
     if (!b.dataset.for) return;
     if (b.id === "sr-hole" && !app.sel.length) { $("dock-holes")?.click(); app.toast("Drag a hole shape onto a solid, then Group them to cut it."); return; }
-    if (b.dataset.shape) { close(); (app.beginner?.showTile?.(b.dataset.shape, false) || $(b.dataset.for))?.click(); sync(); return; } // jumpstart-3d: Basic shapes first, then add it
+    if (b.dataset.shape) { close(); (app.beginner?.showTile?.(b.dataset.shape, false) || $(b.dataset.for))?.click(); sync(); return; } // Basic shapes first, then add it
     close(); if (b.dataset.via && !$(b.dataset.for)) $(b.dataset.via)?.click(); $(b.dataset.for)?.click(); sync();
   }
   function toolKeys(e) { if (e.key !== "Enter" && e.key !== " ") return; if (app.command) e.preventDefault(); else e.stopPropagation(); }
   rail.addEventListener("keydown", toolKeys);
   rail.addEventListener("click", activate);shapes.addEventListener("click", activate); more.addEventListener("click", activate);
-  // jumpstart-3d: hand the current query to Search tools (Ctrl+K) across all modes and apps.
+  // hand the current query to Search tools (Ctrl+K) across all modes and apps.
   function searchAll() { const q = find.value.trim(); close(); app.toolSearch?.open(q); }
   document.addEventListener("toolsearch-open", () => close());
   findAll.onclick = e => { e.stopPropagation(); searchAll(); };
   footer.onclick = () => app.setFace("original"); find.addEventListener("input", filter);
-  // jumpstart-3d: rotating a phone can change which matches are visible while Find is open.
+  // rotating a phone can change which matches are visible while Find is open.
   matchMedia("(max-width: 640px)").addEventListener("change", () => { if (!more.hidden && find.value.trim()) filter(); });
   work.addEventListener("keydown", (e) => {
     const panel = !more.hidden ? more : !shapes.hidden ? shapes : null; if (!panel) return;
@@ -348,7 +348,7 @@ function initCollapse(app, plate) {
     for (const part of parts) { const closed = hidden.includes(part), b = buttons[part]; b.setAttribute("aria-expanded", String(!closed)); b.setAttribute("aria-label", (closed ? "Show the " : "Hide the ") + names[part]); b.title = b.getAttribute("aria-label"); b.textContent = part === "rail" ? (closed ? "›" : "‹") : part === "panel" ? (closed ? "‹" : "›") : part === "top" ? (closed ? "⌄" : "⌃") : (closed ? "⌃" : "⌄"); }
     buttons.panel.classList.toggle("selected", !!app.sel.length); whole.setAttribute("aria-pressed", String(before !== null));
   }
-  // jumpstart-3d: hiding or showing a panel keeps the view (same zoom, focus point and angle); only "Show the whole plate" asks to reframe (refit = true).
+  // hiding or showing a panel keeps the view (same zoom, focus point and angle); only "Show the whole plate" asks to reframe (refit = true).
   function setHidden(next, refit = false) {
     hidden = parts.filter(x => next.includes(x));
     syncing = true; if (active && $("shapes").classList.contains("tucked") !== hidden.includes("bottom")) toggleDock(); syncing = false;
@@ -365,7 +365,7 @@ function initCollapse(app, plate) {
   return { activate(on) { if (on === active) return; syncing = true; if (on) originalTucked = $("shapes").classList.contains("tucked"); active = on; const wanted = on ? hidden.includes("bottom") : originalTucked; if ($("shapes").classList.contains("tucked") !== wanted) toggleDock(); syncing = false; draw(); }, reveal(el) { if (!el || app.face !== "simple") return; const part = el.closest("#simple-rail, #simple-shapes, #simple-more, #ribbon") ? "rail" : el.closest("#simple-panel, #inspector") ? "panel" : el.closest(".topbar") ? "top" : el.closest("#shapes") ? "bottom" : null; if (part && hidden.includes(part)) { before = null; setHidden(hidden.filter(x => x !== part)); } }, revealBottom() { if (hidden.includes("bottom")) { before = null; setHidden(hidden.filter(x => x !== "bottom")); } } };
 }
 
-// jumpstart-3d: Simple | Original switch, its More menu and the first-visit card.
+// Simple | Original switch, its More menu and the first-visit card.
 
 const CSS = `
 
@@ -484,7 +484,7 @@ html[data-face="simple"] #app[data-mode="beginner"] .simple-panel:not([hidden]) 
 .menu .face-look button[aria-checked="true"] { background: #ffd66b; border-color: #ffd66b; color: #1b1407; }
 .menu .face-look button[aria-checked="true"]::after { content: none; }
 :root[data-ui="contrast"] .menu .face-look button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #000; }
-html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) :is(#btn-autosave, #btn-chat, #btn-about, #btn-keys, #btn-full, #mode-chisel, #mode-arch, #btn-game, #btn-toolsearch) { display: none; } /* the JumpStart original 3.0.6: Game Studio and Search tools wait behind More in Simple (Ctrl+K still searches), so the bar stays one row */
+html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) :is(#btn-autosave, #btn-chat, #btn-about, #btn-keys, #btn-full, #mode-chisel, #mode-arch, #btn-game, #btn-toolsearch) { display: none; } /* the Partwise original 3.0.6: Game Studio and Search tools wait behind More in Simple (Ctrl+K still searches), so the bar stays one row */
 html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) .face-more-wrap { display: block; }
 html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) .topbar .brand { display: flex; }
 html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) .topbar :is(#btn-undo, #btn-redo) { display: inline-flex; }
@@ -510,7 +510,7 @@ html:not([data-face="simple"]) .faceswitch button, html[data-face="simple"] #app
 @media (min-width: 561px) and (max-width: 1480px) { html:not([data-face="simple"]) .topbar, html[data-face="simple"] #app:is([data-mode="chisel"], [data-mode="arch"]) .topbar { gap: 4px; } }
 @media (min-width: 561px) and (max-width: 1100px) { html:not([data-face="simple"]) .faceswitch button { padding: 4px 6px; } }
 @media (max-width: 560px) { .faceswitch-row { order: 99; flex-basis: 100%; display: flex; justify-content: center; padding-bottom: 4px; } }
-/* The JumpStart original 3.0.6 added Game Studio and Search tools to the bar; with the Simple | Original pill its labels for them push Your designs and Export onto a second row below 2140 px, so there they show only their icons */
+/* The Partwise original 3.0.6 added Game Studio and Search tools to the bar; with the Simple | Original pill its labels for them push Your designs and Export onto a second row below 2140 px, so there they show only their icons */
 @media (max-width: 2140px) { html:not([data-face="simple"]) .topbar :is(.gs-tbl, .ts-btn-l), html[data-face="simple"] #app:is([data-mode="chisel"], [data-mode="arch"]) .topbar :is(.gs-tbl, .ts-btn-l) { display: none; } }
 @media (max-width: 1999px) { html:not([data-face="simple"]) .topbar .tb-btn .lbl, html[data-face="simple"] #app:is([data-mode="chisel"], [data-mode="arch"]) .topbar .tb-btn .lbl { display: none; } } /* his own first step (names go first, from 1760 px) now starts at 2000 px */
 #simple-more .face-phone { display: none; }
@@ -527,7 +527,7 @@ html[data-face="simple"] #menu-theme .simple-layout-note { display: block; }
   html:not([data-face="simple"]) .topbar :is(#btn-game, #btn-toolsearch), html[data-face="simple"] #app:is([data-mode="chisel"], [data-mode="arch"]) .topbar :is(#btn-game, #btn-toolsearch) { display: none; }
   html:not([data-face="simple"]) #menu-export .menu-narrow, html[data-face="simple"] #app:is([data-mode="chisel"], [data-mode="arch"]) #menu-export .menu-narrow { display: block; }
 }
-/* The JumpStart original 3.0.6 Game Studio and Search tools: below 1181 px Full screen, below 1024 px Game Studio and below 721 px Search tools (Ctrl+K still searches), move into Customize › Workspace so the bar stays one row */
+/* The Partwise original 3.0.6 Game Studio and Search tools: below 1181 px Full screen, below 1024 px Game Studio and below 721 px Search tools (Ctrl+K still searches), move into Customize › Workspace so the bar stays one row */
 @media (min-width: 561px) and (max-width: 1180px) {
   html:not([data-face="simple"]) .topbar #btn-full { display: none; }
   html:not([data-face="simple"]) #menu-theme .face-workspace #cz-full:not([hidden]) { display: block; }
@@ -586,7 +586,7 @@ export function initSimpleMode(app) {
   initPhoneFit(); initA11yNames();
   const row = document.createElement("div");
   row.className = "faceswitch-row";
-  row.innerHTML = `<div class="faceswitch" role="group" aria-label="App look"><button id="face-simple" aria-pressed="false" title="Simple: big tools on the left, your shape and a print check on the right; every other tool under More">Simple</button><button id="face-original" aria-pressed="true" title="Original: JumpStart 3D as the original app ships it, every button on the bar">Original</button></div>`;
+  row.innerHTML = `<div class="faceswitch" role="group" aria-label="App look"><button id="face-simple" aria-pressed="false" title="Simple: big tools on the left, your shape and a print check on the right; every other tool under More">Simple</button><button id="face-original" aria-pressed="true" title="Original: Partwise CAD as the original app ships it, every button on the bar">Original</button></div>`;
   document.querySelector("header.topbar .modeswitch").before(row);
   const wrap = document.createElement("div"); wrap.className = "face-more-wrap";
   wrap.innerHTML = '<button class="tb-btn" id="face-more" title="About this build" aria-label="About this build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span class="lbl">About</span></button>';
@@ -635,7 +635,7 @@ export function initSimpleMode(app) {
     if (!lesson) { lessonInOriginal = false; try { localStorage.setItem("jumpstart.face", face); } catch (e) { /* storage may be unavailable */ } }
     plate.close(); dismissCard();
     requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
-    if (!quiet) app.toast(face === "simple" ? "Simple: the main tools on the left, your shape on the right. Everything else is under More. Switch back any time." : "Original: JumpStart 3D's full top bar, every button where the original app puts it.");
+    if (!quiet) app.toast(face === "simple" ? "Simple: the main tools on the left, your shape on the right. Everything else is under More. Switch back any time." : "Original: Partwise CAD's full top bar, every button where the original app puts it.");
   }
   Object.defineProperty(app, "face", { get: () => face });
   app.setFace = setFace;

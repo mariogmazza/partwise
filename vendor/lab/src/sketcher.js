@@ -12,9 +12,9 @@ import { uid, parseLength, fmt, round, el } from "./util.js";
 import { getUnit } from "./units.js";
 import { CONSTRAINTS, CONSTRAINT_BADGES, solveSketch, normalizeSketch, conKey, editVerdict, pruneConstraints, pickKind, wants, addConstraint, glyphSpots, autoConstrain, isPinned } from "./constraints.js";
 import { buildDim, dimGraphics, measureDim } from "./dims.js";
-import { evalExpr, exprScope } from "./params.js"; // jumpstart-3d: parameters
-import * as sketchMirror from "./sketchmirror.js"; // jumpstart-3d: sketch mirror
-import { layoutBadges } from "./badgelayout.js"; // jumpstart-3d: badge layout (F10)
+import { evalExpr, exprScope } from "./params.js"; // parameters
+import * as sketchMirror from "./sketchmirror.js"; // sketch mirror
+import { layoutBadges } from "./badgelayout.js"; // badge layout (F10)
 
 const DEG = Math.PI / 180;
 // a number for each version of a sketch (each edit makes a new sketch object), and region fills
@@ -52,12 +52,12 @@ export const SKETCH_TOOLS = {
   trim: { label: "Trim", key: "T", fields: [] },
   dim: { label: "Sketch dimension", key: "D", fields: [] },
   select: { label: "Select", key: "S", fields: [] },
-  mirror: { label: "Mirror", key: "M", fields: [] }, // jumpstart-3d: sketch mirror
+  mirror: { label: "Mirror", key: "M", fields: [] }, // sketch mirror
   ...Object.fromEntries(Object.entries(CONSTRAINTS).map(([k, c]) => ["c-" + k, { label: c.label + " constraint", fields: [], constraint: k }])),
 };
 
 // ---------------------------------------------------------------- doc ops
-export { normalizeSketch }; // jumpstart-3d: moved to constraints.js so params.js can use it
+export { normalizeSketch }; // moved to constraints.js so params.js can use it
 // every sketch point an entity uses (splines use a list of fit points)
 export function entPts(e) {
   return [e.a, e.b, e.c, e.p, ...(e.pts || [])].filter(Boolean);
@@ -123,7 +123,7 @@ export class Sketcher {
     this.vp.grid.visible = false; // the sketch draws its own grid on its plane
     this.sel.clear();
     this.state = null;
-    // jumpstart-3d: Fusion-style. A sketch always opens with Select; L, R, C or the Create buttons start drawing (a tool asked for before the plane was picked is set after, in makeSketch)
+    // Fusion-style. A sketch always opens with Select; L, R, C or the Create buttons start drawing (a tool asked for before the plane was picked is set after, in makeSketch)
     this.setTool("select");
     const sk = this.sketch;
     this.mat = planeMatrix(sk.plane);
@@ -156,7 +156,7 @@ export class Sketcher {
   exit() {
     for (const g of this.glyphEls || []) g.remove();
     this.glyphEls = []; this.glyphSig = null;
-    this.conHover = null; // jumpstart-3d: badge layout (F10)
+    this.conHover = null; // badge layout (F10)
     for (const d of this.dimEls || []) d.remove();
     this.dimEls = []; this.dimSig = null; this.dimPicks = []; this.dimPreview = null;
     this.active = null;
@@ -178,7 +178,7 @@ export class Sketcher {
     if (this.tool === "spline" && this.state && t !== "spline") this.finishSpline(); // keep a spline in progress
     if (t === "rect" || t === "rect3" || t === "rectc") this.rectMode = t;
     this.tool = t;
-    if (t === "mirror") sketchMirror.begin(this); // jumpstart-3d: sketch mirror
+    if (t === "mirror") sketchMirror.begin(this); // sketch mirror
     this.state = null;
     this.free = null;
     this.cpicks = [];
@@ -325,7 +325,7 @@ export class Sketcher {
   // so grid lines never get closer than ~12 px. Sketch points snap to it.
   gridSpacing() {
     const inch = getUnit() === "in";
-    const base = this.app.gridStep() || +this.app.snapSize() || (inch ? 25.4 / 16 : 1); // jumpstart-3d: move step. the last chosen size while Off · free
+    const base = this.app.gridStep() || +this.app.snapSize() || (inch ? 25.4 / 16 : 1); // move step. the last chosen size while Off · free
     const pxPerMm = 1 / Math.max(1e-9, this.px());
     for (const m of inch ? [1, 2, 4, 8, 16, 32, 64, 160, 320, 800, 1600] : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) if (base * m * pxPerMm >= 12) return base * m;
     return base * 10000;
@@ -487,11 +487,11 @@ export class Sketcher {
     if (t === "trim") { this.doTrim(raw); return true; }
     if (t === "dim") { this.dimClick(raw, e); return true; }
     if (t.startsWith("c-")) { this.constraintPick(this.pickEnt(raw)); return true; }
-    if (t === "mirror") return sketchMirror.click(this, raw); // jumpstart-3d: sketch mirror
+    if (t === "mirror") return sketchMirror.click(this, raw); // sketch mirror
     if (t === "freehand") { this.freeDown(raw, e); return true; }
     const s = this.snap(raw, this.state && this.state.anchor);
     this.click(s, e);
-    this.app.status && this.app.status(); // jumpstart-3d: stale hint. the status line follows every click (after the first corner it asks for the opposite one)
+    this.app.status && this.app.status(); // stale hint. the status line follows every click (after the first corner it asks for the opposite one)
     return true;
   }
   move(e) {
@@ -501,7 +501,7 @@ export class Sketcher {
     this.cursorPx = this.vp.local(e);
     this.rawCursor = raw;
     if (this.drag) return this.dragMove(raw, e);
-    if (this.tool === "mirror") return sketchMirror.hover(this, raw); // jumpstart-3d: sketch mirror
+    if (this.tool === "mirror") return sketchMirror.hover(this, raw); // sketch mirror
     if (this.tool === "freehand") { this.freeMove(raw, e); return; }
     if (this.tool === "select" || this.tool === "trim" || this.tool === "dim" || this.tool.startsWith("c-")) {
       this.hover = this.pickEnt(raw);
@@ -601,7 +601,7 @@ export class Sketcher {
       if (d < bd) { bd = d; best = c.id; }
     }
     // points take priority in select mode and for point constraints
-    // jumpstart-3d: fixed constraint
+    // fixed constraint
     if (this.tool === "c-fixed" || this.tool === "select" || this.tool === "dim" || this.tool === "c-coincident" || this.tool === "c-horizontal" || this.tool === "c-vertical" || this.tool === "c-midpoint") {
       const already = new Set((this.cpicks || []).map((k) => k.pid).filter(Boolean));
       for (const p of sk.pts) if (Math.hypot(p.x - raw[0], p.y - raw[1]) < tol && !sk.ents.some((e) => e.t === "text" && e.p === p.id) && !(this.tool === "c-coincident" && already.has(p.id) && Math.hypot(raw[0], raw[1]) < tol)) return "pt:" + p.id;
@@ -792,13 +792,13 @@ export class Sketcher {
     if (this.dimPicks && this.dimPicks.length) { this.dimPicks = []; this.dimPreview = null; this.redraw(); return true; }
     if (this.state && this.tool === "spline") { this.finishSpline(); return true; }
     if (this.state) { this.done(); return true; }
-    if (this.tool === "mirror") { this.setTool("select"); return true; } // jumpstart-3d: sketch mirror (Esc cancels, the picked shapes stay)
+    if (this.tool === "mirror") { this.setTool("select"); return true; } // sketch mirror (Esc cancels, the picked shapes stay)
     if (this.sel.size) { this.sel.clear(); this.redraw(); this.app.onSketchSelection && this.app.onSketchSelection(); return true; }
     if (this.tool !== "select") { this.setTool("select"); return true; }
     return false;
   }
 
-  mirrorHint() { return sketchMirror.hint(this); } // jumpstart-3d: sketch mirror
+  mirrorHint() { return sketchMirror.hint(this); } // sketch mirror
 
   // typed value overrides for the second point
   applyTyped(p) {
@@ -897,7 +897,7 @@ export class Sketcher {
     // closed shapes before this edit (so a newly closed one can be told apart)
     const sk0 = drawing && this.app.onShapeClosed ? findSketch(store.doc, id) : null;
     const before = sk0 ? { loops: new Set(userLoops(sk0).map((l) => l.key)), regs: new Set(regionsFor(sk0).map((r) => r.key)) } : null;
-    // jumpstart-3d: sketch solver. A constraint or dimension edit that leaves the sketch unsolvable is refused: nothing changes and a toast names the clash.
+    // sketch solver. A constraint or dimension edit that leaves the sketch unsolvable is refused: nothing changes and a toast names the clash.
     // One that only repeats others is kept, with a warning. A sketch that already clashed before the edit may keep its old clash, but no new one (editVerdict in sketchsolve.js decides).
     const guarded = /^(?!Delete).*constraint$|^(Dimension|Edit dimension)$/.test(label);
     let refused = false, note = null;
@@ -929,7 +929,7 @@ export class Sketcher {
         if (fresh.length || regs.some((r) => !before.regs.has(r.key))) this.app.onShapeClosed(id, fresh);
       }
     }
-    return { refused, toasted: !!note }; // jumpstart-3d: sketch solver
+    return { refused, toasted: !!note }; // sketch solver
   }
 
   // ------------------------------------------------------------ select & drag
@@ -954,7 +954,7 @@ export class Sketcher {
       if (ent && ent.t === "arc") pids = [ent.c, ent.a, ent.b];
     }
     if (pids.some((pid) => sk.ents.some((x) => x.proj && entPts(x).includes(pid)))) pids = [];
-    // jumpstart-3d: fixed constraint. A pinned point (on the origin, or Fixed) stays and the solver moves the rest about it: a drag is refused only when the grabbed point is pinned, or when every point of the shape is
+    // fixed constraint. A pinned point (on the origin, or Fixed) stays and the solver moves the rest about it: a drag is refused only when the grabbed point is pinned, or when every point of the shape is
     else if (hit.startsWith("pt:") ? isPinned(sk, pids[0]) : pids.length && pids.every((pid) => isPinned(sk, pid))) pids = [];
     const textEnt = !hit.startsWith("pt:") && sk.ents.find((x) => x.id === hit && x.t === "text");
     this.drag = { start: raw, pids, orig: new Map(sk.pts.filter((p) => pids.includes(p.id)).map((p) => [p.id, [p.x, p.y]])), moved: false, hit, add: e.shiftKey, text: textEnt ? textEnt.id : null };
@@ -1045,12 +1045,12 @@ export class Sketcher {
       label: d.k === "dia" ? `Diameter (${getUnit()})` : d.k === "rad" ? `Radius (${getUnit()})` : `Length (${getUnit()})`,
       value: skDisp(d.v, 3),
       unit: getUnit(),
-      resolve: (t) => evalExpr(t, exprScope(store.view), { unit: getUnit() }), // jumpstart-3d: parameters
+      resolve: (t) => evalExpr(t, exprScope(store.view), { unit: getUnit() }), // parameters
       onOk: (v, text) => {
         if (!(v > 0)) { this.app.toast && this.app.toast("Use a size above 0."); return; }
         const did = "dm" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const expr = isFinite(parseLength(text, getUnit())) ? {} : { expr: text.trim(), ...(getUnit() !== "mm" && { unit: getUnit() }) }; // jumpstart-3d: parameters
-        const { refused, toasted } = this.edit("Dimension", (s2) => { s2.cons = s2.cons || []; s2.cons.push({ id: did, ...d, v, ...expr }); }); // jumpstart-3d: sketch solver (a clash has its own toast)
+        const expr = isFinite(parseLength(text, getUnit())) ? {} : { expr: text.trim(), ...(getUnit() !== "mm" && { unit: getUnit() }) }; // parameters
+        const { refused, toasted } = this.edit("Dimension", (s2) => { s2.cons = s2.cons || []; s2.cons.push({ id: did, ...d, v, ...expr }); }); // sketch solver (a clash has its own toast)
         this.redraw();
         const now = this.sketch && (this.sketch.cons || []).find((x) => x.id === did);
         if (!refused && !toasted && now && Math.abs(measureDim(this.sketch, now) - v) > Math.max(1e-3, v * 1e-3)) this.app.toast && this.app.toast("The sketch couldn't fully reach that size: other dimensions or constraints are holding it.");
@@ -1101,13 +1101,13 @@ export class Sketcher {
     this.glyphSig = sig;
     for (const g of this.glyphEls || []) g.remove();
     this.glyphEls = [];
-    this.conHover = null; // jumpstart-3d: badge layout (F10): the old badges are gone, so none can send pointerleave
+    this.conHover = null; // badge layout (F10): the old badges are gone, so none can send pointerleave
     if (!spots.length) return;
     for (const s2 of spots) {
       const d = el("button", { class: "cglyph" + (this.selCons.has(s2.c.id) ? " on" : ""), title: CONSTRAINT_BADGES[s2.c.t].label + " (click, then Delete to remove)", "aria-label": CONSTRAINT_BADGES[s2.c.t].label + " constraint" }, s2.g);
       d.onpointerdown = (e) => e.stopPropagation();
       d.onclick = (e) => { e.stopPropagation(); this.selCons.has(s2.c.id) ? this.selCons.delete(s2.c.id) : this.selCons.add(s2.c.id); this.drawGlyphs(true); };
-      // jumpstart-3d: badge layout (F10): a badge knows its constraint and its line; hovering it lights the pair and the geometry
+      // badge layout (F10): a badge knows its constraint and its line; hovering it lights the pair and the geometry
       d._at = s2.at; d._c = s2.c; d._on = s2.on;
       d._key = s2.on ? "e:" + s2.on : s2.at.map((v) => Math.round(v * 10)).join(",");
       d.onpointerenter = () => { this.conHover = s2.c.id; this.redraw(); };
@@ -1124,7 +1124,7 @@ export class Sketcher {
       d.style.transform = `translate(${Math.round(p[0])}px, ${Math.round(p[1])}px) translate(-50%, -50%)`;
     }
     if (!this.glyphEls || !this.glyphEls.length || !this.mat) return;
-    // jumpstart-3d: badge layout (F10): one row of badges per line (or per spot), none on another badge, a corner or a dimension label
+    // badge layout (F10): one row of badges per line (or per spot), none on another badge, a corner or a dimension label
     const sk = this.sketch;
     if (!sk) return;
     const proj = (x, y) => this.vp.project(new THREE.Vector3(x, y, 0).applyMatrix4(this.mat));
@@ -1181,7 +1181,7 @@ export class Sketcher {
     }));
     // end jumpstart-3d
   }
-  // jumpstart-3d: badge layout (F10): the lines and points that the selected or hovered constraints are about
+  // badge layout (F10): the lines and points that the selected or hovered constraints are about
   litByCons() {
     const lit = new Set(), ids = new Set(this.selCons || []);
     if (this.conHover) ids.add(this.conHover);
@@ -1317,18 +1317,18 @@ export class Sketcher {
     const lab = this.dimEls && this.dimEls.find((d) => d._id === id);
     const at = lab ? this.vp.project(new THREE.Vector3(lab._at[0], lab._at[1], 0).applyMatrix4(this.mat)) : this.cursorPx || [100, 100];
     const unit = isAng ? "mm" : getUnit();
-    const shown = c.expr || (isAng ? fmt(c.v, 3) : skDisp(c.v, 3)); // jumpstart-3d: parameters
+    const shown = c.expr || (isAng ? fmt(c.v, 3) : skDisp(c.v, 3)); // parameters
     this.app.promptValue({
       at: [at[0] - 20, at[1] - 30],
-      label: (c.name ? c.name + " · " : "") + (isAng ? "Angle (°)" : c.k === "dia" ? `Diameter (${getUnit()})` : c.k === "rad" ? `Radius (${getUnit()})` : `Distance (${getUnit()})`), // jumpstart-3d: parameters (the dimension's name)
+      label: (c.name ? c.name + " · " : "") + (isAng ? "Angle (°)" : c.k === "dia" ? `Diameter (${getUnit()})` : c.k === "rad" ? `Radius (${getUnit()})` : `Distance (${getUnit()})`), // parameters (the dimension's name)
       value: shown,
       unit,
-      // jumpstart-3d: parameters. A number is a plain value; anything else is an expression of parameter names, read in the unit typed
+      // parameters. A number is a plain value; anything else is an expression of parameter names, read in the unit typed
       resolve: (t) => evalExpr(t, exprScope(store.view, c), { unit: getUnit(), angle: isAng }),
       onOk: (v, text) => {
         if (!(v > 0) || (isAng && v >= 180)) { this.app.toast && this.app.toast(isAng ? "Use an angle between 0° and 180°." : "Use a size above 0."); return; }
         const plain = isFinite(parseLength(text, unit));
-        const { refused, toasted } = this.edit("Edit dimension", (s2) => { const k = (s2.cons || []).find((x) => x.id === id); if (k) { k.v = v; delete k.unit; if (plain) delete k.expr; else { k.expr = text.trim(); if (unit !== "mm") k.unit = unit; } } }); // jumpstart-3d: sketch solver (a clash has its own toast)
+        const { refused, toasted } = this.edit("Edit dimension", (s2) => { const k = (s2.cons || []).find((x) => x.id === id); if (k) { k.v = v; delete k.unit; if (plain) delete k.expr; else { k.expr = text.trim(); if (unit !== "mm") k.unit = unit; } } }); // sketch solver (a clash has its own toast)
         this.redraw();
         const now = this.sketch && (this.sketch.cons || []).find((x) => x.id === id);
         if (!refused && !toasted && now && Math.abs(measureDim(this.sketch, now) - v) > Math.max(1e-3, v * 1e-3)) this.app.toast && this.app.toast("The sketch couldn't fully reach that value: other dimensions or constraints are holding it.");
@@ -1449,7 +1449,7 @@ export class Sketcher {
     this.redraw();
   }
   // used by the inspector
-  // jumpstart-3d: fixed constraint. A projected, origin-pinned or Fixed point is not moved by typing or by the arrow keys (the solver would snap it back and skew the shape)
+  // fixed constraint. A projected, origin-pinned or Fixed point is not moved by typing or by the arrow keys (the solver would snap it back and skew the shape)
   pinnedNote(pids) {
     const sk = this.sketch;
     if (!sk || !pids.some((pid) => isPinned(sk, pid))) return false;
@@ -1522,7 +1522,7 @@ export class Sketcher {
     const step = (e.shiftKey ? 10 : e.altKey ? 0.1 : 1) * (this.snapStep() || 1);
     const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0, dy = e.key === "ArrowUp" ? step : e.key === "ArrowDown" ? -step : 0;
     if (!dx && !dy) return false;
-    if (this.pinnedNote([...pids])) return true; // jumpstart-3d: fixed constraint
+    if (this.pinnedNote([...pids])) return true; // fixed constraint
     this.edit("Nudge sketch geometry", (s2) => { for (const p of s2.pts) if (pids.has(p.id)) { p.x += dx; p.y += dy; } solveSketch(s2, pids); normalizeSketch(s2); });
     this.redraw();
     this.app.onSketchSelection && this.app.onSketchSelection();
@@ -1540,7 +1540,7 @@ export class Sketcher {
     this.setEntProps(entId, { x: p.x + dx, y: p.y + dy });
   }
   setPointProps(pid, x, y) {
-    if (this.pinnedNote([pid])) return; // jumpstart-3d: fixed constraint
+    if (this.pinnedNote([pid])) return; // fixed constraint
     this.edit("Move point", (sk) => { const p = sk.pts.find((q) => q.id === pid); if (p) { p.x = x; p.y = y; } });
   }
 
@@ -1599,7 +1599,7 @@ export class Sketcher {
     if (this.app.originMarker) this.app.originMarker.visible = !sk;
     if (!sk) { clear(this.gS); clear(this.gD); this._sKey = null; this.vp.request(); return; }
     const px = this.px();
-    const lit = this.litByCons(); // jumpstart-3d: badge layout (F10)
+    const lit = this.litByCons(); // badge layout (F10)
     this._sTick = (this._sTick || 0) + 1;
     const sKey = [sketchVer(sk), sk.pts.length, sk.ents.length, (sk.cons || []).length, [...this.sel].join(), this.tool === "trim" ? this.hover : "", px.toPrecision(6), sketchColor(), sketchScaled(1), theme.name, this.tool === "trim" || this.tool === "dim" || this.dimPreview ? this._sTick : 0, [...(this.selCons || [])].join(), this.conHover, this.active].join("|");
     const full = sKey !== this._sKey;
@@ -1615,7 +1615,7 @@ export class Sketcher {
     if (full) for (const c of curves) {
       if (c.t === "point") continue;
       const pts = sampleCurve(c);
-      const k = this.sel.has(c.id) ? "sel" : hv === c.id || lit.has(c.id) /* jumpstart-3d: badge layout (F10) */ ? "hover" : c.proj ? "proj" : c.cons ? "cons" : "line";
+      const k = this.sel.has(c.id) ? "sel" : hv === c.id || lit.has(c.id) /* badge layout (F10) */ ? "hover" : c.proj ? "proj" : c.cons ? "cons" : "line";
       pushPoly(segs[k], pts);
     }
     if (full) for (const { id, pts } of textOutlines(sk)) pushPoly(segs[this.sel.has(id) ? "sel" : hv === id ? "hover" : "line"], pts);
@@ -1625,7 +1625,7 @@ export class Sketcher {
       if (c && c.t !== "point") pushPoly(dynHover, sampleCurve(c));
       else if (!c) for (const { id, pts } of textOutlines(sk)) if (id === this.hover) pushPoly(dynHover, pts);
     }
-    // jumpstart-3d: identify rejected reference pictures without logging their URL.
+    // identify rejected reference pictures without logging their URL.
     if (full && sk.image?.src) { const im = sketchImageMesh(sk.image, () => this.vp.request(), sk.id); im.material.depthTest = false; im.renderOrder = 4; g.add(im); }
     // profiles
     const regs = full ? regionsFor(sk) : [];
@@ -1726,7 +1726,7 @@ export class Sketcher {
     mk(segs.sel, C.sel, { w: Math.max(SW(2.4), SW(1.5) + 0.8) }); mk(segs.hover, C.hover, { w: Math.max(SW(2.4), SW(1.5) + 0.8) }); mk(segs.preview, C.preview, { w: SW(1.5) });
     // points
     const pp = [], ps = [];
-    if (full) for (const p of sk.pts) (this.sel.has("pt:" + p.id) || hv === "pt:" + p.id || lit.has("pt:" + p.id) /* jumpstart-3d: badge layout (F10) */ ? ps : pp).push(p.x, p.y, 0);
+    if (full) for (const p of sk.pts) (this.sel.has("pt:" + p.id) || hv === "pt:" + p.id || lit.has("pt:" + p.id) /* badge layout (F10) */ ? ps : pp).push(p.x, p.y, 0);
     const pts = (arr, color, size) => {
       if (!arr.length) return;
       const geo = new THREE.BufferGeometry();

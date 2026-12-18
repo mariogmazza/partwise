@@ -4,8 +4,8 @@
 // offered back. A rolling set of checkpoints per design can be restored any time.
 import { el, uid } from "./util.js";
 import { ICON } from "./icons.js";
-import { meshRefs, splitMeshDoc } from "./meshstore.js"; // jumpstart-3d: shared mesh bytes
-import { deleteRecoveryRecord, putRecoveryRecord } from "./projstore.js"; // jumpstart-3d: use the same timestamp guards for inline and mesh copies
+import { meshRefs, splitMeshDoc } from "./meshstore.js"; // shared mesh bytes
+import { deleteRecoveryRecord, putRecoveryRecord } from "./projstore.js"; // use the same timestamp guards for inline and mesh copies
 
 const DBNAME = "jumpstart3d-recovery", STORE = "snaps";
 const LS_FALLBACK = "jumpstart3d.recovery.";
@@ -33,7 +33,7 @@ const PREF = "jumpstart3d.autosave";
 const AUTOVER = "jumpstart3d.autover.";
 // A fresh physical key lets an unload write commit without a timestamp read.
 const closeRecord = (r) => ({ ...r, slot: r.key, key: r.key + "|closed|" + uid("s") });
-export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, meshSaveFailed }) { // jumpstart-3d: shared mesh bytes
+export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, meshSaveFailed }) { // shared mesh bytes
   let db = null, ready = null, timer = 0, lastData = "", lastCheckpoint = 0, mem = new Map();
   const restoring = new Set();
   // off unless the user turns it on (remembered in this browser)
@@ -88,7 +88,7 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
         catch (e) { r([]); }
       });
     }
-    // jumpstart-3d: a latest copy can move between databases when its last mesh is removed.
+    // a latest copy can move between databases when its last mesh is removed.
     const newest = new Map(), superseded = new Set();
     const take = (r) => {
       if (!r) return;
@@ -113,7 +113,7 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
     if (!enabled) return;
     const doc = getDoc();
     if (!doc || restoring.has(doc.id)) return;
-    // jumpstart-3d: build the small snapshot without serializing mesh payloads into it.
+    // build the small snapshot without serializing mesh payloads into it.
     let data, prepared;
     try { prepared = meshStore.meshEnabled ? splitMeshDoc(doc) : { doc }; data = JSON.stringify(prepared.doc); }
     catch (e) { meshSaveFailed(doc); return; }
@@ -126,7 +126,7 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
     if (checkpoint || !v) { v += 1; ls.set(AUTOVER + doc.id, String(v)); }
     const name = `${doc.name || "Untitled"} autosave v${v}`;
     const base = { docId: doc.id, name, ver: v, mode: doc.mode || "beginner", time, size: data.length, data };
-    // jumpstart-3d: commit mesh bytes and their snapshots together.
+    // commit mesh bytes and their snapshots together.
     const latest = { ...base, key: doc.id + "|latest", kind: "latest", reason };
     const records = checkpoint ? [latest, { ...base, key: doc.id + "|" + time, kind: "checkpoint", reason }] : [latest];
     const immediate = reason === "closed";
@@ -179,7 +179,7 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
   window.addEventListener("beforeunload", urgent("closed"));
   let errShown = false;
   const onCrash = (e) => {
-    if (!enabled || /^ResizeObserver loop/.test(e && e.message)) return; // jumpstart-3d: Safari reports this harmless note as an error
+    if (!enabled || /^ResizeObserver loop/.test(e && e.message)) return; // Safari reports this harmless note as an error
     urgent("error")();
     if (!errShown) { errShown = true; toast && toast("Something went wrong, but your work is autosaved. If the app misbehaves, reload: you'll be offered your latest work."); setTimeout(() => (errShown = false), 30000); }
   };
@@ -194,7 +194,7 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
     const found = [];
     for (const r of list) {
       const saved = await savedCopy(r.docId);
-      // jumpstart-3d: compare the embedded data for a mesh-backed snapshot.
+      // compare the embedded data for a mesh-backed snapshot.
       if (saved === r.data || (saved && saved === JSON.stringify(await embeddedSnapshot(r)))) continue;
       found.push(r);
     }
@@ -207,15 +207,15 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
     const m = el("div", { class: "modal recover", role: "dialog", "aria-label": title },
       el("header", {}, el("h2", {}, title), el("button", { class: "xbtn", "aria-label": "Close", html: ICON.close, onclick: () => back.remove() })), el("div", { class: "mbody" }, body));
     back.append(m);
-    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back.remove(); } }); // jumpstart-3d: closing the dialog must not change the selection or sketch tool
+    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back.remove(); } }); // closing the dialog must not change the selection or sketch tool
     document.body.append(back);
     return back;
   }
   function showRecover(found) {
     const box = el("div", {});
     box.append(el("p", { class: "hint", style: { margin: "0 0 12px" } }, found.length === 1
-      ? "JumpStart 3D closed before this work was saved. You can get it back."
-      : "JumpStart 3D closed before some work was saved. You can get it back."));
+      ? "Partwise CAD closed before this work was saved. You can get it back."
+      : "Partwise CAD closed before some work was saved. You can get it back."));
     const back = modal("Recover unsaved work", box);
     for (const r of found) {
       const row = el("div", { class: "recrow" },
@@ -232,7 +232,7 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
     }
     box.append(el("p", { class: "hint", style: { margin: "12px 0 0" } }, "Discard keeps the last saved version. Earlier autosaves stay under Designs → Autosaves."));
   }
-  // jumpstart-3d: a broken reference must never reach the document store.
+  // a broken reference must never reach the document store.
   async function embeddedSnapshot(r) {
     try {
       const doc = JSON.parse(r.data);
@@ -264,7 +264,7 @@ export function initRecovery({ getDoc, toast, restore, savedCopy, meshStore, mes
     const list = await all();
     const box = el("div", {});
     const back = modal("Autosaves", box);
-    box.append(el("p", { class: "hint", style: { margin: "0 0 12px" } }, "JumpStart 3D keeps copies of your designs while you work: the latest change, plus a checkpoint every couple of minutes. Opening one makes a copy, so nothing is overwritten."));
+    box.append(el("p", { class: "hint", style: { margin: "0 0 12px" } }, "Partwise CAD keeps copies of your designs while you work: the latest change, plus a checkpoint every couple of minutes. Opening one makes a copy, so nothing is overwritten."));
     if (!list.length) box.append(el("div", { class: "empty" }, "No autosaves yet."));
     for (const r of list) {
       box.append(el("div", { class: "recrow" },

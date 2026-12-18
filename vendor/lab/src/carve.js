@@ -1268,7 +1268,7 @@ export function initCarve(app) {
   }
   function stlFile(m) {
     const { V, I } = m, n = I.length / 3, dv = new DataView(new ArrayBuffer(84 + n * 50));
-    const head = "JumpStart 3D chip carving (mm)"; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+    const head = "Partwise CAD chip carving (mm)"; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
     dv.setUint32(80, n, true);
     let o = 84;
     for (let t = 0; t < I.length; t += 3) {
@@ -1282,13 +1282,13 @@ export function initCarve(app) {
   }
   const num = (x) => { const r = Math.round(x * 1e4) / 1e4; return Object.is(r, -0) ? "0" : String(r); };
   function objFile(m) {
-    const out = ["# JumpStart 3D chip carving, millimeters", "o Chip_carving"];
+    const out = ["# Partwise CAD chip carving, millimeters", "o Chip_carving"];
     for (let i = 0; i < m.V.length; i += 3) out.push("v " + num(m.V[i]) + " " + num(m.V[i + 1]) + " " + num(m.V[i + 2]));
     for (let t = 0; t < m.I.length; t += 3) out.push("f " + (m.I[t] + 1) + " " + (m.I[t + 1] + 1) + " " + (m.I[t + 2] + 1));
     return new TextEncoder().encode(out.join("\n") + "\n");
   }
   async function threeMFFile(m, color) {
-    const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">JumpStart 3D</metadata>', ' <resources>\n  <basematerials id="1">', '   <base name="Wood" displaycolor="' + color.toUpperCase() + 'FF"/>', "  </basematerials>", '  <object id="2" type="model" name="Chip carving" pid="1" pindex="0">\n   <mesh>\n    <vertices>'];
+    const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">Partwise CAD</metadata>', ' <resources>\n  <basematerials id="1">', '   <base name="Wood" displaycolor="' + color.toUpperCase() + 'FF"/>', "  </basematerials>", '  <object id="2" type="model" name="Chip carving" pid="1" pindex="0">\n   <mesh>\n    <vertices>'];
     for (let i = 0; i < m.V.length; i += 3) out.push('     <vertex x="' + num(m.V[i]) + '" y="' + num(m.V[i + 1]) + '" z="' + num(m.V[i + 2]) + '"/>');
     out.push("    </vertices>\n    <triangles>");
     for (let t = 0; t < m.I.length; t += 3) out.push('     <triangle v1="' + m.I[t] + '" v2="' + m.I[t + 1] + '" v3="' + m.I[t + 2] + '"/>');

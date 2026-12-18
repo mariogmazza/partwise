@@ -1,5 +1,5 @@
 import { show } from "./teach.js";
-// jumpstart-3d: knurled knobs. One dialog (and JS3D.knurl) that makes a straight (axial) knurled cylinder: V grooves all round, with an
+// knurled knobs. One dialog (and JS3D.knurl) that makes a straight (axial) knurled cylinder: V grooves all round, with an
 // optional round, hex or D-shaped bore. The result is ordinary nodes: one hidden sketch (2N lines alternating between the tip radius
 // and the root radius, plus the bore) and the app's own Extrude, so it is a true solid that exports to STEP, shows in the timeline
 // and undoes in one step. Nothing here touches the geometry kernel. A diamond knurl is the mesh Texture, not this.

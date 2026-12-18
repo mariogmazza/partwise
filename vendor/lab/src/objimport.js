@@ -1,4 +1,4 @@
-// jumpstart-3d: OBJ geometry only; object/material groups share one imported mesh.
+// OBJ geometry only; object/material groups share one imported mesh.
 export function objPositions(buffer) {
   const vertices = [], out = [];
   const lines = new TextDecoder().decode(buffer).split(/\r\n?|\n/);

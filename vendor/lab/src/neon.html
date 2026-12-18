@@ -95,7 +95,7 @@ input[type=color] { width: 44px; height: 32px; padding: 0; border: 1px solid #4a
     <button class="btn ic" id="e-del" type="button" title="Delete the selected part (Delete)" aria-label="Delete">🗑</button>
     <input type="file" id="p-file" accept=".json,application/json" hidden>
   </div>
-  <button class="btn" id="back" type="button" title="Close the Neon Sign Builder. Your design is not changed.">← Back to JumpStart 3D</button>
+  <button class="btn" id="back" type="button" title="Close the Neon Sign Builder. Your design is not changed.">← Back to Partwise CAD</button>
 </header>
 <main>
   <aside id="side">
@@ -621,11 +621,11 @@ const NG = (() => {
   const selItem = () => S.items.find((q) => q.id === S.sel);
   // traced pictures are kept once here (an item names its picture); undo steps and copies share them
   const IMGS = new Map(), IMPS = new Map();
-  const addImg = (src) => new Promise((res) => { if (!/^data:image\//.test(String(src))) return res(null); /* jumpstart-3d: only pictures inside the file (a project file could name a web address) */ for (const [k, v] of IMGS) if (v.src === src) return res(k); const k = "img" + uid(), el2 = new Image(); el2.onload = () => { IMGS.set(k, { src, el: el2 }); res(k); }; el2.onerror = () => res(null); el2.src = src; });
+  const addImg = (src) => new Promise((res) => { if (!/^data:image\//.test(String(src))) return res(null); /* only pictures inside the file (a project file could name a web address) */ for (const [k, v] of IMGS) if (v.src === src) return res(k); const k = "img" + uid(), el2 = new Image(); el2.onload = () => { IMGS.set(k, { src, el: el2 }); res(k); }; el2.onerror = () => res(null); el2.src = src; });
   const imgEl = (k) => (IMGS.get(k) || {}).el;
   const impKey = (imp) => { for (const [k, v] of IMPS) if (v === imp) return k; const k = "imp" + uid(); IMPS.set(k, imp); return k; };
 
-  // ------------------------------------------------------------ fonts (sent by JumpStart 3D)
+  // ------------------------------------------------------------ fonts (sent by Partwise CAD)
   const fontReady = new Map();
   async function loadFonts(map) {
     for (const [key, b64] of Object.entries(map || {})) {
@@ -1295,7 +1295,7 @@ const NG = (() => {
   function forEachTri(p, f) { if (p.kind === "shell") { const A = p.mesh.pos, I = p.mesh.idx; for (let t = 0; t < I.length; t += 3) f(A, I[t] * 3, I[t + 1] * 3, I[t + 2] * 3, p.z); } else { const A = p.soup; for (let t = 0; t < A.length; t += 9) f(A, t, t + 3, t + 6, 0); } }
   function stlBytes(list) {
     const n = list.reduce((s, p) => s + triCount(p), 0), buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);
-    const head = "JumpStart 3D Neon Sign Builder"; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+    const head = "Partwise CAD Neon Sign Builder"; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
     dv.setUint32(80, n, true); let o = 84;
     for (const p of list) forEachTri(p, (A, a, b, c, z) => {
       const ux = A[b] - A[a], uy = A[b + 1] - A[a + 1], uz = A[b + 2] - A[a + 2], vx = A[c] - A[a], vy = A[c + 1] - A[a + 1], vz = A[c + 2] - A[a + 2];
@@ -1310,7 +1310,7 @@ const NG = (() => {
   function threeMF(list) {
     const esc = (s) => String(s).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
     const num = (x) => String(Math.round(x * 1e4) / 1e4);
-    const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">JumpStart 3D Neon Sign Builder</metadata>', ' <resources>', '  <basematerials id="1">'];
+    const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">Partwise CAD Neon Sign Builder</metadata>', ' <resources>', '  <basematerials id="1">'];
     list.forEach((p) => out.push(`   <base name="${esc(p.name)}" displaycolor="${(p.kind === "shell" ? "#F4F2FF" : S.back.col).toUpperCase()}FF"/>`));
     out.push("  </basematerials>");
     list.forEach((p, k) => {
@@ -1413,7 +1413,7 @@ const NG = (() => {
     const o = JSON.parse(snap());
     for (const q of o.items) if (q.img) q.img = (IMGS.get(q.img) || {}).src || null;
     if (o.back.imp) { const I = IMPS.get(o.back.imp); o.back.imp = I ? { w: I.w, h: I.h, mask: b64(I.mask) } : null; }
-    return JSON.stringify({ format: FORMAT, version: 1, app: "JumpStart 3D Neon Sign Builder", ...o });
+    return JSON.stringify({ format: FORMAT, version: 1, app: "Partwise CAD Neon Sign Builder", ...o });
   }
   async function loadProject(text) {
     let o; try { o = JSON.parse(text); } catch (e) { toast("That file isn't a Neon sign project"); return false; }

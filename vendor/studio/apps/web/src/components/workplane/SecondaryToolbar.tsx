@@ -1460,12 +1460,9 @@ export function SecondaryToolbar({
     const helpGroup = t("editor.group.help");
     const helpCommands = [
       plain("guide", t("editor.guide"), helpGroup, true, onGuide, { icon: ToolbarGuideIcon }),
-      plain("user-guide", t("guide.fullGuide"), helpGroup, true, () => window.open(guideHref(getLanguage()), "_blank", "noopener"), { icon: BookOpen }),
       plain("shortcuts", t("editor.keyboardShortcuts"), helpGroup, true, onShortcuts, { icon: ToolbarKeyboardIcon }),
       // The table of the view bar's buttons in the guide, with their icons and keys (Discussion #2297).
-      plain("view-bar-guide", t("camera.controls"), helpGroup, true, () => window.open(guideHref(getLanguage(), undefined, "cameraBar"), "_blank", "noopener"), { icon: PanelLeft }),
-      ...(onWhatsNew ? [plain("whats-new", t("whatsNew.footerLink"), helpGroup, true, onWhatsNew, { icon: Sparkles })] : []),
-      plain("interactive-help", t("interactiveHelp.title"), helpGroup, true, onInteractiveHelp, { icon: CircleHelp, active: interactiveHelpActive }),
+      ...((false as boolean) && onWhatsNew ? [plain("whats-new", t("whatsNew.footerLink"), helpGroup, true, onWhatsNew, { icon: Sparkles })] : []),
     ];
     const settingsCommand = plain("settings", t("editor.workspaceSettings"), t("editor.group.help"), true, () => window.dispatchEvent(new Event("layerling:open-workspace-settings")), { icon: ToolbarSettingsIcon });
     if (toolbarMode === "sketch") {
@@ -2343,9 +2340,9 @@ export function SecondaryToolbar({
         {/* The brand, in the same corner as on the start page. Not a link:
             leaving the editor is not something to trigger by accident. */}
         <div className="toolbar-brand">
-          <img src={brandLogoSrc} alt="Layerling" />
+          <img src={brandLogoSrc} alt="Partwise" />
           <span className="toolbar-brand-text">
-            <span className="toolbar-brand-name">layerling<span className="brand-tld">.com</span></span>
+            <span className="toolbar-brand-name">Partwise</span>
             <span className="toolbar-brand-tagline">{t("brand.tagline")}</span>
           </span>
         </div>
@@ -2424,16 +2421,13 @@ export function SecondaryToolbar({
                 <ToolbarGuideIcon />
               </button>
               {/* What's new (#1530) beside the guide, so the list of updates can be read without leaving the design. */}
-              {onWhatsNew ? (
+              {(false as boolean) && onWhatsNew ? (
                 <button className="action-icon-button" type="button" aria-label={t("whatsNew.footerLink")} title={t("whatsNew.footerLink")} data-layerling-tool="whats-new" onClick={onWhatsNew}>
                   <Sparkles className="toolbar-search-icon" aria-hidden="true" />
                 </button>
               ) : null}
               <button className="action-icon-button" type="button" aria-label={t("editor.keyboardShortcuts")} title={t("editor.keyboardShortcuts")} onClick={onShortcuts}>
                 <ToolbarKeyboardIcon />
-              </button>
-              <button className={`action-icon-button ${interactiveHelpActive ? "active" : ""}`} type="button" aria-label={t("interactiveHelp.title")} title={`${t("interactiveHelp.title")} (${comboLabel(COMMAND_SHORTCUTS["interactive-help"])})`} aria-pressed={interactiveHelpActive} data-layerling-tool="interactive-help" data-help-exempt onClick={onInteractiveHelp}>
-                <CircleHelp className="toolbar-search-icon" aria-hidden="true" />
               </button>
             </div>
           )}

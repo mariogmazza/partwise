@@ -1131,7 +1131,7 @@ export const PRO_TUTORIALS = [
           "<b>Circular</b>, Around <b>Z</b>, Through <b>Origin</b>, Count <b>5</b>, Total angle <b>360</b>. <b>OK</b>.",
           "Five spiral grooves take a little while to build: wait for <b>Rebuilding</b> at the bottom to finish.",
         ],
-        when: "Pattern copies the feature, not the body: the cut is repeated around the cone exactly like in Fusion 360.",
+        when: "Pattern copies the feature, not the body: the cut is repeated around the cone exactly.",
         check: (t) => t.bodies().some((b) => (b.node.mods || []).filter((m) => m.t === "bool" && m.op === "cut" && m.tool && m.tool.t === "sweep").length >= 5),
       },
       {

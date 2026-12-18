@@ -1,5 +1,5 @@
 import { show } from "./teach.js";
-// jumpstart-3d: name plates. One dialog (and JS3D.namePlate) that makes a flat plate sized to one line of text, rounded or pill-shaped,
+// name plates. One dialog (and JS3D.namePlate) that makes a flat plate sized to one line of text, rounded or pill-shaped,
 // with a hanging hole or two screw holes, and the text either raised as its own body in its own colour or cut into the plate. The
 // result is ordinary nodes: one hidden sketch plus the app's own Extrude for the plate, a Beginner Text shape for raised letters or
 // the app's own Deboss text feature for cut-in letters. It shows in the timeline and undoes in one step. Nothing here touches the

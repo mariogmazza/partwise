@@ -37,9 +37,9 @@ import { STORAGE_STAND_IN_SCRIPT } from "@/lib/storageStandIn";
 import { TOOLBAR_SIZE_BOOT_SCRIPT } from "@/lib/toolbarSize";
 import { VIEW_CUBE_POSITION_BOOT_SCRIPT } from "@/lib/viewCubePosition";
 
-const NAME = "layerling";
-const TITLE = "layerling - Free 3D CAD for 3D printing in your browser";
-const DESCRIPTION = "Free 3D CAD in your browser, no account, easy for people coming from Tinkercad: fillets, chamfers, hollowing and threads. Export to STL, 3MF and STEP.";
+const NAME = "Partwise";
+const TITLE = "Partwise Design studio";
+const DESCRIPTION = "Design 3D-printable parts in your browser: fillets, chamfers, hollowing and threads. Export to STL, 3MF and STEP.";
 
 // Tells search engines what layerling is: a free web application, not an
 // article about one.
@@ -47,17 +47,14 @@ const STRUCTURED_DATA = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: NAME,
-  url: "https://layerling.com/",
   description: DESCRIPTION,
   applicationCategory: "DesignApplication",
   operatingSystem: "Any (web browser)",
   inLanguage: [...LANGUAGES],
   isAccessibleForFree: true,
   offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
-  image: "https://layerling.com/assets/layerling/layerling-social.png",
-  sameAs: ["https://github.com/henmedia/layerling"],
 };
-const SOCIAL_CARD = "/assets/layerling/layerling-social.png";
+const SOCIAL_CARD = "/thumb.png";
 
 // Chrome and Edge announce "this can be installed" once, often before React is
 // running. The event is kept for the start page's install button
@@ -67,7 +64,6 @@ const INSTALL_PROMPT_SCRIPT = `window.addEventListener("beforeinstallprompt",fun
 export const metadata: Metadata = {
   // Damit die Bilder fuer Linkvorschauen als volle Adresse im Kopf stehen -
   // relative Angaben liest kein Forum und kein Messenger aus.
-  metadataBase: new URL("https://layerling.com"),
   alternates: { canonical: "/" },
   title: TITLE,
   description: DESCRIPTION,
@@ -77,12 +73,11 @@ export const metadata: Metadata = {
     // Das SVG ist das eigentliche Symbol; die .ico steht daneben fuer alles,
     // was stur /favicon.ico abholt, statt in den Kopf zu sehen.
     icon: [
-      { url: "/assets/layerling/layerling-logo.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/studio-mark.svg", type: "image/svg+xml" },
     ],
     // iOS nimmt hier ausschliesslich PNG. Stand da ein SVG, legte
     // "Zum Home-Bildschirm" einen Schnappschuss der Seite ab statt des Symbols.
-    apple: { url: "/assets/layerling/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    apple: { url: "/apple.png", sizes: "180x180", type: "image/png" },
   },
   openGraph: {
     type: "website",
@@ -145,7 +140,6 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         <HtmlSettingsRestore />
         <PointerKind />
-        <GermanStaticIntro />
         {children}
         {/* Partwise runs one service worker for every workspace. */}
         <DiagnoseStrip />

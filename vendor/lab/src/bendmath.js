@@ -13,14 +13,14 @@
 //     f (fold: bend line, 0-1 along the length) or pos (its coordinate), side: 1|-1 (fold: which side moves), a, b (curve: the range, optional) }
 
 const AX = { x: 0, y: 1, z: 2 };
-// jumpstart-3d: only 0, 1, 2 or a known axis name; any other number (u: -1e12 from a saved file) made extent() loop for hours, and "constructor" read the prototype
+// only 0, 1, 2 or a known axis name; any other number (u: -1e12 from a saved file) made extent() loop for hours, and "constructor" read the prototype
 export function axisIndex(a) { return a === 0 || a === 1 || a === 2 ? a : typeof a === "string" && Object.hasOwn(AX, a) ? AX[a] : 0; }
 
-// jumpstart-3d: a saved bend step comes from a file (or a shared link, or Class Quest's convert service), so its fields are checked before the kernel
-// jumpstart-3d: meshes anything: a friendly error for a damaged step instead of a hang, NaN points or the object prototype. Everything the Bender writes passes.
-const BEND_LEVELS = ["standard", "fine", "extra"]; // jumpstart-3d: the export levels a bend may mesh at
-const BEND_LIMIT = 1e6; // jumpstart-3d: mm, a kilometre; any real part is far inside it
-export function checkBendStep(mod) { // jumpstart-3d: the whole function is ours
+// a saved bend step comes from a file (or a shared link, or Class Quest's convert service), so its fields are checked before the kernel
+// meshes anything: a friendly error for a damaged step instead of a hang, NaN points or the object prototype. Everything the Bender writes passes.
+const BEND_LEVELS = ["standard", "fine", "extra"]; // the export levels a bend may mesh at
+const BEND_LIMIT = 1e6; // mm, a kilometre; any real part is far inside it
+export function checkBendStep(mod) { // the whole function is ours
   const bad = (what) => { throw new Error(`Bend: this step's ${what} is damaged. Edit the bend, or delete it.`); };
   if (!mod || typeof mod !== "object") bad("data");
   if (mod.kind != null && mod.kind !== "fold" && mod.kind !== "curve") bad("kind");
@@ -100,20 +100,20 @@ export function bendPoint(S, p, out) {
 // point on an edge is made once for that edge and plane, so the triangles on both sides of the
 // edge share it and the surface stays closed (no cracks). Points already on a plane are used as
 // they are.
-// jumpstart-3d: the triangle cap (maxTris, for the whole result) is checked before cutting: when every cut would not fit, the
-// jumpstart-3d: planes are spaced wider across the whole zone. The JumpStart original stopped cutting part-way through the triangle
-// jumpstart-3d: list instead, so a triangle cut on one side of an edge met an uncut one on the other (cracks, no solid). When not even
-// jumpstart-3d: the zone's two ends fit, nothing is cut and the result says capped: true (the kernel refuses such a bend).
+// the triangle cap (maxTris, for the whole result) is checked before cutting: when every cut would not fit, the
+// planes are spaced wider across the whole zone. The JumpStart original stopped cutting part-way through the triangle
+// list instead, so a triangle cut on one side of an edge met an uncut one on the other (cracks, no solid). When not even
+// the zone's two ends fit, nothing is cut and the result says capped: true (the kernel refuses such a bend).
 export function refineForBend(V0, I0, S, maxTris = 600000) {
   const zoneLen = S.zoneHi - S.zoneLo;
-  if (!(zoneLen > 1e-9) || !(S.th > 1e-9)) return { V: Float32Array.from(V0), I: Uint32Array.from(I0), capped: false }; // jumpstart-3d: capped
+  if (!(zoneLen > 1e-9) || !(S.th > 1e-9)) return { V: Float32Array.from(V0), I: Uint32Array.from(I0), capped: false }; // capped
   const u = S.u, V = Array.from(V0), out = [], eps = 1e-7 * Math.max(1, Math.abs(S.zoneHi), Math.abs(S.zoneLo));
   const U = (i) => V[i * 3 + u];
-  // jumpstart-3d: the planes for a number of steps, and the first plane index above x in them
+  // the planes for a number of steps, and the first plane index above x in them
   const planesFor = (n) => { const p = []; for (let k = 0; k <= n; k++) p.push(S.zoneLo + (zoneLen * k) / n); return p; };
   const aboveIn = (pl, x) => { let lo = 0, hi = pl.length; while (lo < hi) { const m = (lo + hi) >> 1; if (pl[m] <= x) lo = m + 1; else hi = m; } return lo; };
-  // jumpstart-3d: does the result fit the cap at this many steps? A triangle crossed by k planes becomes at most 1 + 2k triangles
-  // jumpstart-3d: (each plane adds one strip and two boundary points), so the count is an upper bound of what the loop below makes
+  // does the result fit the cap at this many steps? A triangle crossed by k planes becomes at most 1 + 2k triangles
+  // (each plane adds one strip and two boundary points), so the count is an upper bound of what the loop below makes
   const spanLo = new Float64Array(I0.length / 3), spanHi = new Float64Array(I0.length / 3);
   for (let t = 0; t < I0.length; t += 3) {
     const a = U(I0[t]), b = U(I0[t + 1]), c = U(I0[t + 2]);
@@ -130,13 +130,13 @@ export function refineForBend(V0, I0, S, maxTris = 600000) {
     return true;
   };
   let steps = Math.max(12, Math.ceil((S.th * 180) / Math.PI / 4));
-  if (!fits(steps)) { // jumpstart-3d: the most steps (fewer than wanted) that fit, or none
+  if (!fits(steps)) { // the most steps (fewer than wanted) that fit, or none
     let lo = 0, hi = steps - 1;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fits(m)) lo = m; else hi = m - 1; }
     if (lo < 1 || !fits(lo)) return { V: Float32Array.from(V0), I: Uint32Array.from(I0), capped: true };
     steps = lo;
   }
-  const planes = planesFor(steps); // jumpstart-3d: planesFor
+  const planes = planesFor(steps); // planesFor
   const cuts = new Map();
   // the point where edge (a, b) meets plane k (a or b itself when it lies on the plane)
   const cut = (a, b, k) => {
@@ -155,13 +155,13 @@ export function refineForBend(V0, I0, S, maxTris = 600000) {
     return m;
   };
   // the first plane index above x
-  const above = (x) => aboveIn(planes, x); // jumpstart-3d: shared with fits
+  const above = (x) => aboveIn(planes, x); // shared with fits
   for (let t = 0; t < I0.length; t += 3) {
     const tri = [I0[t], I0[t + 1], I0[t + 2]];
     const us = tri.map(U), mn = Math.min(...us), mx = Math.max(...us);
     // planes strictly inside the triangle's span
     const k0 = above(mn + eps), k1 = above(mx - eps) - 1;
-    if (k1 < k0) { out.push(...tri); continue; } // jumpstart-3d: the cap is checked before the loop (fits), never part-way
+    if (k1 < k0) { out.push(...tri); continue; } // the cap is checked before the loop (fits), never part-way
     // the boundary with every slice point on it, in order round the triangle
     const ring = [];
     for (let e = 0; e < 3; e++) {
@@ -184,18 +184,18 @@ export function refineForBend(V0, I0, S, maxTris = 600000) {
       for (let q = 1; q + 1 < poly.length; q++) out.push(poly[0], poly[q], poly[q + 1]);
     }
   }
-  return { V: Float32Array.from(V), I: Uint32Array.from(out), capped: false }; // jumpstart-3d: capped
+  return { V: Float32Array.from(V), I: Uint32Array.from(out), capped: false }; // capped
 }
 
 // the whole bend: finer triangles, then every point moved. Returns { V, I, S, capped }.
 export function bendMesh(V0, I0, P) {
   const S = bendSetup(V0, P);
-  const { V, I, capped } = refineForBend(V0, I0, S); // jumpstart-3d: capped
+  const { V, I, capped } = refineForBend(V0, I0, S); // capped
   const p = [0, 0, 0], o = [0, 0, 0];
   for (let i = 0; i < V.length; i += 3) {
     p[0] = V[i]; p[1] = V[i + 1]; p[2] = V[i + 2];
     bendPoint(S, p, o);
     V[i] = o[0]; V[i + 1] = o[1]; V[i + 2] = o[2];
   }
-  return { V, I, S, capped }; // jumpstart-3d: capped (too many triangles to cut the bend zone at all)
+  return { V, I, S, capped }; // capped (too many triangles to cut the bend zone at all)
 }

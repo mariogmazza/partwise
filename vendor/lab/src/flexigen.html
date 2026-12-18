@@ -230,8 +230,8 @@ main.view.adding #cv { cursor: crosshair; }
   <circle cx="94.30" cy="87.52" r="3.90" style="fill:var(--panel)"/>
   <circle cx="94.30" cy="87.52" r="2.10" fill="#1C2320"/>
   <circle cx="78.07" cy="98.30" r="3.90" style="fill:var(--panel)"/>
-  <circle cx="78.07" cy="98.30" r="2.10" fill="#1C2320"/></svg><div><h1>Flexi<span>Gen</span></h1><p>Print-in-place articulation for your JumpStart 3D model</p></div></div>
-    <button class="btn primary" id="jsBack" type="button" title="Close FlexiGen. Your design is not changed.">&larr; Back to JumpStart 3D</button>
+  <circle cx="78.07" cy="98.30" r="2.10" fill="#1C2320"/></svg><div><h1>Flexi<span>Gen</span></h1><p>Print-in-place articulation for your Partwise CAD model</p></div></div>
+    <button class="btn primary" id="jsBack" type="button" title="Close FlexiGen. Your design is not changed.">&larr; Back to Partwise CAD</button>
     <label class="theme" for="themeSel">Theme
       <select id="themeSel">
         <option value="auto">Auto</option>
@@ -612,7 +612,7 @@ const FX = (() => {
   function toSTL(soups) {
     let n = 0; for (const s of soups) n += s.length / 9;
     const buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);
-    const hdr = 'JumpStart 3D FlexiGen print-in-place export';
+    const hdr = 'Partwise CAD FlexiGen print-in-place export';
     for (let i = 0; i < hdr.length; i++) dv.setUint8(i, hdr.charCodeAt(i));
     let o = 84;
     for (const s of soups) for (let i = 0; i < s.length; i += 9) {
@@ -623,7 +623,7 @@ const FX = (() => {
       dv.setFloat32(o, nx / l, true); dv.setFloat32(o + 4, ny / l, true); dv.setFloat32(o + 8, nz / l, true); o += 12;
       for (let k = 0; k < 9; k++) { dv.setFloat32(o, s[i + k], true); o += 4; }
       o += 2;
-      // jumpstart-3d: test the float32 coordinates actually written, keeping valid facet bytes unchanged.
+      // test the float32 coordinates actually written, keeping valid facet bytes unchanged.
       const p = o - 50, coord = (k) => dv.getFloat32(p + 12 + k * 4, true);
       const abx = coord(3) - coord(0), aby = coord(4) - coord(1), abz = coord(5) - coord(2);
       const acx = coord(6) - coord(0), acy = coord(7) - coord(1), acz = coord(8) - coord(2);
@@ -2959,7 +2959,7 @@ function frame(t) {
 }
 resize(); applyTheme();
 requestAnimationFrame(frame);
-// --- JumpStart 3D bridge
+// --- Partwise CAD bridge
 document.querySelectorAll('[data-logo]').forEach((b) => { const blk = b.closest('.sub-block'); if (blk) blk.classList.add('js3d-hide'); });
 $('jsBack').addEventListener('click', () => parent.__JS3D_FLEXI_CLOSE__ && parent.__JS3D_FLEXI_CLOSE__());
 window.__flexi = {

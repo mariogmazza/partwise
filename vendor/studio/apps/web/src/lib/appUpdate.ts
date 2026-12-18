@@ -1,4 +1,4 @@
-export const DEFAULT_SOURCE_CODE_URL = "https://github.com/henmedia/layerling";
+export const DEFAULT_SOURCE_CODE_URL = "/source.zip";
 
 export const SOURCE_CODE_URL =
   process.env.NEXT_PUBLIC_SOURCE_CODE_URL?.trim() || DEFAULT_SOURCE_CODE_URL;
@@ -174,7 +174,7 @@ export async function fetchLatestGitHubRelease(
       timestamp: Date.now(),
       latestVersion: formatted,
       releaseUrl: releaseNotesUrl(sourceCodeUrl),
-      releaseName: `layerling ${formatted}`,
+      releaseName: `Partwise ${formatted}`,
       publishedAt: new Date().toISOString(),
     };
   }

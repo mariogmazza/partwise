@@ -15,7 +15,8 @@ export function NoticeHelpLink({ message, className = "" }: { message: string | 
   // The guide leads out of the program, as the question marks do (#695).
   const simple = useSimpleMode();
   const section = noticeHelpSection(message, language);
-  if (simple || !section) return null;
+  // Partwise ships without the separate online guide.
+  if (simple || !section || (true as boolean)) return null;
   return (
     <a
       className={`notice-help-link ${className}`.trim()}

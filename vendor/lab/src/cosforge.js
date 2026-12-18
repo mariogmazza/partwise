@@ -244,7 +244,7 @@ export function initCosForge(app) {
         el("button", { class: "ibtn cf-tb", id: "cf-undo", title: "Undo (Ctrl+Z)", onclick: () => undo() }, "↶"),
         el("button", { class: "ibtn cf-tb", id: "cf-redo", title: "Redo (Ctrl+Y)", onclick: () => redo() }, "↷"),
       ),
-      el("button", { class: "btn primary cf-back", id: "cf-back", title: "Close CosForge. Your costume is kept with this design.", onclick: () => close() }, "← Back to JumpStart 3D"));
+      el("button", { class: "btn primary cf-back", id: "cf-back", title: "Close CosForge. Your costume is kept with this design.", onclick: () => close() }, "← Back to Partwise CAD"));
     root.append(bar, el("div", { class: "cf-main" }, side, view, outfit));
     document.body.append(root);
     document.body.classList.add("s3d-on");
@@ -542,7 +542,7 @@ export function initCosForge(app) {
     const file = el("input", { type: "file", accept: ".stl,.3mf", id: "cf-import-file", style: { display: "none" }, onchange: async (e) => { const f = e.target.files[0]; if (f) await importFile(f.name, new Uint8Array(await f.arrayBuffer())); e.target.value = ""; } });
     s.append(file, el("div", { class: "cf-btnrow" },
       el("button", { class: "btn", id: "cf-import", title: "Bring in an STL or 3MF part (a prop, or a part from another app) to fit, cut and add joints to", onclick: () => file.click() }, "Import STL / 3MF…"),
-      el("button", { class: "btn", id: "cf-fromdesign", title: "Use the objects selected in your JumpStart 3D design", onclick: () => importFromDesign() }, "From my design")));
+      el("button", { class: "btn", id: "cf-fromdesign", title: "Use the objects selected in your Partwise CAD design", onclick: () => importFromDesign() }, "From my design")));
   }
   function newInst(t) {
     const sd = SLOTS[t.slot];
@@ -1081,7 +1081,7 @@ export function initCosForge(app) {
   // --- 7 Export
   function panelExport() {
     const st = ui.st, s = ui.side;
-    s.append(H("Export", "Save the pieces for your slicer, or add them to your JumpStart 3D design to keep editing in the other modes."));
+    s.append(H("Export", "Save the pieces for your slicer, or add them to your Partwise CAD design to keep editing in the other modes."));
     s.append(el("div", { class: "cf-row" }, el("span", { class: "cf-lbl" }, "What"), segBtns([["sel", "Selected part"], ["all", "Whole outfit"]], st.exportWhat, (v) => { st.exportWhat = v; }, "cf-x-what")));
     s.append(el("div", { class: "cf-row" }, el("span", { class: "cf-lbl" }, "Format"), segBtns([["stl", "STL"], ["3mf", "3MF"], ["obj", "OBJ"]], st.exportFmt, (v) => { st.exportFmt = v; }, "cf-x-fmt")));
     s.append(el("div", { class: "cf-row" }, el("span", { class: "cf-lbl" }, "Lay out"), segBtns([["worn", "As worn"], ["bed", "Ready to print"]], st.orient, (v) => { st.orient = v; }, "cf-x-orient")));
@@ -1090,7 +1090,7 @@ export function initCosForge(app) {
     s.append(el("p", { class: "cf-tip" }, "STL saves one file per piece (in a .zip when there are several). 3MF keeps the colours and puts every piece in one file. Ready to print lays each piece down so it fits your printer."));
     s.append(el("div", { class: "cf-btnrow" },
       el("button", { class: "btn primary", id: "cf-x-go", onclick: () => doExport() }, "Export"),
-      el("button", { class: "btn", id: "cf-x-design", title: "Add the pieces to your JumpStart 3D design as objects you can edit in Beginner, Advanced or Chisel mode", onclick: () => addToDesign() }, "Add to my design")));
+      el("button", { class: "btn", id: "cf-x-design", title: "Add the pieces to your Partwise CAD design as objects you can edit in Beginner, Advanced or Chisel mode", onclick: () => addToDesign() }, "Add to my design")));
     s.append(el("div", { class: "cf-sub" }, "Costume file"));
     const file = el("input", { type: "file", accept: ".json,.cosforge", id: "cf-open-file", style: { display: "none" }, onchange: async (e) => { const f = e.target.files[0]; if (!f) return; try { const st2 = deserialize(await f.text()); snapshot("Open costume"); ui.st = st2; ui.sel = null; rebuildBody(); renderOutfit(); showStep("parts"); refreshScene(); toast("Opened " + f.name); } catch (err) { toast("That isn't a CosForge costume file.", "err"); } e.target.value = ""; } });
     s.append(file, el("div", { class: "cf-btnrow" },

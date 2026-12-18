@@ -50,7 +50,7 @@ function saveBytes(bytes: Uint8Array, name: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `${name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim() || "layerling"}.lyl`;
+  anchor.download = `${name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim() || "partwise"}.lyl`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -111,9 +111,6 @@ export function SafeModeScreen({ error, projectId, projectName, onGoToDashboard,
                 <li>{t("crash.webgl.stepUpdate")}</li>
                 <li>{t("crash.webgl.stepOtherBrowser")}</li>
               </ol>
-              <p>
-                <a href={guideHref(getLanguage(), undefined, "faqWebgl")} target="_blank" rel="noreferrer">{t("guide.helpLink")}</a>
-              </p>
             </div>
           ) : null}
           {projectName ? <p className="safe-mode-project">{t("crash.projectHint", { name: projectName })}</p> : null}

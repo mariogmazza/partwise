@@ -1,4 +1,4 @@
-// jumpstart-3d: backup reminder, single file only. Designs in the double-click file live in the browser's storage for local files, the most
+// backup reminder, single file only. Designs in the double-click file live in the browser's storage for local files, the most
 // fragile place the app can keep them. When the browser says it is online (the `online` event or navigator.onLine: no request is made) and
 // designs have changed since they were last backed up, a small dismissible note offers a backup file (Your designs › Back up all designs…)
 // or copies into a folder (Save copies into a folder…). Rules: at most once a day; only when a design is new or changed since the last

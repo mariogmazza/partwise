@@ -1,4 +1,4 @@
-// jumpstart-3d: keep editable pieces only when a cut creates new disconnected solids.
+// keep editable pieces only when a cut creates new disconnected solids.
 import { fullMeshAssets } from "./fullmesh.js";
 import { store, findBody, nextSeq, resolveNode } from "./store.js";
 import { clone, cloneDoc, uid } from "./util.js";

@@ -117,7 +117,7 @@ export function isoSurface(G, F) {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
     const P = (m) => [V[m * 3], V[m * 3 + 1], V[m * 3 + 2]];
     const A = P(a), B = P(b), C = P(c), Dd = P(d);
-    // jumpstart-3d: winding from the grid edge, not from triangle A, B, C's own normal: a quad bent by the projection above
+    // winding from the grid edge, not from triangle A, B, C's own normal: a quad bent by the projection above
     // could face the wrong way, which flipped its two triangles (a torus wall's STL had 64 such edges and booleans on it failed).
     // a, b, c, d go round the edge counter-clockwise seen from +x (x edges), -y (y edges) and +z (z edges)
     const flip = dx < 0 || dy > 0 || dz < 0;

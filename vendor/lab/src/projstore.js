@@ -1,4 +1,4 @@
-// jumpstart-3d: designs storage. Designs (the document and its Your-designs list entry with the
+// designs storage. Designs (the document and its Your-designs list entry with the
 // thumbnail) live in this browser's IndexedDB, which has room for big designs. Where IndexedDB
 // cannot be opened (browsers or sandboxes that block it, a hanging open, the claude.ai sandbox) the
 // same calls use the older localStorage keys. If IndexedDB opens after the 3 s startup wait, the

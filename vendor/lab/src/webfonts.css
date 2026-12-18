@@ -1,4 +1,4 @@
-/* jumpstart-3d: the interface fonts, self-hosted (latin subset, SIL Open Font License 1.1; see LICENSES/OFL-1.1-fonts.txt). build.mjs inlines this block into index.html (<style id="js3d-fonts">) and turns the font urls into data: URIs for the single file. */
+/* the interface fonts, self-hosted (latin subset, SIL Open Font License 1.1; see LICENSES/OFL-1.1-fonts.txt). build.mjs inlines this block into index.html (<style id="js3d-fonts">) and turns the font urls into data: URIs for the single file. */
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-condensed-500.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}

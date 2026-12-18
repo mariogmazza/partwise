@@ -1,4 +1,4 @@
-// jumpstart-3d: rotation access (issue #100). What Beginner's rotation arcs and Advanced's Move / Rotate rings share:
+// rotation access (issue #100). What Beginner's rotation arcs and Advanced's Move / Rotate rings share:
 // the angle rule for a drag, the turn matrix, the Snap 15° / Free switch, and a finger-sized way to pick the nearest arc.
 import * as THREE from "three";
 import { el } from "./util.js";
@@ -6,7 +6,7 @@ import { el } from "./util.js";
 export const SNAP_DEG = 15;
 export const TOUCH_PICK_PX = 22; // half of the 44 px wide zone around an arc
 export const snap = { free: false };
-// jumpstart-3d: fine rotation (issue #87). The step the , and . keys and the status bar's − / + turn by (Shift on the keys stays 15°)
+// fine rotation (issue #87). The step the , and . keys and the status bar's − / + turn by (Shift on the keys stays 15°)
 export const TURN_STEPS = [15, 5, 1, 0.5, 0.1];
 export const fine = { step: 1 };
 

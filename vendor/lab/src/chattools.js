@@ -1,6 +1,6 @@
 
 function parseCheckSpec(spec) { if (typeof spec !== 'string') return spec; if (new TextEncoder().encode(spec).length > 131072) throw Error('spec must be JSON at most 128 KiB; shorten it.'); try { return JSON.parse(spec); } catch (e) { throw Error('spec is not valid JSON: ' + e.message); } }
-// jumpstart-3d: chat tools. The same 66 tools the MCP server offers (mcp/tools.mjs), described to a model
+// chat tools. The same 66 tools the MCP server offers (mcp/tools.mjs), described to a model
 // and run straight against window.JS3D (see BRIDGE.md). Three rules:
 //  1. Names and descriptions are copied from mcp/tools.mjs; mcp/test/chat.test.mjs fails if they drift.
 //     Seven differ on purpose (no server, no file paths): status, screenshot, export_file, export_drawing, save_project, load_project, run_script.

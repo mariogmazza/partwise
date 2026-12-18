@@ -124,7 +124,7 @@ export function instructionsPDF(doc) {
     else { const d = o.dict === "<<" ? `<< /Length ${o.data.length} >>` : `${o.dict} /Length ${o.data.length} >>`; b = [enc.encode(`${i + 1} 0 obj\n${d}\nstream\n`), o.data, enc.encode("\nendstream\nendobj\n")]; }
     for (const x of b) { chunks.push(x); len += x.length; }
   });
-  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title ${ps(doc.title || "Instructions")} /Producer (JumpStart 3D) >> >>\nstartxref\n${len}\n%%EOF\n`;
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title ${ps(doc.title || "Instructions")} /Producer (Partwise CAD) >> >>\nstartxref\n${len}\n%%EOF\n`;
   chunks.push(enc.encode(xref));
   const out = new Uint8Array(chunks.reduce((s, p) => s + p.length, 0)); let k = 0; for (const p of chunks) { out.set(p, k); k += p.length; }
   return out;

@@ -4,7 +4,7 @@
 import { store, nextSeq, IDENTITY } from "./store.js";
 import { uid } from "./util.js";
 import { nextName } from "./ops.js";
-import { readZip, repairMesh, packMesh, toB64, contentId, simplify, CAD_TRIANGLE_TARGET, isZip } from "./meshimport.js"; // jumpstart-3d: retain the CAD target
+import { readZip, repairMesh, packMesh, toB64, contentId, simplify, CAD_TRIANGLE_TARGET, isZip } from "./meshimport.js"; // retain the CAD target
 
 const num = (s, k) => { const m = new RegExp("\\b" + k + '="([^"]*)"').exec(s); return m ? +m[1] : 0; };
 const att = (s, k) => { const m = new RegExp("\\b" + k + '="([^"]*)"').exec(s); return m ? m[1].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") : ""; };
@@ -67,7 +67,7 @@ export function addMeshBodies(app, parts, label) {
   const ids = [];
   const meshes = parts.map((pc) => {
     let mesh = pc.pos ? repairMesh(pc.pos).mesh : { V: pc.V, I: pc.I };
-    if (mesh.I.length / 3 > CAD_TRIANGLE_TARGET) { const s2 = simplify(mesh, CAD_TRIANGLE_TARGET); if (s2 && s2.mesh) mesh = s2.mesh; } // jumpstart-3d: retain the CAD target
+    if (mesh.I.length / 3 > CAD_TRIANGLE_TARGET) { const s2 = simplify(mesh, CAD_TRIANGLE_TARGET); if (s2 && s2.mesh) mesh = s2.mesh; } // retain the CAD target
     return mesh;
   });
   store.update((doc) => {
@@ -75,7 +75,7 @@ export function addMeshBodies(app, parts, label) {
     parts.forEach((pc, i) => {
       const bytes = packMesh(meshes[i]), id = contentId(bytes);
       if (!doc.assets[id]) doc.assets[id] = { kind: "mesh", name: pc.name, data: toB64(bytes) };
-      const b = { id: uid("b"), name: nextName(doc, pc.name), seq: nextSeq(doc), color: /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(pc.color || "") ? pc.color : "#d8b98e" /* jumpstart-3d: a kit file is untrusted: colours are hex only */, hole: false, hidden: false, m: IDENTITY.slice(), node: { t: "mesh", asset: id, keepPos: true, mods: [] }, layerscape: true };
+      const b = { id: uid("b"), name: nextName(doc, pc.name), seq: nextSeq(doc), color: /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(pc.color || "") ? pc.color : "#d8b98e" /* a kit file is untrusted: colours are hex only */, hole: false, hidden: false, m: IDENTITY.slice(), node: { t: "mesh", asset: id, keepPos: true, mods: [] }, layerscape: true };
       doc.bodies.push(b); ids.push(b.id);
     });
   }, label);

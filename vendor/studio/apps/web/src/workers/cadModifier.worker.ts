@@ -188,7 +188,7 @@ function edgeAngle(cad: OcctKernel, points: number[], faceIds: number[], faces: 
 function meshPartToAsciiStl(part: CadModifierMeshPart) {
   if (!part.positions || !part.indices) throw new Error("The selected object has no mesh data");
   const lines = new Array<string>(part.indices.length / 3 + 2);
-  lines[0] = "solid layerling";
+  lines[0] = "solid partwise";
   const { positions, indices } = part;
   for (let offset = 0, face = 1; offset + 2 < indices.length; offset += 3, face += 1) {
     const ai = indices[offset] * 3;
@@ -218,7 +218,7 @@ function meshPartToAsciiStl(part: CadModifierMeshPart) {
     nz /= length;
     lines[face] = `facet normal ${nx} ${ny} ${nz}\n outer loop\n  vertex ${ax} ${ay} ${az}\n  vertex ${bx} ${by} ${bz}\n  vertex ${cx} ${cy} ${cz}\n endloop\nendfacet`;
   }
-  lines[lines.length - 1] = "endsolid layerling";
+  lines[lines.length - 1] = "endsolid partwise";
   return lines.join("\n");
 }
 

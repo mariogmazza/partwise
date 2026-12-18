@@ -555,7 +555,7 @@ function extensionForAsset(kind: LylAssetKind, mediaType: string, sourceFormat?:
 
 function encodeMeshCache(mesh: NonNullable<WorkplaneShape["importedMesh"]>) {
   if (mesh.positions.length > LYL_LIMITS.meshNumbers || (mesh.normals?.length ?? 0) > LYL_LIMITS.meshNumbers) {
-    throw new Error("Imported mesh is too large for a layerling project file");
+    throw new Error("Imported mesh is too large for a Partwise project file");
   }
   const normalLength = mesh.normals?.length ?? 0;
   const bytes = new Uint8Array(16 + (mesh.positions.length + normalLength) * 8);
@@ -613,7 +613,7 @@ function encodeDisplayEdges(edges: CadDisplayEdge[]) {
     if (!Array.isArray(edge?.points)) throw new Error("A display edge is missing its point list");
     numbers += edge.points.length;
   }
-  if (numbers > LYL_LIMITS.displayEdgeNumbers) throw new Error("Display edges are too large for a layerling project file");
+  if (numbers > LYL_LIMITS.displayEdgeNumbers) throw new Error("Display edges are too large for a Partwise project file");
   const bytes = new Uint8Array(16 + edges.length * 4 + numbers * 8);
   bytes.set(strToU8("LYLEDG1\0"), 0);
   const view = new DataView(bytes.buffer);
@@ -1572,7 +1572,7 @@ export async function exportLylProject(input: LylProjectExportInput) {
     createdWithVersion: LYL_CREATED_WITH_VERSION,
     metadata: {
       ...(input.projectId ? { projectId: input.projectId } : {}),
-      projectName: input.projectName.trim() || "layerling design",
+      projectName: input.projectName.trim() || "Partwise design",
       ...(description ? { description } : {}),
       units: normalizeWorkspaceSettings(input.workspace).units,
       createdAt: safeIsoTimestamp(input.createdAt, now),
@@ -2982,8 +2982,8 @@ function validateFeatureGraph(features: unknown, activeObjectIds: Set<string>) {
 
 async function validateDocumentAndAssets(raw: unknown, files: ArchiveFiles) {
   const document = objectRecord(raw, "project.json") as unknown as LylProjectDocumentV1;
-  if (!knownSchema(document.schema)) throw new Error("This file is not a layerling project");
-  if (!Number.isInteger(document.formatVersion)) throw new Error("layerling formatVersion is missing");
+  if (!knownSchema(document.schema)) throw new Error("This file is not a Partwise project");
+  if (!Number.isInteger(document.formatVersion)) throw new Error("Partwise formatVersion is missing");
   if (document.formatVersion > LYL_NEWEST_READABLE_FORMAT_VERSION) {
     throw new Error(`This project uses project format ${document.formatVersion}, which requires a newer layerling version`);
   }
@@ -2991,7 +2991,7 @@ async function validateDocumentAndAssets(raw: unknown, files: ArchiveFiles) {
     throw new Error(`Packaged project format ${document.formatVersion} requires migration support that is not available`);
   }
   if (!Number.isInteger(document.minimumReaderVersion) || document.minimumReaderVersion > LYL_NEWEST_READABLE_FORMAT_VERSION) {
-    throw new Error("This project requires a newer layerling reader and was not opened");
+    throw new Error("This project requires a newer Partwise reader and was not opened");
   }
   const metadata = objectRecord(document.metadata, "metadata");
   stringValue(metadata.projectName, "metadata.projectName");
@@ -3264,7 +3264,7 @@ async function defaultSourceImporter(asset: ProjectAsset, options: { stl?: StlRe
     const { importedShapeFromStep } = await import("@/lib/stepImport");
     return (await importedShapeFromStep(asset.name, exactArrayBuffer(asset.bytes))).importedMesh as NonNullable<WorkplaneShape["importedMesh"]>;
   }
-  throw new Error("Layerling cannot reconstruct this source asset format");
+  throw new Error("Partwise cannot reconstruct this source asset format");
 }
 
 async function restoreShapeFromNode(
@@ -3518,7 +3518,7 @@ function migrateV0(raw: Record<string, unknown>): LylRestoredProject {
   const now = Date.now();
   return {
     sourceProjectId: typeof project.id === "string" ? project.id : undefined,
-    projectName: typeof project.name === "string" && project.name.trim() ? project.name : "Imported Layerling project",
+    projectName: typeof project.name === "string" && project.name.trim() ? project.name : "Imported Partwise project",
     createdAt: safeTimestamp(typeof project.createdAt === "number" ? project.createdAt : now, now),
     modifiedAt: safeTimestamp(typeof project.modifiedAt === "number" ? project.modifiedAt : now, now),
     shapes: hydrated.entries[hydrated.index]?.shapes ?? shapes,
@@ -3772,7 +3772,7 @@ export async function importLylProject(input: ArrayBuffer | Uint8Array, options:
       throw new Error("Legacy JSON project is malformed");
     }
     const document = objectRecord(raw, "Legacy .lyl project");
-    if (!knownSchema(document.schema)) throw new Error("This file is not a layerling project");
+    if (!knownSchema(document.schema)) throw new Error("This file is not a Partwise project");
     if (document.formatVersion === 0) return migrateV0(document);
     if (typeof document.formatVersion === "number" && document.formatVersion > LYL_FORMAT_VERSION) {
       throw new Error(`This project uses project format ${document.formatVersion}, which requires a newer layerling version`);

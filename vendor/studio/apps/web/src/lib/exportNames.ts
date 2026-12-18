@@ -37,13 +37,13 @@ export function shortenPickerFileName(fileName: string): string {
   const ext = dot > 0 ? fileName.slice(dot) : "";
   const cleanBase = rawBase.replace(/[. ]+$/g, "");
   if (cleanBase.length <= MAX_PICKER_BASE_LENGTH) {
-    return `${cleanBase || "layerling design"}${ext}`;
+    return `${cleanBase || "Partwise design"}${ext}`;
   }
   const tail = sliceEndSafe(cleanBase, PICKER_TAIL_LENGTH).replace(/^ +/g, "");
   const headBudget = MAX_PICKER_BASE_LENGTH - PICKER_ELLIPSIS.length - tail.length;
   const head = sliceStartSafe(cleanBase, headBudget).replace(/[. ]+$/g, "");
   const shortened = (head ? `${head}${PICKER_ELLIPSIS}${tail}` : tail).replace(/[. ]+$/g, "");
-  return `${shortened || "layerling design"}${ext}`;
+  return `${shortened || "Partwise design"}${ext}`;
 }
 
 const MAX_EXPORT_BASE_LENGTH = 120;
@@ -58,7 +58,7 @@ function cleanExportName(name: string) {
 
 export function projectExportFileName(projectName: string, format: ProjectExportFormat) {
   const safeProjectName = sliceStartSafe(cleanExportName(projectName), MAX_EXPORT_BASE_LENGTH).replace(/[. ]+$/g, "");
-  return `${safeProjectName || "layerling design"}.${format}`;
+  return `${safeProjectName || "Partwise design"}.${format}`;
 }
 
 /**
@@ -70,7 +70,7 @@ export function projectNameWithSuffix(projectName: string, suffix: string) {
   const tail = `${/^\s/.test(suffix) ? " " : ""}${cleanExportName(suffix)}`;
   const room = Math.max(1, MAX_EXPORT_BASE_LENGTH - tail.length);
   const head = sliceStartSafe(cleanExportName(projectName), room).replace(/[. ]+$/g, "");
-  return `${head || "layerling design"}${tail}`;
+  return `${head || "Partwise design"}${tail}`;
 }
 
 /** Whether a design's name is still one the start page gave it: "Untitled design {number}" in the language shown. */

@@ -8,7 +8,7 @@ const step = (title, tool, icon, show, how, when, check, tip) => ({ title, tool,
 const M = (o) => ({ mode: "marble", topic: "Marble Run", ...o });
 
 // ---------------------------------------------------------------- steps the projects share
-// jumpstart-3d: our Marble Run Maker is under More in every layout, so point there
+// our Marble Run Maker is under More in every layout, so point there
 const openStep = () => step("Open the Marble Run Maker", "More → Marble Run Maker", "marble", S("#bb-marble, #simple-run-marble, #sim-marble, #ad-marble", "#bb-dd-more, #ad-more-makers, #sim-more-makers"),
   ["In the toolbar, open <b>More ▾</b> and click <b>Marble Run Maker</b>.", "It opens in its own window. <b>Build</b>, <b>Test</b> and <b>Print</b> at the top are its three views."],
   "Everything about the run happens in this window. Your run is saved in your design, so it is there next time you open it.",
@@ -136,9 +136,9 @@ export const MARBLE_TUTORIALS = [
       step("Add a sign", "Sign", "text", S("#mr-deco-sign"), ["Under <b>Signs and crowd</b> on the right, click <b>Sign</b>."], "Signs stand on a post in a little stand.", (t) => t.mrSigns() >= 2),
       setting("Write on it", "Sign words", "#mr-signtext", ["In the sign's box, type your words (up to 3 lines), then click outside the box."], "The words are raised 1 mm on the printed sign.", (t) => t.mrSign((g) => g.text && g.text !== "My sign")),
       setting("Make it bigger", "Size", "#mr-signsize", ["Under <b>Size</b>, click <b>XL</b>. Next to <b>Post</b>, click <b>+</b> to make the post taller."], "Big signs can be seen across the room.", (t) => t.mrSign((g) => g.size >= 4)),
-      step("Move it", "Drag", "move", S("#mr-itemmove"), ["Drag the sign in the 3D view to where you want it, or use the arrow buttons. <b>⟲ ⟳</b> turn it."], "Signs, grandstands and podiums can go anywhere on the floor.", (t) => t.mrSign((g) => t.mrMoved(g.id))), // jumpstart-3d: a new sign already stands on the floor, so wait for a real move
+      step("Move it", "Drag", "move", S("#mr-itemmove"), ["Drag the sign in the 3D view to where you want it, or use the arrow buttons. <b>⟲ ⟳</b> turn it."], "Signs, grandstands and podiums can go anywhere on the floor.", (t) => t.mrSign((g) => t.mrMoved(g.id))), // a new sign already stands on the floor, so wait for a real move
       step("Add a grandstand", "Grandstand", "marble", S("#mr-deco-stand"), ["Click <b>Grandstand</b>. Set <b>Rows</b> to <b>3</b> and <b>Seats in a row</b> to <b>8</b>."], "Every seat is a cup: put spare marbles in them and they are your audience.", (t) => t.mrDecor("stand", (d) => d.seats >= 8)),
-      setting("Words on the stand", "Grandstand words", "#mr-standtext", ["Type words for the back of the grandstand, like <b>GO TEAM!</b>, then click outside the box. Drag the grandstand next to the track."], "The words are raised along the back rail.", (t) => t.mrDecor("stand", (d) => (d.text || "").trim() && t.mrMoved(d.id))), // jumpstart-3d: dragged, not just placed
+      setting("Words on the stand", "Grandstand words", "#mr-standtext", ["Type words for the back of the grandstand, like <b>GO TEAM!</b>, then click outside the box. Drag the grandstand next to the track."], "The words are raised along the back rail.", (t) => t.mrDecor("stand", (d) => (d.text || "").trim() && t.mrMoved(d.id))), // dragged, not just placed
       step("A bigger podium", "Podium", "marble", S("#mr-deco-podium"), ["Click the gold podium in the 3D view. Under <b>Size</b>, click <b>Medium</b>."], "The first three marbles stand on it after each race.", (t) => t.mrDecor("podium", (d) => d.size >= 2)),
       testView(), race(3, ["Watch the crowd cheer, then look at the podium: the top three are on it."]), saveStep()] }),
   M({ id: "m-print", level: "Expert", minutes: "12-15", item: "Printable Run", title: "Print it on your printer", ages: "11+", marbleStart: "example",
@@ -261,7 +261,7 @@ const T8 = [
       setting("Export a 3MF", "3MF", "#mr-3mf", ["Click <b>3MF (all parts)</b>."], null, (t) => t.exported("3mf")),
       setting("Export STL files", "STL files", "#mr-stl", ["Click <b>STL files (zip)</b>."], null, (t) => t.exported("stl")),
       pick("Finish", ["Click <b>Build</b> first, then pick the finish."]),
-      step("Send one piece", "Send this piece", "import", S("#mr-sendpiece"), ["Click <b>Send this piece…</b>, keep <b>Standing, as built</b>, pick <b>Beginner</b> and click <b>Send</b>."], "The piece becomes a shape in your design you can change. Open More → Marble Run Maker again to keep building.", (t) => t.mrSent()), // jumpstart-3d: it is under More
+      step("Send one piece", "Send this piece", "import", S("#mr-sendpiece"), ["Click <b>Send this piece…</b>, keep <b>Standing, as built</b>, pick <b>Beginner</b> and click <b>Send</b>."], "The piece becomes a shape in your design you can change. Open More → Marble Run Maker again to keep building.", (t) => t.mrSent()), // it is under More
       step("Save your design", "Save", "finish", S("#btn-save"), ["Click <b>Save</b> at the top, or press <b>Ctrl+S</b>."], null, (t) => t.saved())] }),
 ];
 MARBLE_TUTORIALS.push(...T8);

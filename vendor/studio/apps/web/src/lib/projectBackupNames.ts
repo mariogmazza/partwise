@@ -39,7 +39,7 @@ export const inCustomShapesFolder = (path: string) => path.startsWith(`${CUSTOM_
  * The day and the time (hours and minutes), so each backup gets a name of its own: the save dialog of Chrome, Edge
  * and the desktop app replaces a file of the same name instead of adding (2) as a download does (Discussion #1621).
  */
-export function backupFileName(date: Date, prefix = "layerling-backup") {
+export function backupFileName(date: Date, prefix = "partwise-backup") {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${prefix}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}.zip`;
 }
@@ -50,7 +50,7 @@ export function backupFileName(date: Date, prefix = "layerling-backup") {
  */
 export function backupNamePrefix(name: string) {
   const safe = name.replace(/[\\/:*?"<>|\s\u0000-\u001f]+/g, "-").replace(/^[-.]+|-+$/g, "").slice(0, 100);
-  return safe ? `layerling-${safe}` : "layerling-backup";
+  return safe ? `partwise-${safe}` : "partwise-backup";
 }
 
 /** File names for the designs: readable, safe on every system, never twice the same. */

@@ -1,4 +1,4 @@
-// jumpstart-3d: Code CAD, page side of the temporary worker. One job = one new worker (the same worker file and engine as the
+// Code CAD, page side of the temporary worker. One job = one new worker (the same worker file and engine as the
 // design's own, started fresh), one "code" message, one answer. The worker is always terminated afterwards: on success, on an error,
 // on cancel, and when a timer below runs out. Code that never ends is stopped by the timer on this side, because the worker
 // cannot stop itself. Nothing here touches the design's own geometry worker.

@@ -1,4 +1,4 @@
-// jumpstart-3d: run script. "Run script…" in the Open/Export menu: pick a .js file and run it with
+// run script. "Run script…" in the Open/Export menu: pick a .js file and run it with
 // JS3D (see BRIDGE.md) and app in scope, so nobody has to open the browser console. The file runs
 // with the same trust as text pasted into the console: it is the user's own file, in their own page.
 // The runner itself is JS3D.run (bridge.js). Nothing runs on its own: no URL parameter, no auto-run on load, no remembered file.

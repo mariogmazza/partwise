@@ -143,7 +143,7 @@ export function parseArch(str) {
 }
 
 // ------------------------------------------------------------------ the building data
-function defaults(inch = isInch()) { // jumpstart-3d: the unit can be passed (Architect makes a new building in its own units)
+function defaults(inch = isInch()) { // the unit can be passed (Architect makes a new building in its own units)
   return { v: 1, levels: [{ id: "L1", name: "Level 1", elev: 0 }], walls: [], openings: [], roofs: [], slabs: [], furn: [], stairs: [], rails: [], porches: [], voids: [], wallT: inch ? 165 : 200, wallH: inch ? 9 * FT : 2700, grid: inch ? 6 * IN : 100 };
 }
 const D2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -2030,7 +2030,7 @@ export function initArch(app) {
     const papRow = row("Paper", pap), scRow = row("Scale", sc);
     const chk = (k, label) => el("label", { class: "check" }, el("input", { type: "checkbox", id: "ar-pe-" + k, checked: opt[k], onchange: (e) => { opt[k] = e.target.checked; check(); } }), label);
     const go = el("button", { class: "btn primary", id: "ar-pe-go", onclick: async () => {
-      const sh = sheets().map((x) => ({ ...x, sub: (opt.fmt === "dxf" ? "full size" : "Scale " + scaleLabel(opt.scale)) + " - made with JumpStart 3D" }));
+      const sh = sheets().map((x) => ({ ...x, sub: (opt.fmt === "dxf" ? "full size" : "Scale " + scaleLabel(opt.scale)) + " - made with Partwise CAD" }));
       const bytes = opt.fmt === "pdf" ? planPDF(sh, opt.paper, opt.scale) : opt.fmt === "svg" ? planSVG(sh, opt.paper, opt.scale) : planDXF(sh, inch);
       const name = ((store.doc.name || "floor-plan").replace(/[\\/:*?"<>|]+/g, "").trim() || "floor-plan") + (opt.levels === "all" ? "" : " - " + cur().name) + "." + opt.fmt;
       try { localStorage.setItem("jumpstart3d.arch.plan", JSON.stringify(opt)); } catch (e) {}
@@ -3275,7 +3275,7 @@ export function initArch(app) {
     if (!active) return;
     const a = AC(), inch = isInch(), D = defaults(), other = inch ? { wallT: 200, wallH: 2700, grid: 100 } : { wallT: 165, wallH: 9 * FT, grid: 6 * IN };
     const fix = {};
-    for (const k of ["wallT", "wallH", "grid"]) if (Math.abs((a[k] || 0) - other[k]) < 0.5 || (k === "grid" && (inch ? Math.abs(a.grid / IN - Math.round(a.grid / IN)) > 0.0004 : /* jumpstart-3d: not "% IN", which is 25.4 for 6 * 25.4 and re-set the grid on every switch */ Math.abs(a.grid / 10 - Math.round(a.grid / 10)) > 0.01))) fix[k] = D[k];
+    for (const k of ["wallT", "wallH", "grid"]) if (Math.abs((a[k] || 0) - other[k]) < 0.5 || (k === "grid" && (inch ? Math.abs(a.grid / IN - Math.round(a.grid / IN)) > 0.0004 : /* not "% IN", which is 25.4 for 6 * 25.4 and re-set the grid on every switch */ Math.abs(a.grid / 10 - Math.round(a.grid / 10)) > 0.01))) fix[k] = D[k];
     if (Object.keys(fix).length) update((aa) => { Object.assign(aa, fix); }, inch ? "Feet and inches" : "Metric");
     vp.gridBase = gridStep();
     renderRibbon(); renderPanel(); rebuild();
@@ -3692,7 +3692,7 @@ export function initArch(app) {
   let quietUnits = false, outsideUnit = null;
   function archUnit() { try { return localStorage.getItem("jumpstart3d.arch.units") || "in"; } catch (e) { return "in"; } }
   function enter() {
-    // jumpstart-3d: a design with no building yet gets Architect's standard sizes for Architect's units (6" walls, 9' high) from the start;
+    // a design with no building yet gets Architect's standard sizes for Architect's units (6" walls, 9' high) from the start;
     // making them in the outside unit and switching afterwards logged a "Feet and inches" Undo step on every first entry
     ensure(archUnit() === "in");
     active = true;

@@ -1,4 +1,4 @@
-// jumpstart-3d: pre-painted 3MF (our addition; not in the author's source).
+// pre-painted 3MF (our addition; not in the author's source).
 // The 3D Print Sim lets a body, or single faces of it, print in a chosen filament. This module keeps that in
 // the design (doc.printPaint, so it is saved and survives a reload) and turns it into the per-triangle paint
 // the slicers read: Orca, Snapmaker Orca and Prusa read `slic3rpe:mmu_segmentation`, Bambu Studio reads

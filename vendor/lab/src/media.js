@@ -10,7 +10,7 @@
 // Pictures are saved with the design (scaled to at most 1600 px). Videos stay while the page
 // is open: after reopening a design, add the video again (the fitting is remembered).
 import * as THREE from "three";
-import { isSafeMediaSrc, warnUnsafeMedia } from "./safeurl.js"; // jumpstart-3d: project pictures cannot fetch URLs
+import { isSafeMediaSrc, warnUnsafeMedia } from "./safeurl.js"; // project pictures cannot fetch URLs
 import { store } from "./store.js";
 import { el, uid } from "./util.js";
 
@@ -54,7 +54,7 @@ void main(){
 export function initMedia(app) {
   const vp = app.vp, scene = app.scene;
   const reg = new Map(); // media id -> { kind, tex, video?, url?, w, h }
-  const missingTex = {}; // jumpstart-3d: distinguish missing pictures from videos
+  const missingTex = {}; // distinguish missing pictures from videos
   // ---- textures for the media of the design
   function missing(kind) {
     kind = kind === "image" ? "image" : "video";
@@ -71,7 +71,7 @@ export function initMedia(app) {
   }
   function entryFor(id, doc) {
     const m = doc && doc.media && doc.media[id];
-    // jumpstart-3d: guard at use, including documents already saved locally.
+    // guard at use, including documents already saved locally.
     if (!m) return missing();
     if (m.src !== undefined && !isSafeMediaSrc(m.src, m.kind)) { warnUnsafeMedia(id); return missing(m.kind); }
     let e = reg.get(id);
@@ -309,7 +309,7 @@ export function initMedia(app) {
     const row = el("div", { class: "media-lib" });
     for (const [id, m] of lib) {
       const t = el("button", { class: "media-thumb", title: (ids ? "Use " : "") + m.name, disabled: !ids, onclick: () => ids && store.update((d) => { for (const b of d.bodies) if (ids.includes(b.id)) b.media = fitFor(b, id, b.media); }, "Use media") });
-      // jumpstart-3d: thumbnails must obey the same rule as projection textures.
+      // thumbnails must obey the same rule as projection textures.
       if (m.src !== undefined && !isSafeMediaSrc(m.src, m.kind)) warnUnsafeMedia(id);
       if (isSafeMediaSrc(m.src, m.kind)) t.append(el("img", { src: m.src, alt: "" }));
       else t.append(el("span", { html: ICON }));

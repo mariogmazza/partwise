@@ -1,22 +1,22 @@
-// jumpstart-3d: checked STEP transfer and scoped build stages.
+// checked STEP transfer and scoped build stages.
 import { readStepShape, beginStepBuild, stepStage, denseStep } from "./stepload.js";
 // Geometry kernel: turns the document's node trees into OpenCascade solids
 // and meshes. Runs inside a Web Worker in the app, and directly in Node for tests.
 import * as R from "replicad";
-import { simplifiedResult, exportShapeSTEPBytes } from "replicad/shape-functions"; // jumpstart-3d: the round-face-safe merge after a boolean (exported for the STEP import); STEP as bytes (the Safari single file)
+import { simplifiedResult, exportShapeSTEPBytes } from "replicad/shape-functions"; // the round-face-safe merge after a boolean (exported for the STEP import); STEP as bytes (the Safari single file)
 import { fontBytes, registerFont } from "./fonts.js";
 import { facePatCells } from "./facepat.js";
-import { isNearEmpty } from "./pieces.js"; // jumpstart-3d: films left by a cut
-import { fillOpenings, analyseOpenings, chooseOpenings } from "./fillopen.js"; // jumpstart-3d: fill openings
+import { isNearEmpty } from "./pieces.js"; // films left by a cut
+import { fillOpenings, analyseOpenings, chooseOpenings } from "./fillopen.js"; // fill openings
 import { shellField, isoSurface } from "./sdfshell.js";
-import { initMeshBool, directMeshBody, meshBody, meshBrep, engineOf, qualityKey, setMeshQuality, meshQuality, clearMeshCache, setMeshBoolEnabled, meshBoolReason, retryMissingMeshOperands } from "./meshbool.js"; // jumpstart-3d: joins and cuts with an imported mesh run on Manifold
-import { fullMeshAssets, MISSING_IMPORTED_ASSET } from "./fullmesh.js"; // jumpstart-3d: full-detail geometry stays indexed
-import { projectViews, countFaces, FACE_LIMIT } from "./drawingprojection.js"; // jumpstart-3d: body drawing
-import { bottomCentreOffset } from "./bodyplacement.js"; // jumpstart-3d: Replace
-import { bendMesh, checkBendStep } from "./bendmath.js"; // jumpstart-3d: checkBendStep, a saved step is checked first
+import { initMeshBool, directMeshBody, meshBody, meshBrep, engineOf, qualityKey, setMeshQuality, meshQuality, clearMeshCache, setMeshBoolEnabled, meshBoolReason, retryMissingMeshOperands } from "./meshbool.js"; // joins and cuts with an imported mesh run on Manifold
+import { fullMeshAssets, MISSING_IMPORTED_ASSET } from "./fullmesh.js"; // full-detail geometry stays indexed
+import { projectViews, countFaces, FACE_LIMIT } from "./drawingprojection.js"; // body drawing
+import { bottomCentreOffset } from "./bodyplacement.js"; // Replace
+import { bendMesh, checkBendStep } from "./bendmath.js"; // checkBendStep, a saved step is checked first
 
 let OC = null;
-let featClock = null; // jumpstart-3d: perf panel feature timings for the current body
+let featClock = null; // perf panel feature timings for the current body
 // a face normal as a unit vector (replicad's isn't normalized on curved faces)
 const unitT = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 export async function initKernel(opencascade, wasmBinary) {
@@ -50,7 +50,7 @@ function cacheDrop(key) {
 export function clearCache() {
   for (const s of cache.values()) try { s.delete(); } catch (e) {}
   cache.clear();
-  clearMeshCache(); // jumpstart-3d: Manifold results
+  clearMeshCache(); // Manifold results
   cacheNotes.clear();
   try { for (const h of puzzleMemo.values()) h.shapes.forEach((sh) => { try { sh.delete(); } catch (e) {} }); puzzleMemo.clear(); } catch (e) {}
 }
@@ -118,7 +118,7 @@ function roundOff(shape, p) {
 
 // ---------------------------------------------------------------- primitives
 // Local frame: centered on X/Y, resting on Z = 0, Z up.
-// jumpstart-3d: half an ellipsoid as one B-spline face: a unit half-sphere around axis n with its control points
+// half an ellipsoid as one B-spline face: a unit half-sphere around axis n with its control points
 // stretched by (rx, ry, rz) and moved to c (exact: a stretch moves a B-spline's control points and nothing else)
 function halfEllipsoid(rx, ry, rz, c, n) {
   const o = new OC.gp_Pnt(0, 0, 0), dn = new OC.gp_Dir(n[0], n[1], n[2]), dx = new OC.gp_Dir(n[2] ? 1 : 0, n[2] ? 0 : 1, 0);
@@ -135,7 +135,7 @@ function halfEllipsoid(rx, ry, rz, c, n) {
     return mk.Shell();
   } finally { if (mk) mk.delete(); bs.delete(); sph.delete(); ax.delete(); o.delete(); dn.delete(); dx.delete(); }
 }
-// jumpstart-3d: faces and shells that meet edge to edge, sewn into one solid. The caller deletes the parts.
+// faces and shells that meet edge to edge, sewn into one solid. The caller deletes the parts.
 function sewnSolid(parts) {
   const sew = new OC.BRepBuilderAPI_Sewing(1e-6, true, true, true, false);
   let sewed, ex, cur, shell, fix;
@@ -314,7 +314,7 @@ function buildPrim(kind, p) {
         add(R.makeSphere(r).translate(L / 2, 0, rz));
         return out.simplify ? out.simplify() : out;
       }
-      // jumpstart-3d: two half-ellipsoid ends sewn to the oval side (fusing whole ellipsoids took 10 to 25 s, and a flat capsule came out wrong)
+      // two half-ellipsoid ends sewn to the oval side (fusing whole ellipsoids took 10 to 25 s, and a flat capsule came out wrong)
       const ends = [halfEllipsoid(cx, ry, rz, [L / 2, 0, rz], [1, 0, 0]), halfEllipsoid(cx, ry, rz, [-L / 2, 0, rz], [-1, 0, 0])];
       let side = null, faces = [];
       try {
@@ -587,7 +587,7 @@ function buildRevolve(node) {
 // Sweep (Fusion-style): closed profiles swept along a path of sketch lines and arcs.
 function sweepPath(segs) {
   if (!segs || !segs.length) throw new Error("Pick a path: a sketch line, arc or a chain of them");
-  // jumpstart-3d: reject degenerate arcs before passing them to OpenCascade.
+  // reject degenerate arcs before passing them to OpenCascade.
   for (const s of segs) if (s.t === "arc") {
     const u = s.m.map((x, i) => x - s.a[i]), v = s.b.map((x, i) => x - s.a[i]);
     const scale = Math.max(Math.hypot(...u), Math.hypot(...v));
@@ -1244,7 +1244,7 @@ function bboxOf(shape) {
 function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
 // radius for a chord-length fillet on each edge: chord = 2 r sin(a / 2), a being the
 // angle between the two faces' normals at the middle of the edge
-// jumpstart-3d: the normal of face f at the middle of its edge e, read through e's own curve on f. Replaces
+// the normal of face f at the middle of its edge e, read through e's own curve on f. Replaces
 // f.normalAt(point), whose projection of the point onto a B-spline ellipsoid face corrupts the engine's memory: after
 // about eight oval spheres the engine fails every ellipsoid with "Expected null or instance of gp_Dir, got an instance
 // of gp_XYZ" until the page is reloaded.
@@ -1267,7 +1267,7 @@ function chordRadii(shape, radius) {
     const set = radius.get(h);
     if (set.rt !== "chord" || fs.length < 2) continue;
     try {
-      const n1 = Vec.norm(normalOnEdge(fs[0], e)), n2 = Vec.norm(normalOnEdge(fs[1], e)); // jumpstart-3d: was normalAt(e.pointAt(0.5))
+      const n1 = Vec.norm(normalOnEdge(fs[0], e)), n2 = Vec.norm(normalOnEdge(fs[1], e)); // was normalAt(e.pointAt(0.5))
       const dot = Math.max(-1, Math.min(1, n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2]));
       const a = Math.acos(Math.abs(dot) > 0.99999 ? Math.sign(dot) : dot);
       const sn = Math.sin(a / 2);
@@ -2032,7 +2032,7 @@ function cutWithTools(shape, tools) {
 }
 
 // ---------------------------------------------------------------- modifiers
-// jumpstart-3d: fill openings
+// fill openings
 let lastFillReport;
 const fillReports = new Map();
 // Retain reports recovered after eviction as well as reports made during a fill.
@@ -2045,7 +2045,7 @@ function rememberFillReport(key, report) {
 const fillKey = (node) => stableKey(node) + qualityKey(node);
 // The report of every Fill openings feature of a built body, on both routes (OpenCascade and Manifold).
 function attachFillReports(node, mesh) {
-  for (const [i, mod] of (node.mods || []).entries()) if (mod.t === "fillopen" && !NOTES.includes("ℹskip:" + (mod.id || ""))) { // jumpstart-3d: skipped steps must not get reports
+  for (const [i, mod] of (node.mods || []).entries()) if (mod.t === "fillopen" && !NOTES.includes("ℹskip:" + (mod.id || ""))) { // skipped steps must not get reports
     const prefix = { ...node, mods: node.mods.slice(0, i + 1) }, key = fillKey(prefix);
     let report = fillReports.get(key);
     if (!report) {
@@ -2054,18 +2054,18 @@ function attachFillReports(node, mesh) {
         report = chooseOpenings(analyseOpenings(before, mod.plane), mod.keep);
         rememberFillReport(key, report);
       } catch (e) {
-        report = null; // jumpstart-3d: his 3.0 skips a broken step and builds the rest: an analysis that throws here must not fail the whole body
+        report = null; // his 3.0 skips a broken step and builds the rest: an analysis that throws here must not fail the whole body
       } finally {
         before.delete();
       }
     }
-    if (report) (mesh.fillReports ||= {})[mod.id] = report; // jumpstart-3d: no report for a skipped step
+    if (report) (mesh.fillReports ||= {})[mod.id] = report; // no report for a skipped step
   }
 }
 const BEND_TOO_DETAILED = "Bend: this shape has too many triangles to bend smoothly. Choose a lower detail for the bend, or bend a simpler part."; // jumpstart-3d
-function applyMod(shape, mod, node) { // jumpstart-3d: STEP parts (#173). node: only keeppiece with src "import" reads it
+function applyMod(shape, mod, node) { // STEP parts (#173). node: only keeppiece with src "import" reads it
   switch (mod.t) {
-    // jumpstart-3d: fill openings
+    // fill openings
     case "fillopen": {
       const result = fillOpenings(shape, mod, fixSolid);
       lastFillReport = result.report;
@@ -2074,11 +2074,11 @@ function applyMod(shape, mod, node) { // jumpstart-3d: STEP parts (#173). node: 
     case "bend": {
       // Bender (fold like sheet metal, or curve into an arc): the exact shape is meshed (closed,
       // shared points), sliced finely across the bend, every point moved, and a solid made again
-      checkBendStep(mod); // jumpstart-3d: a damaged step (u: -1e12, NaN, q: "constructor") is a friendly error, not a hang
+      checkBendStep(mod); // a damaged step (u: -1e12, NaN, q: "constructor") is a friendly error, not a hang
       if (!(Math.abs(+mod.angle || 0) > 1e-6)) return shape;
       const ms = meshForExport(shape, mod.q || "standard");
       const out = bendMesh(ms.vertices, ms.triangles, mod);
-      if (out.capped) throw new Error(BEND_TOO_DETAILED); // jumpstart-3d: the zone could not be cut finer at all: a coarse bend would be wrong, so say so
+      if (out.capped) throw new Error(BEND_TOO_DETAILED); // the zone could not be cut finer at all: a coarse bend would be wrong, so say so
       const s2 = solidFromMesh(out.V, out.I);
       if (!(safeVolume(s2) > 1e-9)) { s2.delete(); throw new Error("Bend: this shape couldn't be bent into a solid. Try a smaller angle or a bigger radius."); }
       shape.delete();
@@ -2206,13 +2206,13 @@ function applyMod(shape, mod, node) { // jumpstart-3d: STEP parts (#173). node: 
       if (out) { const c = dropSheets(out); if (c) { out.delete(); out = c; } }
       return out;
     }
-    // jumpstart-3d: a persisted piece selector re-evaluates the copied history.
+    // a persisted piece selector re-evaluates the copied history.
     case "keeppiece": {
-      if (mod.src === "import" && node) return importPart(shape, mod, node); // jumpstart-3d: STEP parts (#173)
+      if (mod.src === "import" && node) return importPart(shape, mod, node); // STEP parts (#173)
       const pieces = solidPieces(shape);
       shape.delete();
       if (mod.sole && pieces.length !== mod.count) {
-        // jumpstart-3d: a lone kept piece (the rest were near-empty films): keep the significant solids, whatever the count is now
+        // a lone kept piece (the rest were near-empty films): keep the significant solids, whatever the count is now
         let keep = pieces.filter(p => !isNearEmpty(Math.abs(safeVolume(p)), (() => { try { return R.measureArea(p); } catch (e) { return 0; } })()));
         if (!keep.length) keep = pieces;
         pieces.forEach(p => { if (!keep.includes(p)) p.delete(); });
@@ -2455,7 +2455,7 @@ function applyMod(shape, mod, node) { // jumpstart-3d: STEP parts (#173). node: 
     }
     case "emboss": {
       const tool = embossTool(mod);
-      // jumpstart-3d: narrow cylinder letters are separate tools, including overlapping pairs.
+      // narrow cylinder letters are separate tools, including overlapping pairs.
       const tools = Array.isArray(tool) ? tool : [tool];
       let out;
       try {
@@ -2535,7 +2535,7 @@ function applyMod(shape, mod, node) { // jumpstart-3d: STEP parts (#173). node: 
       return out;
     }
     case "scale": return scaleShape(shape, mod.k, mod.o);
-    case "pattern": return applyPattern(shape, mod); // jumpstart-3d: pattern
+    case "pattern": return applyPattern(shape, mod); // pattern
     default:
       throw new Error("Unknown feature " + mod.t);
   }
@@ -2639,7 +2639,7 @@ function shellSolid(shape, t, open, dir, vIn, method = "auto", detail = 1) {
     if (w) return w;
     if (nf > 150) return sliceShell(shape, t, open, dir);
   }
-  // jumpstart-3d: for closed hollows the order above is replaced: the offset goes first (only its quick attempts, no Intersection join;
+  // for closed hollows the order above is replaced: the offset goes first (only its quick attempts, no Intersection join;
   // 1 s on the oval capsule against 20-30 s for slices, whose walls came out as thin as 0.9 mm for 2) and is kept only
   // when every curve is wider than the wall (curvature gate) and it passes the wall check; then slices, then the field. With open faces the slices still go first: the check
   // needs the offset hollow, which the open-face path (a thick solid) does not build.
@@ -2659,7 +2659,7 @@ function shellSolid(shape, t, open, dir, vIn, method = "auto", detail = 1) {
     if (typeof process !== "undefined" && process.env && process.env.SHELL_T) console.log("slice shell first", s0 ? "ok" : "failed", Date.now() - T0, "ms");
     if (s0) return s0;
   }
-  // jumpstart-3d: the offset already ran (failed or was rejected by the wall check): straight to the field
+  // the offset already ran (failed or was rejected by the wall check): straight to the field
   if (offsetTried) return sdfShell(shape, t, open, dir);
   // end jumpstart-3d
   const r = shellSolidOffset(shape, t, open, dir, vIn);
@@ -2674,7 +2674,7 @@ function shellSolid(shape, t, open, dir, vIn, method = "auto", detail = 1) {
   // anything else: the distance-field wall
   return sdfShell(shape, t, open, dir);
 }
-// jumpstart-3d: shell hang guard (wall equals a fillet radius). When the offset distance matches the radius of a round
+// shell hang guard (wall equals a fillet radius). When the offset distance matches the radius of a round
 // face (a fillet's cylinder, a corner's sphere, a torus tube), that face shrinks to nothing and OpenCascade's offset
 // loops for minutes while it eats gigabytes. Within 0.25% of a radius the wall is made 0.5% thinner, or 0.5% thicker
 // when the thinner wall meets another round face's radius. The slice method is 5x slower there, with rough fillet walls
@@ -2696,7 +2696,7 @@ function offsetHitsRadius(shape, d) {
   return hit;
 }
 // end jumpstart-3d
-// jumpstart-3d: an offset by d is only regular where every curve is wider than d; at d equal to a curve's radius the offset
+// an offset by d is only regular where every curve is wider than d; at d equal to a curve's radius the offset
 // pinches and the solid is broken even though it measures right (capsule 40 x 36 x 12). Only curves that bend the dangerous
 // way pinch: an inward offset (side "in") folds where the surface is convex, an outward one ("out") where it is concave,
 // and "both" counts every curve. The smallest such principal radius of curvature over the non-planar faces: a 17 x 17 grid
@@ -2774,7 +2774,7 @@ function wallClear(a, b, d) {
 }
 // end jumpstart-3d
 function shellSolidOffset(shape, t, open, dir, vIn, check = false) {
-  // jumpstart-3d: shell hang guard (wall equals a fillet radius): 0.5% thinner, else 0.5% thicker; both hit another
+  // shell hang guard (wall equals a fillet radius): 0.5% thinner, else 0.5% thicker; both hit another
   // radius: leave it to the slice and field methods
   const hits = (w) => offsetHitsRadius(shape, dir === "both" ? w / 2 : w);
   if (hits(t)) {
@@ -2809,7 +2809,7 @@ function shellSolidOffset(shape, t, open, dir, vIn, check = false) {
   // offset-and-subtract
   let outer = null, inner = null, walls = null;
   try {
-    // jumpstart-3d: the checked first try (check) runs only offsetSolid's quick attempts (firstOnly), in the three calls below
+    // the checked first try (check) runs only offsetSolid's quick attempts (firstOnly), in the three calls below
     if (dir === "in") { inner = offsetSolid(shape, -t, vIn, false, check); if (!inner) return null; walls = shape.cut(inner); }
     else if (dir === "out") { outer = offsetSolid(shape, t, vIn, true, check); if (!outer) return null; walls = outer.cut(shape); }
     else {
@@ -2818,7 +2818,7 @@ function shellSolidOffset(shape, t, open, dir, vIn, check = false) {
       walls = outer.cut(inner);
     }
     if (!walls || !(safeVolume(walls) > 1e-6)) return null;
-    // jumpstart-3d: the wall check of the closed free-form hollow (t is the guard-adjusted wall the offset used)
+    // the wall check of the closed free-form hollow (t is the guard-adjusted wall the offset used)
     if (check) {
       const clear = dir === "in" ? wallClear(inner, shape, t) : dir === "out" ? wallClear(outer, shape, t) : wallClear(inner, shape, t / 2) && wallClear(outer, shape, t / 2);
       if (!clear) return null;
@@ -2981,7 +2981,7 @@ function sdfShell(shape, t, open, dir, detail = 1) {
     let keptA = 0;
     for (const f of shape.faces) { if (!open.has(f.hashCode)) try { keptA += R.measureArea(f); } catch (e) {} f.delete(); }
     const sane = (w) => { if (!w) return false; const v = safeVolume(w); return v > 1e-6 && v < safeVolume(shape) * 0.999 && (!busy || !(keptA > 0) || (v > keptA * t * 0.6 && v < keptA * t * 1.5)); };
-    // jumpstart-3d: a few curved faces that are not flat or round (a torus, a sphere) keep the field wall: cutting a full-detail
+    // a few curved faces that are not flat or round (a torus, a sphere) keep the field wall: cutting a full-detail
     // cavity (about 9000 triangles) out of them took 140 s for a 40 mm torus; busy bodies cut a lighter cavity, which is quick
     const tryCut = simple || busy;
     if (!tryCut) { /* the wall straight from the field, below */ }
@@ -3023,8 +3023,8 @@ function drainHoles(walls, shape, t, dir, dr) {
   if (!best) best = { c: [(bb.min[0] + bb.max[0]) / 2, (bb.min[1] + bb.max[1]) / 2, bb.min[2]], w: [bb.size[0] * 0.5, bb.size[1] * 0.5] };
   const r = Math.max(0.25, (dr.d || 3) / 2), n = dr.n || 1;
   const below = dir === "out" ? t : dir === "both" ? t / 2 : 0, above = dir === "in" ? t : dir === "both" ? t / 2 : 0;
-  const m = Math.max(1, t * 0.01); // jumpstart-3d: covers the shell hang guard's 0.5% thicker wall
-  const z0 = best.c[2] - below - m, h = below + above + 2 * m; // jumpstart-3d: was - 1 and + 2
+  const m = Math.max(1, t * 0.01); // covers the shell hang guard's 0.5% thicker wall
+  const z0 = best.c[2] - below - m, h = below + above + 2 * m; // was - 1 and + 2
   const dx = Math.min(best.w[0] / 4, 30), dy = Math.min(best.w[1] / 4, 30);
   const spots = n >= 4 ? [[-dx, -dy], [dx, -dy], [dx, dy], [-dx, dy]] : n === 2 ? [[-dx, 0], [dx, 0]] : [[0, 0]];
   const v0 = safeVolume(walls);
@@ -3058,7 +3058,7 @@ function robustCut(shape, tool) {
   throw new Error("The geometry engine couldn't make this cut. Try making it a little longer or shorter, or moving it slightly, so its faces don't line up exactly with the body's faces. If the body came from another app, Repair it first.");
 }
 function fuzzyCut(a, b, fz) {
-  // jumpstart-3d: use the list binding shipped with our engine and protect cached inputs
+  // use the list binding shipped with our engine and protect cached inputs
   const args = new OC.NCollection_List_TopoDS_Shape(), tools = new OC.NCollection_List_TopoDS_Shape();
   const op = new OC.BRepAlgoAPI_Cut(), progress = new OC.Message_ProgressRange();
   try {
@@ -3227,7 +3227,7 @@ function offsetSolid(shape, d, vIn, grows, firstOnly = false) {
     (b) => b.PerformByJoin(shape.wrapped, d, 1e-2, OC.BRepOffset_Mode.BRepOffset_Skin, true, false, OC.GeomAbs_JoinType.GeomAbs_Intersection, false),
     (b) => b.PerformBySimple(shape.wrapped, d),
   ];
-  for (const run of firstOnly ? [attempts[0], attempts[1], attempts[3]] : attempts) { // jumpstart-3d: firstOnly = the two Arc joins and the simple offset
+  for (const run of firstOnly ? [attempts[0], attempts[1], attempts[3]] : attempts) { // firstOnly = the two Arc joins and the simple offset
     const b = new OC.BRepOffsetAPI_MakeOffsetShape();
     let res = null;
     try {
@@ -3241,7 +3241,7 @@ function offsetSolid(shape, d, vIn, grows, firstOnly = false) {
     b.delete();
     if (res) return res;
   }
-  if (firstOnly) return null; // jumpstart-3d: the checked first try of a free-form hollow stops before the Intersection join and the unified retry (20+ s to fail on lofts)
+  if (firstOnly) return null; // the checked first try of a free-form hollow stops before the Intersection join and the unified retry (20+ s to fail on lofts)
   // last resort for unified faces
   const u = unified(shape);
   if (u) {
@@ -3256,7 +3256,7 @@ function offsetSolid(shape, d, vIn, grows, firstOnly = false) {
   }
   return null;
 }
-// jumpstart-3d: OpenCascade's offset builder returns a solid's faces (and shells) in an order that depends on where its
+// OpenCascade's offset builder returns a solid's faces (and shells) in an order that depends on where its
 // objects sit in memory, so the same shell exported different STL/OBJ/3MF bytes depending on what had been built before
 // (same shape, same triangles, other order). The solid is put back together with its shells and faces sorted by
 // position. Anything that is not a plain solid, or whose volume changes, is left as it was.
@@ -3592,7 +3592,7 @@ function solidsOnly(shape) {
   } catch (e) { return shape; }
 }
 function fixSolid(s) {
-  // jumpstart-3d: the fixer and the progress range are freed on every path (they leaked when ShapeFix threw)
+  // the fixer and the progress range are freed on every path (they leaked when ShapeFix threw)
   let f, p;
   try { f = new OC.ShapeFix_Solid(); p = new OC.Message_ProgressRange(); f.Init(s.wrapped); f.Perform(p); const r = R.cast(f.Solid()); s.delete(); return r; } catch (e) { return s; } finally { if (f) f.delete(); if (p) p.delete(); }
 }
@@ -3655,7 +3655,7 @@ function tangentChain(shape, open) {
         for (const o of list) {
           if (o.f === h || open.has(o.f)) continue;
           try {
-            const n1 = Vec.norm(normalOnEdge(f, e)), n2 = Vec.norm(normalOnEdge(byHash.get(o.f), o.e)); // jumpstart-3d: was normalAt(e.pointAt(0.5))
+            const n1 = Vec.norm(normalOnEdge(f, e)), n2 = Vec.norm(normalOnEdge(byHash.get(o.f), o.e)); // was normalAt(e.pointAt(0.5))
             const dot = n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2];
             if (Math.abs(dot) > 0.9995) { open.add(o.f); queue.push(o.f); }
           } catch (err) {}
@@ -3832,7 +3832,7 @@ export function cylinderInfo(shape, q) {
 }
 // A helix wire made of one edge per turn: a single long helical edge makes sweeps
 // and booleans slow and unreliable after a dozen turns.
-// jumpstart-3d: the edges are cut at (k - shift) * pitch, never within 1e-3 pitch of either end (no tiny edge).
+// the edges are cut at (k - shift) * pitch, never within 1e-3 pitch of either end (no tiny edge).
 function helixWire(pitch, height, radius, center, dir, left, shift = 0) {
   const surf = new OC.Geom_CylindricalSurface(R.makeAx3(center, dir), radius);
   const mw = new OC.BRepBuilderAPI_MakeWire();
@@ -3913,7 +3913,7 @@ function embossTool(m) {
     const prisms = [];
     let glyphs = m.along && m.kind === "cyl" ? [{ d: centered(textDrawing({ str: m.str, size, font: m.font })), u: 0, whole: true }] : glyphDrawings({ str: m.str, size, font: m.font });
     if (m.mirror) glyphs = glyphs.map((g) => ({ ...g, d: flipX(g.d), u: -g.u }));
-    // jumpstart-3d: choose tangent prisms separately for each nearly flat letter.
+    // choose tangent prisms separately for each nearly flat letter.
     const sags = glyphs.map((g) => {
       const b = g.d.boundingBox;
       const w = Math.abs(Math.cos(tilt)) * b.width + Math.abs(Math.sin(tilt)) * b.height;
@@ -3933,7 +3933,7 @@ function embossTool(m) {
       if (g.whole) { xd = up; yd = null; } // running along the axis
       if (tilt && !g.whole) { xd = rot(xd, nr, tilt); }
       // the letter's plane faces whoever looks at this surface (outside a peg, inside a hole)
-      // jumpstart-3d: extend across the curved surface by the letter sag.
+      // extend across the curved surface by the letter sag.
       const start = fast[i] ? (emb ? r - s * (sags[i] + 0.02) : r - s * depth) : r - s * (depth + 1);
       const length = fast[i] ? (emb ? depth + sags[i] + 0.02 : depth + 0.5 + sags[i]) : 2 * depth + 2;
       const origin = add(add(base, nr, start), up, lift);
@@ -3941,7 +3941,7 @@ function embossTool(m) {
       prisms.push(sk.extrude(length));
       void yd;
     }
-    // jumpstart-3d: pass individual solids to the multi-tool boolean.
+    // pass individual solids to the multi-tool boolean.
     if (around && fast.every(Boolean)) return prisms;
     const prism = around ? null : fuseAll(prisms);
     // the shell the letters live in: just outside the surface (emboss) or just inside (deboss)
@@ -3950,7 +3950,7 @@ function embossTool(m) {
     else { r0 = s > 0 ? r - depth : r - 0.5; r1 = s > 0 ? r + 0.5 : r + depth; }
     let shell;
     if (m.kind === "cyl") {
-      // jumpstart-3d: Along uses one drawing for the whole line, not one glyph per letter.
+      // Along uses one drawing for the whole line, not one glyph per letter.
       const H = m.along ? glyphs[0].d.boundingBox.width + 2 * size + 2 * depth : size * 4 + 2 * depth + Math.abs(glyphs.length * size), b0 = add(base, up, -H / 2);
       const outer = R.makeCylinder(r1, H, b0, up);
       if (r0 > 1e-3) { const inner = R.makeCylinder(r0, H, b0, up); shell = outer.cut(inner); outer.delete(); inner.delete(); } else shell = outer;
@@ -3958,7 +3958,7 @@ function embossTool(m) {
       const outer = R.makeSphere(r1).translate(...center);
       if (r0 > 1e-3) { const inner = R.makeSphere(r0).translate(...center); shell = outer.cut(inner); outer.delete(); inner.delete(); } else shell = outer;
     }
-    // jumpstart-3d: trim only wide Around letters, keeping all tools separate.
+    // trim only wide Around letters, keeping all tools separate.
     if (around) {
       const tools = prisms.map((p, i) => { if (fast[i]) return p; const clipped = p.intersect(shell); p.delete(); return clipped; });
       shell.delete();
@@ -4643,7 +4643,7 @@ function facePatTool(shape, m) {
     const frame = clip && m.through ? Math.max(0, +m.border || 0) : 0;
     const border = clip ? 0 : Math.max(0, +m.border || 0);
     const bpts = []; for (const s of segs) bpts.push([s[0], s[1]]);
-    let cells = facePatCells(m, box, (c) => { // jumpstart-3d: merge allow upstream frame filtering after our bounded generation
+    let cells = facePatCells(m, box, (c) => { // merge allow upstream frame filtering after our bounded generation
       if (clip) return c.strip || insideSegs(c.c[0], c.c[1], segs) || c.pts.some(([x, y]) => insideSegs(x, y, segs)) || bpts.some(([x, y]) => inPoly(x, y, c.pts));
       for (const [x, y] of c.pts) { if (!insideSegs(x, y, segs)) return false; if (border > 0) for (const s of segs) if (segDist(x, y, s) < border) return false; }
       for (const [x, y] of bpts) if (inPoly(x, y, c.pts)) return false; // a hole or corner inside the shape
@@ -5255,7 +5255,7 @@ function threadGroove(shape, mod) {
   if (b - a < 0.6 * p) throw new Error("Thread is too short for this pitch");
   if ((b - a) / p > 400) throw new Error("That thread has too many turns to model. Use a larger pitch or a shorter length.");
   const S = [0, 1, 2].map((i) => o[i] + d[i] * tS + u[i] * a);
-  // jumpstart-3d: ISO thread profile (ISO 68-1 basic profile, tolerance position h / H, so offset None fits exactly; H = 0.866P).
+  // ISO thread profile (ISO 68-1 basic profile, tolerance position h / H, so offset None fits exactly; H = 0.866P).
   // Bolt: groove from the major radius, 7P/16 half-wide there (crest flat P/8), root flat P/12 half-wide at 17H/24 depth (d3).
   // Nut: groove from the minor radius D1/2, 3P/8 half-wide there (crest flat P/4), root flat P/16 half-wide at 5H/8 depth (major).
   // The print offset is the radial clearance s of this part: both flanks and the root move s into the material (the groove is s
@@ -5275,7 +5275,7 @@ function threadGroove(shape, mod) {
     pts = [[rRoot, wRoot], [rk, wMax], [outR, wMax], [outR, -wMax], [rk, -wMax], [rRoot, -wRoot]];
   }
   // end jumpstart-3d
-  // jumpstart-3d: the cut plane at each end (along the helix) must not land on a break between two helix edges, or the boolean
+  // the cut plane at each end (along the helix) must not land on a break between two helix edges, or the boolean
   // leaves sliver triangles there: put the breaks in the middle of the wider gap between the two planes' phases
   const ph = (h) => ((h / p) % 1 + 1) % 1, p0 = ph(-a), p1 = ph(L - a), gap = (p1 - p0 + 1) % 1;
   const brk = gap >= 0.5 ? p0 + gap / 2 : p1 + (1 - gap) / 2;
@@ -5335,7 +5335,7 @@ function scaleShape(shape, k, o) {
   }
   return facetedScale(shape, k, o);
 }
-// jumpstart-3d: the stretched body is rebuilt from its mesh on shared corners and edges (as solidFromMesh does for imports),
+// the stretched body is rebuilt from its mesh on shared corners and edges (as solidFromMesh does for imports),
 // one solid per separate piece. Upstream sewed loose triangles, which was too slow above 4000 triangles (then refused:
 // a torus, most groups) and could not take two pieces (text of several letters gave a raw ShapeFix_Solid error).
 // A finer body is meshed coarser until it fits, so the stretch always works.
@@ -5343,7 +5343,7 @@ const STRETCH_TRIANGLES = 4000;
 function facetedScale(shape, k, o) {
   const bb = bboxOf(shape);
   const diag = Math.hypot(...bb.size) || 1;
-  // jumpstart-3d: stretch preview cap + his round-face repair
+  // stretch preview cap + his round-face repair
   let lin = Math.max(0.01, diag * 0.0008), ang = 0.12, m;
   for (let i = 0; ; i++) {
     m = shape.mesh({ tolerance: lin, angularTolerance: ang });
@@ -5429,7 +5429,7 @@ function scaleMod(m, k, o) {
   const N = (n) => { if (!n) return n; const v = n.map((x, i) => x / k[i]); const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
   const uni = isUniform(k);
   switch (m.t) {
-    // jumpstart-3d: fill openings
+    // fill openings
     case "fillopen":
       return uni ? {
         ...m,
@@ -5614,7 +5614,7 @@ export function setAsset(id, kind, bytes) {
   assets.set(id, { kind, bytes });
   retryMissingMeshOperands();
 }
-export function dropAsset(id) { assets.delete(id); clearCache(); } // jumpstart-3d: release cached geometry for dropped assets
+export function dropAsset(id) { assets.delete(id); clearCache(); } // release cached geometry for dropped assets
 const KNOWN_FONTS = new Set(["sans", "serif", "mono"]);
 let fontWait = Promise.resolve();
 export const fontsReady = () => fontWait;
@@ -5705,7 +5705,7 @@ function solidFromMesh(V, I, k = 1, merge = true, shellOnly = false) {
     const bb = bboxOf(shape), diag = Math.hypot(...bb.size) || 1;
     const u = unifiedTol(shape, Math.max(1e-6, diag * 2e-6), 2e-4);
     if (u) { shape.delete(); shape = u; }
-    // jumpstart-3d: mesh import fix. The merge above leaves the corners of a merged face at 1e-7 while the face is flat only to
+    // mesh import fix. The merge above leaves the corners of a merged face at 1e-7 while the face is flat only to
     // ~1e-5 mm, so on a lid with flat areas 18 % of the faces were invalid and a join with faces exactly flush came out open
     // (137 open edges). ShapeFix_Solid raises the tolerances to fit, so the solid is valid for booleans.
     // The repaired solid replaces the merged one only when its volume is the same.
@@ -5718,7 +5718,7 @@ function solidFromMesh(V, I, k = 1, merge = true, shellOnly = false) {
   if (typeof process !== "undefined" && process.env && process.env.MESH_T) console.log("mesh build ms: faces", T.faces - T.t0, "solid", T.solid - T.faces, "unify", T.unify - T.solid);
   return shape;
 }
-// jumpstart-3d: all the solids of a STEP file fused in ONE boolean (the first as the argument, the others as tools), then merged once with the
+// all the solids of a STEP file fused in ONE boolean (the first as the argument, the others as tools), then merged once with the
 // round-face-safe simplifiedResult. Fusing them one after another took 45 s for 200 parts (every step runs against everything fused so far);
 // this takes under a second and gives the same shape. A fuse the engine reports errors for falls back to the JumpStart original's one-after-another loop.
 function fuseSolids(solids) {
@@ -5735,36 +5735,36 @@ function fuseSolids(solids) {
       solids.forEach((x) => x.delete());
       return fused;
     }
-  } catch (e) { // jumpstart-3d: a crashed or out-of-memory engine cannot be trusted for the loop either (as operations.ts rebuild() does)
+  } catch (e) { // a crashed or out-of-memory engine cannot be trusted for the loop either (as operations.ts rebuild() does)
     if (e instanceof WebAssembly.RuntimeError || e instanceof RangeError) throw e;
     /* the loop below builds it, or reports the same trouble */ }
   finally { builder.delete(); args.delete(); tools.delete(); }
   let acc = solids[0]; for (const x of solids.slice(1)) { const f = acc.fuse(x); acc.delete(); x.delete(); acc = f; }
   return acc;
 }
-// jumpstart-3d: STEP parts (#173). How many solids each STEP file holds (asset id -> count, before any fuse): buildBodies puts it on the mesh of a plain
+// STEP parts (#173). How many solids each STEP file holds (asset id -> count, before any fuse): buildBodies puts it on the mesh of a plain
 // import, so the Import code knows to split a file with several parts into one body per part. Both this and stepPartOrder live as long as the worker (clearCache() does not clear them).
 const stepSolids = new Map();
 const stepPartOrder = new Map(); // asset id + ":" + k -> the permutation (sorted index -> explorer index) of that file's solids
 function buildStepAsset(node, probeKey) {
   const bytes = assetBytes(node);
-  // jumpstart-3d: the reader owns validation and healing; extraction order stays here.
+  // the reader owns validation and healing; extraction order stays here.
   let shape = readStepShape(OC, R, bytes);
   // one solid when the file has several
   const solids = [];
   const ex = new OC.TopExp_Explorer(shape.wrapped, OC.TopAbs_ShapeEnum.TopAbs_SOLID, OC.TopAbs_ShapeEnum.TopAbs_SHAPE);
-  // jumpstart-3d: release exploration temporaries even when extraction fails.
+  // release exploration temporaries even when extraction fails.
   try {
     for (; ex.More(); ex.Next()) { const current = ex.Current(); try { solids.push(R.cast(OC.TopoDS.Solid(current))); } finally { current.delete(); } }
   } finally { ex.delete(); }
-  stepSolids.set(probeKey ?? node.asset, solids.length); // jumpstart-3d: STEP parts (#173)
+  stepSolids.set(probeKey ?? node.asset, solids.length); // STEP parts (#173)
   if (solids.length === 1) { shape.delete(); shape = solids[0]; }
   else if (solids.length > 1 && (node.parts || node.firstPart)) {
     shape.delete();
     shape = R.makeCompound(solids); // STEP parts (#173): the solids stay apart in a compound
     solids.forEach(solid => solid.delete());
   }
-  else if (solids.length > 1) { shape.delete(); shape = fuseSolids(solids); } // jumpstart-3d: was the one-after-another fuse loop, now the fallback in fuseSolids
+  else if (solids.length > 1) { shape.delete(); shape = fuseSolids(solids); } // was the one-after-another fuse loop, now the fallback in fuseSolids
   if ((node.k || 1) !== 1) shape = scaleShape(shape, [node.k, node.k, node.k], [0, 0, 0]);
   // Insert orders the scaled, centered assembly. Replace then places the chosen solid at its own anchor.
   if (node.firstPart && solids.length > 1) shape = importPart(placeImported(shape, {}), { piece: 0, count: solids.length }, node, probeKey);
@@ -5773,7 +5773,7 @@ function buildStepAsset(node, probeKey) {
 // imported models sit centered on the origin, resting on the workplane
 function placeImported(shape, node) {
   if (node.keepPos) return shape;
-  const [dx, dy, dz] = bottomCentreOffset(bboxOf(shape), node.bottom); // jumpstart-3d: Replace keeps the old bottom-centre in local coordinates
+  const [dx, dy, dz] = bottomCentreOffset(bboxOf(shape), node.bottom); // Replace keeps the old bottom-centre in local coordinates
   if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-9) return shape;
   const out = shape.translate(dx, dy, dz);
   return out;
@@ -5809,10 +5809,10 @@ export function evalNode(node, probeKey) {
   try { return evalNodeIn(node, probeKey); } finally { EVAL_DEPTH--; }
 }
 function evalNodeIn(node, probeKey) {
-  // jumpstart-3d: converting a full-detail mesh requires an explicit CAD copy.
+  // converting a full-detail mesh requires an explicit CAD copy.
   if (fullMeshAssets(node).size) throw new Error("Full-detail mesh requires a CAD copy for this tool.");
-  { const viaManifold = meshBrep(node); if (viaManifold) return viaManifold; } // jumpstart-3d: a join or cut with an imported mesh was done by Manifold; this is its B-rep (STEP export, a fillet or shell on top, Code CAD)
-  const key = probeKey ?? (stableKey(node) + qualityKey(node)); // jumpstart-3d: a node with a Manifold result in it depends on the mesh detail
+  { const viaManifold = meshBrep(node); if (viaManifold) return viaManifold; } // a join or cut with an imported mesh was done by Manifold; this is its B-rep (STEP export, a fillet or shell on top, Code CAD)
+  const key = probeKey ?? (stableKey(node) + qualityKey(node)); // a node with a Manifold result in it depends on the mesh detail
 
   const hit = cacheGet(key);
   if (hit) { const n = cacheNotes.get(key); if (n) n.forEach(note); return hit; }
@@ -5834,20 +5834,20 @@ function evalNodeIn(node, probeKey) {
     while (k > 0 && mods[k - 1].t === "bool" && mods[k - 1].op === "cut" && mods[k - 1].tool) k--;
     const run = mods.length - k;
     const prefixNode = { ...node, mods: mods.slice(0, -1) };
-    if (run >= 2 && !cache.has(stableKey(prefixNode) + qualityKey(prefixNode))) { // jumpstart-3d: our cache keys carry the mesh detail too
+    if (run >= 2 && !cache.has(stableKey(prefixNode) + qualityKey(prefixNode))) { // our cache keys carry the mesh detail too
       const before = evalNode({ ...node, mods: mods.slice(0, k) });
-      const featRun = featClock && mods.slice(k).every((m) => featClock.mods.has(m)), featStart = featRun && performance.now(); // jumpstart-3d: perf panel
+      const featRun = featClock && mods.slice(k).every((m) => featClock.mods.has(m)), featStart = featRun && performance.now(); // perf panel
       const out = cutMany(before, mods.slice(k));
       if (out) { before.delete(); shape = solidsOnly(out); }
       else shape = runMods(before, mods.slice(k));
-      if (featRun) { const ms = (performance.now() - featStart) / run; for (const m of mods.slice(k)) featClock.out.push({ id: m.id, t: m.t, ms, shared: true }); } // jumpstart-3d: perf panel
+      if (featRun) { const ms = (performance.now() - featStart) / run; for (const m of mods.slice(k)) featClock.out.push({ id: m.id, t: m.t, ms, shared: true }); } // perf panel
     } else {
       // evaluate prefix (node without last mod) so editing the last feature is cheap
       const prefix = { ...node, mods: mods.slice(0, -1) };
       shape = evalNode(prefix);
       const m = mods[mods.length - 1];
-      const featStart = featClock && featClock.mods.has(last) && performance.now(); // jumpstart-3d: perf panel
-      let applied = true; // jumpstart-3d: merge only record a fill report when the step succeeds
+      const featStart = featClock && featClock.mods.has(last) && performance.now(); // perf panel
+      let applied = true; // merge only record a fill report when the step succeeds
       if (EVAL_DEPTH > 1 && !NO_SKIP) {
         // a step in the middle of the timeline that can't be made (an edit earlier on moved the
         // edge a fillet was on, say) doesn't take the whole body with it: it is skipped, the steps
@@ -5856,21 +5856,21 @@ function evalNodeIn(node, probeKey) {
         try { shape = solidsOnly(applyMod(shape, m, node)); keep.delete(); }
         catch (e) {
           shape = keep;
-          applied = false; // jumpstart-3d: merge skipped steps have no fill report
+          applied = false; // merge skipped steps have no fill report
           note("ℹskip:" + (m.id || ""));
           let why = friendly(e);
           if (/undefined|null|reading|is not a function|TypeError|RangeError/.test(why)) why = m.t === "fillet" || m.t === "chamfer" ? "the edges it was on have moved or are gone" : m.t === "hole" || m.t === "shell" || m.t === "offset" || m.t === "smartremove" || m.t === "facepat" || m.t === "wrap" || m.t === "thread" ? "the face it was on has moved or is gone" : "";
           note(`${stepName(m)} couldn't be made after an earlier change, so it is skipped for now${why ? " (" + why.replace(/\.$/, "") + ")" : ""}. It is marked with ! in the timeline: double-click it to fix it, or delete it.`);
         }
       } else shape = solidsOnly(applyMod(shape, m, node));
-      if (featStart) featClock.out.push({ id: last.id, t: last.t, ms: performance.now() - featStart }); // jumpstart-3d: perf panel
-      // jumpstart-3d: fill openings
+      if (featStart) featClock.out.push({ id: last.id, t: last.t, ms: performance.now() - featStart }); // perf panel
+      // fill openings
       if (applied && last.t === "fillopen") rememberFillReport(key, lastFillReport); // key = fillKey(node)
     }
   } else {
-    const featBase = featClock && Object.keys(node).length === Object.keys(featClock.base).length && Object.keys(node).every((k) => k === "mods" || node[k] === featClock.base[k]), featStart = featBase && performance.now(); // jumpstart-3d: perf panel
+    const featBase = featClock && Object.keys(node).length === Object.keys(featClock.base).length && Object.keys(node).every((k) => k === "mods" || node[k] === featClock.base[k]), featStart = featBase && performance.now(); // perf panel
     shape = solidsOnly(evalBase(node, probeKey));
-    if (featBase) featClock.out.push({ t: "base", ms: performance.now() - featStart }); // jumpstart-3d: perf panel
+    if (featBase) featClock.out.push({ t: "base", ms: performance.now() - featStart }); // perf panel
   }
   } finally {
     const mine = NOTES;
@@ -6007,7 +6007,7 @@ function fuseMany(solids) {
 }
 
 // ---------------------------------------------------------------- meshing
-// jumpstart-3d: the mesher fans a pointed cone's tip with slivers: three corners on one line (a ruling of the cone).
+// the mesher fans a pointed cone's tip with slivers: three corners on one line (a ruling of the cone).
 // Exports drop such zero-area facets, which left a slit at the tip (12 open edges in a 20 mm cone's STL). Each sliver
 // (a, b, m), m inside a-b, is swapped with the triangle (b, a, x) across a-b for (a, x, m) and (x, b, m): same surface,
 // no sliver, every edge still shared. Only within one face, so the face groups keep their ranges.
@@ -6060,7 +6060,7 @@ function flipSlivers(m) {
 // surface; a face that fails is repaired (ShapeFix_Face), meshed again on its own and swapped in.
 function surfaceDeviation(f) {
   const ad = new OC.BRepAdaptor_Surface(f.wrapped, true);
-  // jumpstart-3d: free the engine objects this makes (the surface kinds, their placement, point and direction); upstream left them for the garbage collector
+  // free the engine objects this makes (the surface kinds, their placement, point and direction); upstream left them for the garbage collector
   const own = [ad], keep = (x) => { own.push(x); return x; };
   try {
     const t = f.geomType;
@@ -6106,7 +6106,7 @@ function repairFaceMeshes(shape, m, tol, ang) {
       let nf = null;
       try {
         const fx = new OC.ShapeFix_Face();
-        try { // jumpstart-3d: fx is freed even when Perform throws
+        try { // fx is freed even when Perform throws
           fx.Init_1 ? fx.Init_1(f.wrapped) : fx.Init(f.wrapped);
           fx.Perform();
           nf = R.cast(fx.Face());
@@ -6155,7 +6155,7 @@ export function meshShape(shape, quality = 1, options = {}) {
   const bb = bboxOf(shape);
   const diag = Math.hypot(...bb.size) || 1;
   const tol = Math.max(0.005, diag * 0.0006 / quality);
-  // jumpstart-3d: only untouched dense STEP imports at Normal use the wider angle.
+  // only untouched dense STEP imports at Normal use the wider angle.
   let faces;
   const eligible = denseStep(options.node, Infinity, quality);
   let m, e, faceInfo;
@@ -6164,7 +6164,7 @@ export function meshShape(shape, quality = 1, options = {}) {
     const angle = eligible && faces.length > 400 ? 0.35 : 0.2 / quality;
     m = shape.mesh({ tolerance: tol, angularTolerance: angle });
     try { repairFaceMeshes(shape, m, tol, angle); } catch (err) {}
-    flipSlivers(m); // jumpstart-3d: a pointed cone's mesh has flat slivers at its tip; the STL writer drops them and opened the mesh
+    flipSlivers(m); // a pointed cone's mesh has flat slivers at its tip; the STL writer drops them and opened the mesh
     tick();
     e = shape.meshEdges({ tolerance: tol, angularTolerance: angle });
     tick();
@@ -6201,14 +6201,14 @@ export function meshShape(shape, quality = 1, options = {}) {
           info.c = f.center.toTuple();
           if (t === "SPHERE") {
             const ad = new OC.BRepAdaptor_Surface(f.wrapped, true);
-            // jumpstart-3d: free the surface, placement and point objects too (upstream left them for the garbage collector)
+            // free the surface, placement and point objects too (upstream left them for the garbage collector)
             const own = [];
             try { const sp = ad.Sphere(); own.push(sp); const ps = sp.Position(); own.push(ps); const L = ps.Location(); own.push(L); info.r = sp.Radius(); info.o = [L.X(), L.Y(), L.Z()]; } finally { for (const x of own) { try { x.delete(); } catch (err) {} } ad.delete(); }
           }
           if (t === "CYLINDRE") {
             // axis, radius and which side the material is on (for threads)
             const ad = new OC.BRepAdaptor_Surface(f.wrapped, true);
-            const own = []; // jumpstart-3d: free the surface, placement, point and direction objects too
+            const own = []; // free the surface, placement, point and direction objects too
             try {
               const cy = ad.Cylinder(), pos = cy.Position();
               own.push(cy, pos);
@@ -6268,7 +6268,7 @@ export function meshShape(shape, quality = 1, options = {}) {
         if (A.n && B.n) smooth = A.n[0] * B.n[0] + A.n[1] * B.n[1] + A.n[2] * B.n[2] > 0.99985;
         else {
           try {
-            const n1 = Vec.norm(normalOnEdge(fl[o[0]], el[ei])), n2 = Vec.norm(normalOnEdge(fl[o[1]], el[ei])); // jumpstart-3d: was normalAt(el[ei].pointAt(0.5))
+            const n1 = Vec.norm(normalOnEdge(fl[o[0]], el[ei])), n2 = Vec.norm(normalOnEdge(fl[o[1]], el[ei])); // was normalAt(el[ei].pointAt(0.5))
             smooth = n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2] > 0.9994;
           } catch (err) {}
         }
@@ -6290,7 +6290,7 @@ export function meshShape(shape, quality = 1, options = {}) {
   tick();
   let volume = null;
   try { volume = R.measureVolume(shape); } catch (err) {}
-  // jumpstart-3d: the quick integral can be far off on a free-form face with many spans (a slice shell read 7716 mm3 for 8724).
+  // the quick integral can be far off on a free-form face with many spans (a slice shell read 7716 mm3 for 8724).
   // When it disagrees with the triangles by over 1%, the adaptive integral measures it again.
   {
     let mv = 0;
@@ -6320,7 +6320,7 @@ export function meshShape(shape, quality = 1, options = {}) {
   };
 }
 
-// jumpstart-3d: local coordinates keep the chosen piece stable when its body moves.
+// local coordinates keep the chosen piece stable when its body moves.
 function solidPieces(shape) {
   const pieces = [];
   const ex = new OC.TopExp_Explorer(shape.wrapped, OC.TopAbs_ShapeEnum.TopAbs_SOLID, OC.TopAbs_ShapeEnum.TopAbs_SHAPE);
@@ -6329,7 +6329,7 @@ function solidPieces(shape) {
   const keys = new Map(pieces.map(p => [p, pieceKey(p)]));
   return pieces.sort((a, b) => compareKeys(keys.get(a), keys.get(b)));
 }
-function pieceKey(p) { // jumpstart-3d: STEP parts (#173). was inline in solidPieces
+function pieceKey(p) { // STEP parts (#173). was inline in solidPieces
   const bb = bboxOf(p);
   // Quantize centres to 0.01 mm; bounds resolve centre ties.
   return [...[2, 1, 0].map(i => Math.round((bb.min[i] + bb.max[i]) / 2 / 0.01)), ...bb.min, ...bb.max];
@@ -6338,7 +6338,7 @@ function compareKeys(ka, kb) {
   for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
   return 0;
 }
-// jumpstart-3d: STEP parts (#173). The part a body of an imported STEP file keeps, in the same order as solidPieces. Sorting the pieces is slow (about 4 s for
+// STEP parts (#173). The part a body of an imported STEP file keeps, in the same order as solidPieces. Sorting the pieces is slow (about 4 s for
 // 200 filleted cylinders), and every part of the file asks for its own piece, so the order is worked out once per file and remembered (stepPartOrder);
 // later calls only walk the compound.
 function importPart(shape, mod, node, probeKey) {
@@ -6375,29 +6375,29 @@ function importPart(shape, mod, node, probeKey) {
 // came from, so every face can show its part's own color. A point on each face (the middle of
 // its biggest triangle) is matched to the part whose box holds it, and where boxes overlap, to
 // the part whose surface is nearest. Faces of holes go to the solid they were cut into.
-const FACE_KIDS_MAX = 32767; // jumpstart-3d: the largest child index an Int16Array holds; more children would wrap to wrong colours
+const FACE_KIDS_MAX = 32767; // the largest child index an Int16Array holds; more children would wrap to wrong colours
 function faceKidsOf(node, mesh) {
   const kids = node.children || [], parts = [];
-  if (kids.length > FACE_KIDS_MAX) return undefined; // jumpstart-3d: too many parts for per-part colours: the group shows in its own colour
-  // jumpstart-3d: Beginner resizes a group with trailing scale steps (each p' = k p + o, per axis), but the parts are matched as they
-  // jumpstart-3d: are, unscaled: each face's point is mapped back through those steps (q = (q' - o) / k, last step first)
+  if (kids.length > FACE_KIDS_MAX) return undefined; // too many parts for per-part colours: the group shows in its own colour
+  // Beginner resizes a group with trailing scale steps (each p' = k p + o, per axis), but the parts are matched as they
+  // are, unscaled: each face's point is mapped back through those steps (q = (q' - o) / k, last step first)
   const back = [], K = [1, 1, 1], mods = node.mods || []; // jumpstart-3d
   for (let i = mods.length - 1; i >= 0 && mods[i] && mods[i].t === "scale"; i--) { // jumpstart-3d
     const { k, o } = mods[i], ok = (a, z) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && (!z || Math.abs(v) > 1e-12)); // jumpstart-3d
-    if (!ok(k, true) || (o != null && !ok(o, false))) return undefined; // jumpstart-3d: a damaged step: no per-part colours
+    if (!ok(k, true) || (o != null && !ok(o, false))) return undefined; // a damaged step: no per-part colours
     back.push({ k, o: o || [0, 0, 0] }); for (let c = 0; c < 3; c++) K[c] *= k[c]; // jumpstart-3d
   }
   const unscale = (q) => { for (const s of back) for (let c = 0; c < 3; c++) q[c] = (q[c] - s.o[c]) / s.k[c]; return q; }; // jumpstart-3d
-  try { // jumpstart-3d: the parts loop is inside the try, so the shapes already made are freed when a later child throws
+  try { // the parts loop is inside the try, so the shapes already made are freed when a later child throws
     kids.forEach((k, i) => {
       if (k.hole) return;
-      const part = { i, sh: transformShape(evalNode(k.node), k.m), bb: null }; // jumpstart-3d: kept in parts before bboxOf, so it is freed if that throws
+      const part = { i, sh: transformShape(evalNode(k.node), k.m), bb: null }; // kept in parts before bboxOf, so it is freed if that throws
       parts.push(part); // jumpstart-3d
       part.bb = bboxOf(part.sh); // jumpstart-3d
     });
-    const P = mesh.vertices, T = mesh.triangles, bb = mesh.bbox; // jumpstart-3d: moved inside the try
-    const tol = Math.max(0.01, Math.hypot(...[0, 1, 2].map((c) => (bb.max[c] - bb.min[c]) / Math.abs(K[c]))) * 1e-3); // jumpstart-3d: moved inside the try; the size unscaled, as the parts are
-    const out = new Int16Array(mesh.faceGroups.length).fill(-1); // jumpstart-3d: moved inside the try
+    const P = mesh.vertices, T = mesh.triangles, bb = mesh.bbox; // moved inside the try
+    const tol = Math.max(0.01, Math.hypot(...[0, 1, 2].map((c) => (bb.max[c] - bb.min[c]) / Math.abs(K[c]))) * 1e-3); // moved inside the try; the size unscaled, as the parts are
+    const out = new Int16Array(mesh.faceGroups.length).fill(-1); // moved inside the try
     mesh.faceGroups.forEach(([s0, c], f) => {
       let best = -1, ba = -1;
       for (let t = s0; t < s0 + c; t += 3) {
@@ -6407,7 +6407,7 @@ function faceKidsOf(node, mesh) {
         if (ar > ba) { ba = ar; best = t; }
       }
       if (best < 0) return;
-      const q = unscale([0, 1, 2].map((k) => (P[T[best] * 3 + k] + P[T[best + 1] * 3 + k] + P[T[best + 2] * 3 + k]) / 3)); // jumpstart-3d: unscale
+      const q = unscale([0, 1, 2].map((k) => (P[T[best] * 3 + k] + P[T[best + 1] * 3 + k] + P[T[best + 2] * 3 + k]) / 3)); // unscale
       const cand = parts.filter((x) => [0, 1, 2].every((k) => q[k] >= x.bb.min[k] - tol && q[k] <= x.bb.max[k] + tol));
       if (cand.length === 1) { out[f] = cand[0].i; return; }
       if (!cand.length) return;
@@ -6421,57 +6421,57 @@ function faceKidsOf(node, mesh) {
           pr.delete(); ds.delete();
         } catch (e) {}
       }
-      v.delete(); mv.delete(); pnt.delete(); // jumpstart-3d: the vertex handle is a copy of our own to free (as wallClear frees its shells)
+      v.delete(); mv.delete(); pnt.delete(); // the vertex handle is a copy of our own to free (as wallClear frees its shells)
     });
-    return out; // jumpstart-3d: returned from inside the try
+    return out; // returned from inside the try
   } finally { for (const x of parts) { try { x.sh.delete(); } catch (e) {} } }
 }
 
-// jumpstart-3d: a group whose build cannot show each part's own colour says so (mesh.noMulticolor), so Beginner can hide or explain
-// jumpstart-3d: its Multicolor box instead of a ticked box over a one-colour body: Manifold's route (a group with an imported mesh part)
-// jumpstart-3d: and an indexed mesh have no per-part faces (scene.js draws an indexed body with one material), whether Multicolor is on
-// jumpstart-3d: or not; on the OpenCascade route only a multicolour group whose parts could not be matched (faceKidsOf gave nothing)
-function markNoMulticolor(node, mesh) { // jumpstart-3d: the whole function is ours
+// a group whose build cannot show each part's own colour says so (mesh.noMulticolor), so Beginner can hide or explain
+// its Multicolor box instead of a ticked box over a one-colour body: Manifold's route (a group with an imported mesh part)
+// and an indexed mesh have no per-part faces (scene.js draws an indexed body with one material), whether Multicolor is on
+// or not; on the OpenCascade route only a multicolour group whose parts could not be matched (faceKidsOf gave nothing)
+function markNoMulticolor(node, mesh) { // the whole function is ours
   if (node.t !== "group" || !mesh) return;
   if (mesh.indexed || mesh.meshEngine === "manifold" || (node.multi && !mesh.faceKids)) mesh.noMulticolor = true;
 }
 
 export function buildBodies(bodies, quality = 1, options = {}) {
-  setMeshQuality(quality); // jumpstart-3d: Manifold results are made at this mesh detail, including the B-reps built from them
+  setMeshQuality(quality); // Manifold results are made at this mesh detail, including the B-reps built from them
   const out = [];
   for (const b of bodies) {
     NOTES = [];
     // Replacement probes build bare imports. Keep their temporary shapes and STEP metadata under the probe key.
     const probeKey = typeof b.rev === "string" && b.rev.startsWith("inspect:replace:") ? b.rev : undefined;
-    // jumpstart-3d: synchronous context is always removed, even on engine failure.
+    // synchronous context is always removed, even on engine failure.
     const endProgress = beginStepBuild(b, options.onProgress);
     let shape;
     try {
       const t0 = Date.now();
-      // jumpstart-3d: full-detail meshes and Manifold results supply display triangles directly. Legacy builds can fall back to OCCT.
+      // full-detail meshes and Manifold results supply display triangles directly. Legacy builds can fall back to OCCT.
       const viaManifold = directMeshBody(b.node) || meshBody(b.node, quality);
-      if (viaManifold) { attachFillReports(b.node, viaManifold); markNoMulticolor(b.node, viaManifold); out.push({ id: b.id, rev: b.rev, ok: true, mesh: viaManifold, ms: Date.now() - t0, notes: NOTES.length ? NOTES : undefined }); continue; } // jumpstart-3d: fill openings keep their reports on this route too; markNoMulticolor
-      featClock = options.perf ? { base: b.node, mods: new Set(b.node.mods || []), out: [] } : null; // jumpstart-3d: perf panel
+      if (viaManifold) { attachFillReports(b.node, viaManifold); markNoMulticolor(b.node, viaManifold); out.push({ id: b.id, rev: b.rev, ok: true, mesh: viaManifold, ms: Date.now() - t0, notes: NOTES.length ? NOTES : undefined }); continue; } // fill openings keep their reports on this route too; markNoMulticolor
+      featClock = options.perf ? { base: b.node, mods: new Set(b.node.mods || []), out: [] } : null; // perf panel
       shape = evalNode(b.node, probeKey);
       { const c = dropSheets(shape); if (c) { shape.delete(); shape = c; } }
-      // jumpstart-3d: a boolean can leave nothing (two boxes that do not meet, a hole that cuts all of a shape); meshing it would throw a bare engine exception
+      // a boolean can leave nothing (two boxes that do not meet, a hole that cuts all of a shape); meshing it would throw a bare engine exception
       if (isEmptyShape(shape)) throw new Error(NOTHING_LEFT);
-      // jumpstart-3d: cached STEP evaluations still have a real meshing boundary.
+      // cached STEP evaluations still have a real meshing boundary.
       stepStage("meshing");
-      const meshStart = featClock && performance.now(); // jumpstart-3d: perf panel
+      const meshStart = featClock && performance.now(); // perf panel
       const mesh = meshShape(shape, quality, { node: b.node });
-      if (featClock) featClock.out.push({ t: "mesh", ms: performance.now() - meshStart }); // jumpstart-3d: perf panel
-      { const engine = engineOf(b.node); if (engine) mesh.meshEngine = engine; } // jumpstart-3d: which engine built it (tests read this)
+      if (featClock) featClock.out.push({ t: "mesh", ms: performance.now() - meshStart }); // perf panel
+      { const engine = engineOf(b.node); if (engine) mesh.meshEngine = engine; } // which engine built it (tests read this)
       const stepKey = probeKey ?? b.node.asset;
-      if (b.node.t === "step" && !b.node.parts && stepSolids.has(stepKey)) mesh.stepParts = stepSolids.get(stepKey); // jumpstart-3d: STEP parts (#173). how many parts the file holds
-      // jumpstart-3d: fill openings
+      if (b.node.t === "step" && !b.node.parts && stepSolids.has(stepKey)) mesh.stepParts = stepSolids.get(stepKey); // STEP parts (#173). how many parts the file holds
+      // fill openings
       attachFillReports(b.node, mesh);
-      // jumpstart-3d: only new Combine/Group actions use the count to create bodies.
+      // only new Combine/Group actions use the count to create bodies.
       const ex = new OC.TopExp_Explorer(shape.wrapped, OC.TopAbs_ShapeEnum.TopAbs_SOLID, OC.TopAbs_ShapeEnum.TopAbs_SHAPE);
       mesh.solidCount = 0;
       try { for (; ex.More(); ex.Next()) mesh.solidCount++; }
       finally { ex.delete(); }
-      // jumpstart-3d: volume of each solid, in keeppiece order, so Combine/Group can drop near-empty pieces (combinesplit.js)
+      // volume of each solid, in keeppiece order, so Combine/Group can drop near-empty pieces (combinesplit.js)
       if (mesh.solidCount > 1 && mesh.solidCount <= 256) { // not for huge multi-solid bodies: every build would pay for it
         const pieces = solidPieces(shape);
         mesh.solidVolumes = pieces.map(p => Math.abs(safeVolume(p)));
@@ -6481,10 +6481,10 @@ export function buildBodies(bodies, quality = 1, options = {}) {
       const faces = new OC.TopExp_Explorer(shape.wrapped, OC.TopAbs_ShapeEnum.TopAbs_FACE, OC.TopAbs_ShapeEnum.TopAbs_SOLID);
       try { mesh.hasNonSolidFaces = faces.More(); }
       finally { faces.delete(); }
-      if (b.node.t === "group" && b.node.multi) { try { const kids = faceKidsOf(b.node, mesh); if (kids) mesh.faceKids = kids; } catch (e) {} } // jumpstart-3d: the JumpStart original 3.0.8.5 multicolor groups, on the OpenCascade route (our shape is freed in finally)
+      if (b.node.t === "group" && b.node.multi) { try { const kids = faceKidsOf(b.node, mesh); if (kids) mesh.faceKids = kids; } catch (e) {} } // the Partwise original 3.0.8.5 multicolor groups, on the OpenCascade route (our shape is freed in finally)
       markNoMulticolor(b.node, mesh); // jumpstart-3d
-      out.push({ id: b.id, rev: b.rev, ok: true, mesh, ms: Date.now() - t0, notes: NOTES.length ? NOTES : undefined, feats: featClock ? featClock.out : [] }); // jumpstart-3d: perf panel
-      // jumpstart-3d: result construction is complete.
+      out.push({ id: b.id, rev: b.rev, ok: true, mesh, ms: Date.now() - t0, notes: NOTES.length ? NOTES : undefined, feats: featClock ? featClock.out : [] }); // perf panel
+      // result construction is complete.
       stepStage("sending");
     } catch (e) {
       out.push({ id: b.id, rev: b.rev, ok: false, error: friendly(e) });
@@ -6501,7 +6501,7 @@ export function buildBodies(bodies, quality = 1, options = {}) {
   return out;
 }
 
-// jumpstart-3d: the engine throws C++ exceptions as WebAssembly.Exception objects, which have no .message and print as "[object WebAssembly.Exception]"
+// the engine throws C++ exceptions as WebAssembly.Exception objects, which have no .message and print as "[object WebAssembly.Exception]"
 const NOTHING_LEFT = "Nothing is left: these shapes don't overlap, or the holes cut all of it away.";
 export function errorText(e) {
   if (typeof WebAssembly.Exception === "function" && e instanceof WebAssembly.Exception) {
@@ -6515,7 +6515,7 @@ function isEmptyShape(shape) {
   try { return !ex.More(); } finally { ex.delete(); }
 }
 
-// jumpstart-3d: STEP parts (#173). A file too big for the engine's memory (4 GB at most) ends in a wasm trap, a RangeError or an out-of-memory text.
+// STEP parts (#173). A file too big for the engine's memory (4 GB at most) ends in a wasm trap, a RangeError or an out-of-memory text.
 const OUT_OF_MEMORY = "This model needs more memory than the browser gives the geometry engine (at most 4 GB). Try a smaller file, or one with fewer or simpler parts.";
 function nearMemoryCeiling() { try { return OC.HEAPU8.length > 3.5 * 2 ** 30; } catch (x) { return false; } }
 // STL / 3MF export: the display mesh is kept light so the view stays quick (curves in steps of
@@ -6528,7 +6528,7 @@ export const EXPORT_LEVELS = {
   extra: { rel: 5e-5, min: 0.002, max: 0.008, ang: 0.035 },  // ≤ 0.008 mm, ≤ 2°
 };
 export function exportTolerance(diag, level = "fine") {
-  const L = Object.hasOwn(EXPORT_LEVELS, level) ? EXPORT_LEVELS[level] : EXPORT_LEVELS.fine; // jumpstart-3d: "constructor" or "toString" must not read the prototype
+  const L = Object.hasOwn(EXPORT_LEVELS, level) ? EXPORT_LEVELS[level] : EXPORT_LEVELS.fine; // "constructor" or "toString" must not read the prototype
   return { tol: Math.min(L.max, Math.max(L.min, diag * L.rel)), ang: L.ang };
 }
 export function meshForExport(shape, level = "fine") {
@@ -6537,7 +6537,7 @@ export function meshForExport(shape, level = "fine") {
   const { tol, ang } = exportTolerance(diag, level);
   const m = shape.mesh({ tolerance: tol, angularTolerance: ang });
   try { repairFaceMeshes(shape, m, tol, ang); } catch (err) {}
-  flipSlivers(m); // jumpstart-3d: as meshShape does: the STL writer drops a cone tip's zero-area slivers, which opened the Fine file (12 open edges)
+  flipSlivers(m); // as meshShape does: the STL writer drops a cone tip's zero-area slivers, which opened the Fine file (12 open edges)
   const out = {
     vertices: new Float32Array(m.vertices),
     normals: new Float32Array(m.normals),
@@ -6677,7 +6677,7 @@ export function exportMeshes(bodies, level = "fine", quality = meshQuality()) {
   const out = [];
   for (const b of bodies) {
     try {
-      // jumpstart-3d: export full-detail assets and Manifold results from their indexed triangles.
+      // export full-detail assets and Manifold results from their indexed triangles.
       const viaManifold = directMeshBody(b.node) || meshBody(b.node, quality);
       if (viaManifold) {
         const { vertices, normals, triangles, faceGroups, origin } = viaManifold;
@@ -6743,14 +6743,14 @@ export function contactPairs(bodies, gap = 0.3) {
 function friendly(e) {
   if (typeof e === "number") return "The geometry kernel couldn't build this shape";
   const msg = errorText(e);
-  if ((e instanceof RangeError && /memory|alloc/i.test(msg)) || (/out of bounds|out of memory|Cannot enlarge memory|unreachable|allocation/i.test(msg) && nearMemoryCeiling())) return OUT_OF_MEMORY; // jumpstart-3d: STEP parts (#173)
+  if ((e instanceof RangeError && /memory|alloc/i.test(msg)) || (/out of bounds|out of memory|Cannot enlarge memory|unreachable|allocation/i.test(msg) && nearMemoryCeiling())) return OUT_OF_MEMORY; // STEP parts (#173)
   if (/BRep|Standard_|StdFail|NotDone|WebAssembly\.Exception|^\[object /i.test(msg)) return "The geometry kernel couldn't build this shape. Try a slightly different size or position (faces that line up exactly, or a part that only just touches, are the usual cause).";
-  // jumpstart-3d: the engine bindings' own errors (a wrong argument type, a deleted object, a wasm trap) are not for users
+  // the engine bindings' own errors (a wrong argument type, a deleted object, a wasm trap) are not for users
   if (/called with an invalid signature|Expected null or instance of|Cannot pass deleted object|table index is out of bounds|memory access out of bounds|null function or function signature mismatch/i.test(msg)) return "The geometry kernel couldn't build this shape";
   return msg;
 }
 
-// jumpstart-3d: body drawing
+// body drawing
 export function drawingViews(bodies, views, onView, limit = FACE_LIMIT) {
   const shapes = [], skipped = [];
   try {
@@ -6771,12 +6771,12 @@ export function exportStep(bodies) {
   }
   if (!shapes.length) throw new Error("Nothing to export");
   const comp = shapes.length === 1 ? shapes[0] : R.makeCompound(shapes);
-  return exportShapeSTEPBytes(comp); // jumpstart-3d: bytes, not a Blob: Safari cannot read a Blob made in this worker when the single file started it
+  return exportShapeSTEPBytes(comp); // bytes, not a Blob: Safari cannot read a Blob made in this worker when the single file started it
 }
-// jumpstart-3d: Manifold gets what it needs from here (a function call at load time, so meshbool.js does not import kernel.js)
+// Manifold gets what it needs from here (a function call at load time, so meshbool.js does not import kernel.js)
 initMeshBool({ evalNode, assetBytes, m4Mul, patternTransforms, solidFromMesh, makeCompound: (shapes) => R.makeCompound(shapes), isNearEmpty, stableKey, cacheGet, cachePut, nothingLeft: NOTHING_LEFT });
-export const _test = { faceKidsOf /* jumpstart-3d: node tests (test/bendmath.test.mjs) */, setMeshBoolEnabled, meshBoolReason, withoutManifold: (fn) => { setMeshBoolEnabled(false); try { return fn(); } finally { setMeshBoolEnabled(true); } }, solidFromMesh, safeVolume, shellSolid: (s, t, faces, dir, method) => shellSolid(s, t, new Set(faces.map((f) => f.hashCode)), dir, safeVolume(s), method || "auto") };
+export const _test = { faceKidsOf /* node tests (test/bendmath.test.mjs) */, setMeshBoolEnabled, meshBoolReason, withoutManifold: (fn) => { setMeshBoolEnabled(false); try { return fn(); } finally { setMeshBoolEnabled(true); } }, solidFromMesh, safeVolume, shellSolid: (s, t, faces, dir, method) => shellSolid(s, t, new Set(faces.map((f) => f.hashCode)), dir, safeVolume(s), method || "auto") };
 
-// jumpstart-3d: fill openings
+// fill openings
 Object.assign(_test, { fixSolid, scaleMod });
-Object.assign(_test, { tightestRadius }); // jumpstart-3d: the Auto hollow's curvature gate, for the node tests
+Object.assign(_test, { tightestRadius }); // the Auto hollow's curvature gate, for the node tests

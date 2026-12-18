@@ -1,4 +1,4 @@
-// jumpstart-3d: advanced CAD calls (IMPROVEMENT_PLAN 9.1). AGPL-3.0-only.
+// advanced CAD calls (IMPROVEMENT_PLAN 9.1). AGPL-3.0-only.
 // Shapes as data -> sketch points, entities and constraints, every shape fully dimensioned (degrees of freedom 0) the way the
 // sketcher's own tools leave it; and the default profile choice for Extrude and Revolve. Pure: no app, no browser.
 import { show } from "./teach.js";

@@ -1,4 +1,4 @@
-// jumpstart-3d: scripting bridge. Puts the API below on window.JS3D so a script, the browser console or a
+// scripting bridge. Puts the API below on window.JS3D so a script, the browser console or a
 // tool server can build and read designs. Nothing here runs until a call is made. BRIDGE.md has the full
 // reference with examples; this block is the short form.
 //
@@ -39,8 +39,8 @@ import { API_VERSION, API_COMPAT, CALLS, describe } from "./apicontract.js";
 import * as THREE from "three";
 import { show } from "./teach.js";
 import { withKernelHint, kernelHint } from "./kernelhints.js";
-import { initBridgeGen } from "./bridgegen.js"; // jumpstart-3d: generator calls
-import { specCalls } from "./bridgespec.js"; // jumpstart-3d: part spec checks
+import { initBridgeGen } from "./bridgegen.js"; // generator calls
+import { specCalls } from "./bridgespec.js"; // part spec checks
 import { inspectCalls } from "./bridgeinspect.js"; // 9.2 inspect calls
 import { VERSION } from "./version.js";
 import { store, findBody, nextSeq, primName, resolveNode } from "./store.js";
@@ -48,11 +48,11 @@ import { makePrimBody, PRIM_DEFAULTS, groupBodiesChecked, ungroupBody, deleteBod
 import { fullMeshAssets } from "./fullmesh.js";
 import { paramNameOk, removeParam, setExpr, evalExpr, exprScope, applyParams } from "./params.js";
 import { historyCalls } from "./bridgehistory.js";
-import { cloneDoc, uid } from "./util.js"; // jumpstart-3d: checkpoint snapshots
-import { initBridgeCad } from "./bridgecad.js"; // jumpstart-3d: advanced CAD calls
+import { cloneDoc, uid } from "./util.js"; // checkpoint snapshots
+import { initBridgeCad } from "./bridgecad.js"; // advanced CAD calls
 import { embedActive } from "./embedmode.js";
 import { startEmbed } from "./embed.js";
-import { CONVERT } from "./convertmode.js"; // jumpstart-3d: no AI agent link in convert mode
+import { CONVERT } from "./convertmode.js"; // no AI agent link in convert mode
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
@@ -84,8 +84,8 @@ export function initBridge(app) {
   // design is open when you leave, so nothing may be edited or loaded under them.
   const edit = () => {
     if (app.mode === "chisel") throw new Error('leave Chisel mode first: edits do not work while it is open. Call JS3D.setMode("beginner"), then try again.');
-    if (app.cosforge && app.cosforge.isOpen) throw new Error("close CosForge first: edits do not work while it is open. Close it and retry."); // jumpstart-3d: CosForge
-    if (app.carve && app.carve.active) throw new Error("close Chip Carving first: edits do not work while it is open. Close it and retry."); // jumpstart-3d: Chip Carving (same reason as CosForge)
+    if (app.cosforge && app.cosforge.isOpen) throw new Error("close CosForge first: edits do not work while it is open. Close it and retry."); // CosForge
+    if (app.carve && app.carve.active) throw new Error("close Chip Carving first: edits do not work while it is open. Close it and retry."); // Chip Carving (same reason as CosForge)
     if (app.command) app.command.cancel();
   };
   const bool = (v, what) => {
@@ -95,7 +95,7 @@ export function initBridge(app) {
   const isPlain = (b) => b.node.t === "prim" && !(b.node.mods && b.node.mods.length);
   // the design as data. The scene writes a cache, _key, onto each body in the live document; it is not part of the design.
   const snapshot = ({ shareAssets = false } = {}) => {
-    const d = shareAssets ? cloneDoc(store.doc) : structuredClone(store.doc); // jumpstart-3d: only internal checkpoints share entries
+    const d = shareAssets ? cloneDoc(store.doc) : structuredClone(store.doc); // only internal checkpoints share entries
     d.bodies.forEach((b) => delete b._key);
     return d;
   };
@@ -164,7 +164,7 @@ export function initBridge(app) {
       const v = s.views.get(b.id);
       if (!v || v.pending || (!b.hidden && !v.data && !s.errors.has(b.id))) names.push(b.name);
     }
-    return !k.ready || k.inflight || k.queue.size || s.holdBusy > 0 || names.length ? names : null; // jumpstart-3d: holdBusy = Combine/Group still staging
+    return !k.ready || k.inflight || k.queue.size || s.holdBusy > 0 || names.length ? names : null; // holdBusy = Combine/Group still staging
   }
   async function ready(timeoutMs = 90000) {
     const t0 = Date.now();
@@ -221,7 +221,7 @@ export function initBridge(app) {
     kinds: () => Object.entries(PRIM_DEFAULTS).map(([kind, defaults]) => ({ kind, defaults: { ...defaults } })),
     list: () => store.doc.bodies.map(entry),
     get(id) { const b = need(id); return { ...entry(b), node: structuredClone(b.node), m: b.m.slice() }; },
-    doc: () => snapshot(), // jumpstart-3d: callers receive an independent document
+    doc: () => snapshot(), // callers receive an independent document
     save: () => ({ app: "jumpstart-3d", version: 1, doc: snapshot() }),
     ready,
     supports: (name) => typeof name === "string" && Object.hasOwn(api, name) && typeof api[name] === "function" && CALLS.some((call) => call.name === name),
@@ -243,13 +243,13 @@ export function initBridge(app) {
       }, "Add " + primName(kind).toLowerCase());
       return id;
     },
-    fastener(opts = {}) { edit(); return app.advanced.addFastener(opts); }, // jumpstart-3d: fasteners
-    async holePattern(opts) { const design = store.doc.id; edit(); need((opts ?? {}).body); await ready(); checkDesign(design); return app.advanced.addHolePattern(opts); }, // jumpstart-3d: hole pattern
-    gear(opts = {}) { edit(); return app.advanced.addGear(opts); }, // jumpstart-3d: gears
-    namePlate(opts = {}) { edit(); return app.advanced.addNamePlate(opts); }, // jumpstart-3d: name plates
-    async codeCad(opts = {}) { const design = store.doc.id; edit(); const id = await app.codeCad.build(opts); checkDesign(design); await ready(); checkDesign(design); return id; }, // jumpstart-3d: Code CAD
-    knurl(opts = {}) { edit(); return app.advanced.addKnurl(opts); }, // jumpstart-3d: knurl
-    spring(opts = {}) { edit(); return app.advanced.addSpring(opts); }, // jumpstart-3d: spring
+    fastener(opts = {}) { edit(); return app.advanced.addFastener(opts); }, // fasteners
+    async holePattern(opts) { const design = store.doc.id; edit(); need((opts ?? {}).body); await ready(); checkDesign(design); return app.advanced.addHolePattern(opts); }, // hole pattern
+    gear(opts = {}) { edit(); return app.advanced.addGear(opts); }, // gears
+    namePlate(opts = {}) { edit(); return app.advanced.addNamePlate(opts); }, // name plates
+    async codeCad(opts = {}) { const design = store.doc.id; edit(); const id = await app.codeCad.build(opts); checkDesign(design); await ready(); checkDesign(design); return id; }, // Code CAD
+    knurl(opts = {}) { edit(); return app.advanced.addKnurl(opts); }, // knurl
+    spring(opts = {}) { edit(); return app.advanced.addSpring(opts); }, // spring
     remove(ids) {
       edit();
       ids = idList(ids);
@@ -445,10 +445,10 @@ export function initBridge(app) {
       let j = json;
       if (typeof j === "string") { try { j = JSON.parse(j); } catch (e) { j = null; } }
       const doc = j && (j.doc || j);
-      if (!doc || !Array.isArray(doc.bodies) || !Array.isArray(doc.sketches)) throw new Error(`not a JumpStart 3D project: json ${show(json)} needs bodies and sketches arrays. Use a project from JS3D.save().`);
+      if (!doc || !Array.isArray(doc.bodies) || !Array.isArray(doc.sketches)) throw new Error(`not a Partwise CAD project: json ${show(json)} needs bodies and sketches arrays. Use a project from JS3D.save().`);
       // a body without these would break the 3D view for good, so refuse before touching anything
       const bad = doc.bodies.findIndex((b) => !b || typeof b.id !== "string" || !b.node || typeof b.node.t !== "string" || !Array.isArray(b.m) || b.m.length !== 16 || !b.m.every((x) => typeof x === "number" && isFinite(x)));
-      if (bad >= 0) throw new Error(`not a JumpStart 3D project: body ${bad} needs an id, a node and a matrix m of 16 numbers, got ${show(doc.bodies[bad])}. Use a project from JS3D.save().`);
+      if (bad >= 0) throw new Error(`not a Partwise CAD project: body ${bad} needs an id, a node and a matrix m of 16 numbers, got ${show(doc.bodies[bad])}. Use a project from JS3D.save().`);
       const d = structuredClone(doc);
       if (!opts.keepId) d.id = uid("d");
       // the same steps as opening a project file
@@ -457,7 +457,7 @@ export function initBridge(app) {
       app.exitSketch();
       store.load(d);
       app.projects.saveNow();
-      const box = app.scene.allBox(); app.vp.setView("home", box.isEmpty() ? null : box); // jumpstart-3d: frame shapes already built
+      const box = app.scene.allBox(); app.vp.setView("home", box.isEmpty() ? null : box); // frame shapes already built
       return ready();
     },
     newDesign(mode = "beginner") {
@@ -494,7 +494,7 @@ export function initBridge(app) {
       return r instanceof Uint8Array ? { $bytes: base64(r) } : r;
     },
     connect(url = AGENT_URL) {
-      if (CONVERT) throw new Error("The AI agent link is off in Class Quest's hidden convert frame."); // jumpstart-3d: an agent must never drive the frame that converts students' files
+      if (CONVERT) throw new Error("The AI agent link is off in Class Quest's hidden convert frame."); // an agent must never drive the frame that converts students' files
       let ok = false;
       try { ok = /^wss?:$/.test(new URL(url).protocol); } catch (e) {}
       if (!ok) throw new Error(`url must be a ws:// or wss:// address, got ${show(url)}. Try "ws://127.0.0.1:8822".`);
@@ -513,9 +513,9 @@ export function initBridge(app) {
   };
   Object.assign(api, historyCalls({ store, snapshot, edit, app }));
   api.delete = api.remove;
-  Object.assign(api, initBridgeCad(app, { edit, need, ready })); // jumpstart-3d: advanced CAD calls
+  Object.assign(api, initBridgeCad(app, { edit, need, ready })); // advanced CAD calls
 
-  // jumpstart-3d: agent link. connect() opens a WebSocket to a tool server (mcp/server.mjs) on this computer and answers
+  // agent link. connect() opens a WebSocket to a tool server (mcp/server.mjs) on this computer and answers
   // its calls one at a time; it retries every few seconds while on. The "Connect to AI agent" menu row is the user's switch,
   // remembered in this browser; with it off (the default) no connection is ever made and no socket exists.
   const link = { on: false, url: AGENT_URL, state: "off", warned: false };
@@ -556,7 +556,7 @@ export function initBridge(app) {
     s.onopen = () => {
       link.state = "connected";
       linkChanged();
-      s.send(JSON.stringify({ hello: "jumpstart-3d", version: api.version, apiVersion: api.apiVersion, app: VERSION, url: location.href.split("#")[0] })); // jumpstart-3d: share link. a design link's fragment is never sent; the person has not decided about it yet
+      s.send(JSON.stringify({ hello: "jumpstart-3d", version: api.version, apiVersion: api.apiVersion, app: VERSION, url: location.href.split("#")[0] })); // share link. a design link's fragment is never sent; the person has not decided about it yet
       setTimeout(() => { if (sock === s) app.toast("Connected to an AI agent."); }, 500); // the server may refuse right away (another tab has the link)
     };
     s.onmessage = (ev) => { queue = queue.then(() => answer(s, ev.data)); };
@@ -589,7 +589,7 @@ export function initBridge(app) {
   // the setting: on = true/false, or null to read the remembered one. quiet: apply without saving or telling.
   app.setAgent = function (on, quiet) {
     if (embedActive()) { app.toast("Open the full app to connect an AI agent."); return; }
-    if (CONVERT) return; // jumpstart-3d: Class Quest's hidden convert frame never connects (nobody sees it; a remembered "on" must not wake it)
+    if (CONVERT) return; // Class Quest's hidden convert frame never connects (nobody sees it; a remembered "on" must not wake it)
     if (on == null) { try { on = localStorage.getItem(AGENT_KEY) === "on"; } catch (e) { on = false; } }
     if (on) api.connect(); else if (link.on) api.disconnect();
     if (quiet) return;
@@ -601,8 +601,8 @@ export function initBridge(app) {
   if (location.protocol === "file:") document.getElementById("agent-lna")?.remove(); // the single file is never asked about the local network
 
   Object.assign(api, inspectCalls(app, { need, idList, built, ready, shot: screenshotDataURL }));
-  Object.assign(api, specCalls(app, { need, built, ready })); // jumpstart-3d: part spec checks
-  Object.assign(api, initBridgeGen(app, { edit, need, idList, ready, api })); // jumpstart-3d: generator calls
+  Object.assign(api, specCalls(app, { need, built, ready })); // part spec checks
+  Object.assign(api, initBridgeGen(app, { edit, need, idList, ready, api })); // generator calls
   window.JS3D = api;
   if (embedActive()) {
     if (app.projects) startEmbed(app, api);

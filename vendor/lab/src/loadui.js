@@ -1,4 +1,4 @@
-// jumpstart-3d: load. The geometry engine's download shows as a small note over the 3D view instead of a full-screen splash; the splash goes as soon as the workspace is built. The hosted site registers sw.js once the engine is ready, so the next visit loads from this computer and works offline. Never the single file (opened from disk, engine embedded).
+// load. The geometry engine's download shows as a small note over the 3D view instead of a full-screen splash; the splash goes as soon as the workspace is built. The hosted site registers sw.js once the engine is ready, so the next visit loads from this computer and works offline. Never the single file (opened from disk, engine embedded).
 const $ = (id) => document.getElementById(id);
 
 export function initLoadUI(app) {
@@ -8,7 +8,7 @@ export function initLoadUI(app) {
   box.hidden = false;
   const sw = null; // Partwise uses one registration.
   const had = !!sw?.controller; // the first install takes no page over: no message then
-  sw?.addEventListener("controllerchange", () => { if (had) app.toast("A new version of JumpStart 3D is ready. Reload the page to use it."); });
+  sw?.addEventListener("controllerchange", () => { if (had) app.toast("A new version of Partwise CAD is ready. Reload the page to use it."); });
   return {
     progress(m, total) {
       box.hidden = false; box.classList.remove("err");

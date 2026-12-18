@@ -2,26 +2,26 @@
 import * as THREE from "three";
 import { store, findBody, IDENTITY, primName, nextSeq } from "./store.js";
 import { el, fmt, round, PALETTE, clone, parseLength, uid } from "./util.js";
-import { showLen, parseLen, getUnit, isInch } from "./units.js"; // jumpstart-3d: move step. getUnit. isInch: the Ruler's scale
-import { IS_MAC } from "./util.js"; // jumpstart-3d: move step. the status line says ⌥ on a Mac
+import { showLen, parseLen, getUnit, isInch } from "./units.js"; // move step. getUnit. isInch: the Ruler's scale
+import { IS_MAC } from "./util.js"; // move step. the status line says ⌥ on a Mac
 import { ICON, shapeTile } from "./icons.js";
 import { LIB, textureThumb } from "./texture.js";
 import { FACEPAT } from "./facepat.js";
-import { fillReportFor } from "./fillpick.js"; // jumpstart-3d: fill openings
+import { fillReportFor } from "./fillpick.js"; // fill openings
 import { FONT_NAMES, fontSelect } from "./fonts.js";
-import { setExpr, exprOf } from "./params.js"; // jumpstart-3d: parameters
-import { fullMeshSummary } from "./fullmeshdialog.js"; // jumpstart-3d: show the input detail before applying
-import { commitCombine } from "./combinesplit.js"; // jumpstart-3d: separate Group pieces
-import { onEscape } from "./pivot.js"; // jumpstart-3d: pivot
-import { dragAngle, turnAbout, arcPoints, nearestArc, snapSwitch, fine, turnFeedback } from "./rotationui.js"; // jumpstart-3d: rotation access
-import { faceBox, faceDrag } from "./facedrag.js"; // jumpstart-3d: face snap
-import { besideSpot } from "./placebeside.js"; // jumpstart-3d: grok move. place clicked shapes beside existing ones
-import { plateDims, getPlatePref } from "./printerpresets.js"; // jumpstart-3d: grok move. keep clicked shapes on the plate
+import { setExpr, exprOf } from "./params.js"; // parameters
+import { fullMeshSummary } from "./fullmeshdialog.js"; // show the input detail before applying
+import { commitCombine } from "./combinesplit.js"; // separate Group pieces
+import { onEscape } from "./pivot.js"; // pivot
+import { dragAngle, turnAbout, arcPoints, nearestArc, snapSwitch, fine, turnFeedback } from "./rotationui.js"; // rotation access
+import { faceBox, faceDrag } from "./facedrag.js"; // face snap
+import { besideSpot } from "./placebeside.js"; // grok move. place clicked shapes beside existing ones
+import { plateDims, getPlatePref } from "./printerpresets.js"; // grok move. keep clicked shapes on the plate
 import {
   M4, arr, makePrimBody, frameOnFace, deleteBodies, duplicateBodies, groupBodiesInDoc, ungroupBody, transformBodies, setBodyProps, PRIM_DEFAULTS, nextName,
 } from "./ops.js";
 import { MORE_SHAPES, MORE_HOLES, MORE, KIT_CATS, KITS, makeKitBody } from "./kits.js";
-import { thumbHtml, thumbReady, loadThumbs } from "./kitthumbsload.js"; // jumpstart-3d: the tile pictures (kitthumbs.js, ~195 KB gzipped) load the first time the library shows them, not at startup
+import { thumbHtml, thumbReady, loadThumbs } from "./kitthumbsload.js"; // the tile pictures (kitthumbs.js, ~195 KB gzipped) load the first time the library shows them, not at startup
 
 const SHAPES = [
   ["box", "#e4572e"], ["cylinder", "#f3a712"], ["sphere", "#2b7bb9"], ["cone", "#29a35a"], ["pyramid", "#d9a400"],
@@ -29,7 +29,7 @@ const SHAPES = [
   ["star", "#f2b705"], ["heart", "#e0475b"], ["roof", "#a0522d"], ["roundroof", "#3d8fd1"], ["paraboloid", "#8e5bd0"], ["gem", "#17a2b8"], ["spring", "#7d8a96"], ["capsule", "#2bb673"], ["arrow", "#ef7d22"],
 ];
 
-// jumpstart-3d: while the Ruler waits for its spot, Esc puts it down, unless something in front should have that Esc first:
+// while the Ruler waits for its spot, Esc puts it down, unless something in front should have that Esc first:
 // a dialog, an open menu or Simple panel, or a field being typed in (Tab's size box #dim-input, the ruler's own boxes)
 export function escapeIsElsewhere(e, doc = document) {
   const t = e && e.target;
@@ -37,7 +37,7 @@ export function escapeIsElsewhere(e, doc = document) {
   const shown = (n) => !n.hidden && n.getClientRects().length > 0;
   return [...doc.querySelectorAll(".modal-back, .bb-menu, #menu-theme, #menu-export, #snap-menu, #simple-more, #simple-shapes")].some(shown);
 }
-// jumpstart-3d: the Ruler's scale in the display unit, for an arm of L mm. mm: a tick every 5 mm, numbers every 50 mm;
+// the Ruler's scale in the display unit, for an arm of L mm. mm: a tick every 5 mm, numbers every 50 mm;
 // inches: a tick every quarter inch, numbers every inch. The first number on each arm carries the unit. ticks: [at (mm), length]
 export function rulerMarks(L, inch) {
   const step = inch ? 25.4 / 4 : 5, major = inch ? 4 : 10, every = inch ? 25.4 : 50;
@@ -46,7 +46,7 @@ export function rulerMarks(L, inch) {
   for (let j = 1; j * every <= L + 1e-6; j++) labels.push([j * every, String(inch ? j : j * 50) + (j === 1 ? (inch ? " in" : " mm") : "")]);
   return { ticks, labels };
 }
-// jumpstart-3d: per-part colours (Multicolor) come from the OpenCascade build only. A group with an imported mesh anywhere in it
+// per-part colours (Multicolor) come from the OpenCascade build only. A group with an imported mesh anywhere in it
 // builds on Manifold, and a full-detail (indexed) body draws with one material: either way it shows one colour. data: the body's
 // built mesh, when there is one (the kernel marks such a build mesh.noMulticolor)
 export function multiColorable(node, data) {
@@ -60,7 +60,7 @@ export function initBeginner(app) {
   const $ = (id) => document.getElementById(id);
   const ribbon = $("ribbon");
   const shapesEl = $("shapes");
-  // the tab on the panel's edge pushes the shapes panel away (like Tinkercad) and brings it back
+  // the tab on the panel's edge pushes the shapes panel away and brings it back
   {
     const tab = $("shapes-tab"), KEY = "jumpstart.shapesTucked";
     tab.classList.add("bottom");
@@ -124,7 +124,7 @@ export function initBeginner(app) {
       else for (const [cid, , list] of KIT_CATS) if (cid === cat) for (const [id] of list) track.append(makeTile(kitItem(id), null, false, track));
     } else if (cat === "more") for (const id of MORE_HOLES) track.append(makeTile(presetItem(id, true), null, true, track));
     else for (const kind of HOLE_KINDS) track.append(makeTile(kind, null, true, track));
-    // jumpstart-3d: a preset or ready-made tile shows its drawn picture until the picture sheet arrives (loaded once, on first use)
+    // a preset or ready-made tile shows its drawn picture until the picture sheet arrives (loaded once, on first use)
     if (!thumbReady() && track.querySelector(".tile.kit, .tile.preset")) loadThumbs().then((ok) => { if (ok) refreshThumbs(); });
     const arrow = (dir) => el("button", { class: "dock-arrow " + (dir < 0 ? "prev" : "next"), id: dir < 0 ? "dock-prev" : "dock-next", title: dir < 0 ? "Previous" : "Next", "aria-label": dir < 0 ? "Previous" : "Next",
       html: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${dir < 0 ? "m10 3-5 5 5 5" : "m6 3 5 5-5 5"}"/></svg>`,
@@ -184,7 +184,7 @@ export function initBeginner(app) {
       ? el("div", { class: "tile" + (hole ? " hole" : "") + (item.kit ? " kit" : " preset"), "data-kind": item.key, role: "listitem button", tabindex: "0", title: `Drag to add: ${item.tip}${hole ? " (as a hole)" : ""}`, html: item.html })
       : el("div", { class: "tile" + (hole ? " hole" : ""), "data-kind": kind, role: "listitem button", tabindex: "0", title: `Drag to add a ${primName(kind).toLowerCase()}${hole ? " hole" : ""}`, html: shapeTile(kind, color || "#ccc", hole) });
     t.append(el("span", {}, nameOf(kind)));
-    // jumpstart-3d: More can click the solid tile by id, even after the strip has been redrawn (presets and ready-made objects by their library id).
+    // More can click the solid tile by id, even after the strip has been redrawn (presets and ready-made objects by their library id).
     if (!hole) t.id = "dock-shape-" + (item ? item.key : kind);
     t.addEventListener("click", (e) => { if (!e.isTrusted || e.detail === 0) placeAt(kind, color, hole, null); }); // a script's click() (More's search) places; a real tap already placed on pointerup
     t.addEventListener("pointerdown", (e) => tileDown(e, t, track, kind, color, hole));
@@ -192,7 +192,7 @@ export function initBeginner(app) {
     t.addEventListener("focus", () => t.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }));
     return t;
   }
-  // jumpstart-3d: the picture sheet arrived. Swap the drawn pictures in place (the strip keeps its scroll and focus)
+  // the picture sheet arrived. Swap the drawn pictures in place (the strip keeps its scroll and focus)
   function refreshThumbs() {
     const track = shapesEl.querySelector(".dock-track");
     if (!track) return;
@@ -243,7 +243,7 @@ export function initBeginner(app) {
   // ---------------------------------------------------------------- toolbar
   function closeMenus() { document.querySelectorAll(".bb-menu").forEach((m) => { m.hidden = true; }); document.querySelectorAll(".bb-dd").forEach((t) => t.setAttribute("aria-expanded", "false")); }
   addEventListener("pointerdown", (e) => { if (!e.target.closest(".bb-menu, .bb-dd")) closeMenus(); }, true);
-  // jumpstart-3d: an open toolbar menu takes Escape and nothing else happens: it closes (the focus goes back to its button), and the key goes no further,
+  // an open toolbar menu takes Escape and nothing else happens: it closes (the focus goes back to its button), and the key goes no further,
   // so it neither deselects nor puts a waiting Ruler down (the Ruler's own Esc listener is added later, when it is armed, so this runs first).
   // A dialog in front (escapekey.js closes it), or a field being typed in (tool search, Tab's size box), keeps the Escape; the menu waits for the next one
   addEventListener("keydown", (e) => {
@@ -298,19 +298,19 @@ export function initBeginner(app) {
       btn("sketch", "Sketch", "Draw a 2D sketch on the workplane or a flat face", () => app.advanced.createSketch(), "bb-sketch", true);
       btn("spline", "3D Sketch", "Draw lines in 3D on a shape, a virtual sphere or cube, or in the air", () => app.sketch3d.open(), "bb-sketch3d", true);
       btn("extrude", "Extrude", "Extrude a sketch into a shape (E)", () => app.quickExtrude(), "bb-extrude", true);
-      btn("rect", "Box on face", "Draw a box right on a flat face: click a face, drag a rectangle, then set the height", () => app.advanced.faceBox(), "bb-facebox", true); // jumpstart-3d: box on face
+      btn("rect", "Box on face", "Draw a box right on a flat face: click a face, drag a rectangle, then set the height", () => app.advanced.faceBox(), "bb-facebox", true); // box on face
       btn("views3d", "Views to 3D", "Views to 3D: pictures or drawings of the front, sides and top become a 3D object (type the sizes you know)", () => app.advanced.views3d(), "bb-views3d", true);
     });
-    btn("import", "Import", "Import a 3D model (STL, OBJ, 3MF, GLB or STEP, or a Layerscape 3D print kit), an SVG or DXF drawing (to extrude), or a picture to trace", () => app.insertFile("any"), "bb-import", true); // jumpstart-3d: OBJ import
+    btn("import", "Import", "Import a 3D model (STL, OBJ, 3MF, GLB or STEP, or a Layerscape 3D print kit), an SVG or DXF drawing (to extrude), or a picture to trace", () => app.insertFile("any"), "bb-import", true); // OBJ import
     bar.append(el("span", { class: "sep" }));
     btn("group", "Group", "Group (Ctrl+G): merges solids, cuts holes", () => group(), "bb-group", true);
     btn("ungroup", "Ungroup", "Ungroup (Ctrl+Shift+G)", () => ungroup(), "bb-ungroup", true);
     btn("align", "Align", "Align (A)", () => app.advanced.align(), "bb-align", true);
-    btn("thread", "Fasteners", "Parts library: bolts, screws, nuts, washers, heat-set inserts, pins and tap cutters (metric and inch), with optional modeled threads", () => app.advanced.fastener(), "bb-fastener", true); // jumpstart-3d: fasteners (the JumpStart original's library in our Beginner toolbar)
-    btn("gear", "Gear", "Spur gears, bevel gears and racks by module and tooth count", () => app.advanced.gear(), "bb-gear", true); // jumpstart-3d: gears
-    btn("tag", "Name plate", "A tag or name plate sized to its text, with raised or cut-in letters", () => app.advanced.namePlate(), "bb-nameplate", true); // jumpstart-3d: name plates
-    btn("knurl", "Knurled knob", "A knob or grip with straight V grooves all round and an optional round, hex or D bore", () => app.advanced.knurl(), "bb-knurl", true); // jumpstart-3d: knurl
-    btn("spring", "Coil spring", "A compression spring of round wire, with open ends or ends cut flat", () => app.advanced.spring(), "bb-spring", true); // jumpstart-3d: spring
+    btn("thread", "Fasteners", "Parts library: bolts, screws, nuts, washers, heat-set inserts, pins and tap cutters (metric and inch), with optional modeled threads", () => app.advanced.fastener(), "bb-fastener", true); // fasteners (the Partwise original's library in our Beginner toolbar)
+    btn("gear", "Gear", "Spur gears, bevel gears and racks by module and tooth count", () => app.advanced.gear(), "bb-gear", true); // gears
+    btn("tag", "Name plate", "A tag or name plate sized to its text, with raised or cut-in letters", () => app.advanced.namePlate(), "bb-nameplate", true); // name plates
+    btn("knurl", "Knurled knob", "A knob or grip with straight V grooves all round and an optional round, hex or D bore", () => app.advanced.knurl(), "bb-knurl", true); // knurl
+    btn("spring", "Coil spring", "A compression spring of round wire, with open ends or ends cut flat", () => app.advanced.spring(), "bb-spring", true); // spring
     dd("mirror", "Arrange", "bb-dd-arrange", "Mirror, Drop, Pattern", () => {
       btn("mirror", "Mirror", "Mirror (M): flip the selection", (e) => mirrorPopover(document.getElementById("bb-dd-arrange")), "bb-mirror", true);
       btn("drop", "Drop", "Drop to workplane (D)", () => drop(), "bb-drop", true);
@@ -324,7 +324,7 @@ export function initBeginner(app) {
       btn("facePattern", "Face pattern", "Raise or cut a hexagon, diamond plate or screen mesh pattern on a face, flat or curved", () => app.advanced.facePattern(), "bb-facepat", true);
       btn("hinge", "Hinge", "Quick hinges: print-in-place, pin or living hinges, ready to put on your parts", () => app.advanced.hinge(), "bb-hinge", true);
       btn("facePattern", "Lattice", "Lattice: turn a shape into honeycomb, triangles, circles or screen mesh right through it, inside a solid frame (flat or curved faces)", () => app.advanced.lattice(), "bb-lattice", true);
-      btn("fillOpen", "Fill openings", "Make the openings in a flat face solid: vents, slots, holes, logos", () => app.advanced.fillOpenings(), "bb-fillopen", true); // jumpstart-3d: fill openings
+      btn("fillOpen", "Fill openings", "Make the openings in a flat face solid: vents, slots, holes, logos", () => app.advanced.fillOpenings(), "bb-fillopen", true); // fill openings
       btn("shell", "Expandable", "Expandable: make a shape into rings that slide, twist or spin out, like a fidget toy, printed in one piece", () => app.openExpandable && app.openExpandable(), "bb-expand", true);
     });
     bar.append(el("span", { class: "sep" }));
@@ -349,10 +349,10 @@ export function initBeginner(app) {
       btn("puzzle", "Puzzlefier", "Puzzlefier: turn the selected object into a 3D puzzle with locking pieces, then export it as 3MF or STL", () => app.advanced.puzzle(), "bb-puzzle", true);
       btn("box", "Shape Storage", "Storage from Shape: turn the selected shape into stacked bins that lock together, or a case with drawers", () => app.advanced.openStorage(), "bb-storage", true);
     });
-    // jumpstart-3d: keep Marble Run Maker behind More.
+    // keep Marble Run Maker behind More.
     dd("marble", "More", "bb-dd-more", "More maker tools", () => {
       btn("marble", "Marble Run Maker", "Marble Run Maker: snap together a marble run with curves, hills, jumps, spirals and gates, race up to six marbles down it, then print it (opens in its own window)", () => app.openMarble(), "bb-marble", true);
-      // jumpstart-3d: Scan Studio (the JumpStart original 3.0.8.6) is a big extra too: behind More, loaded on its first open (app.scanStudio.open())
+      // Scan Studio (the JumpStart original 3.0.8.6) is a big extra too: behind More, loaded on its first open (app.scanStudio.open())
       btn("scan", "Scan Studio", "Scan Studio: 3D scan real objects with a webcam or phone photos and the printed scan mat, or open scans from Kinect, RealSense, LiDAR apps and 3D scanners, fix them and print them (opens in its own window)", () => app.scanStudio && app.scanStudio.open(), "bb-scan", true);
     });
     bar.append(el("button", { class: "ibtn panel-toggle", onclick: () => $("shapes-tab").click() }, el("span", { class: "lbl" }, "Objects")));
@@ -369,7 +369,7 @@ export function initBeginner(app) {
     const lk = $("bb-lock");
     if (lk) { const all = n && app.sel.every((id) => app.isLocked(id)); lk.innerHTML = ICON[all ? "unlock" : "lock"]; lk.append(el("span", { class: "lbl" }, all ? "Unlock" : "Lock")); } set("bb-pattern", n); set("bb-fillet", true); set("bb-shell", true); set("bb-drop", n); set("bb-hole", n); set("bb-solid", n);
     renderMirror();
-    if (app.face === "simple") app.simple?.sync(); // jumpstart-3d: Simple mode mirrors the ribbon's enabled states
+    if (app.face === "simple") app.simple?.sync(); // Simple mode mirrors the ribbon's enabled states
   }
 
   // ---------------------------------------------------------------- operations
@@ -408,7 +408,7 @@ export function initBeginner(app) {
   async function group() {
     if (app.sel.length < 2) { app.toast(app.sel.length ? "Select one more shape to group with: Shift+click (or Ctrl+click) it, or drag a box around the shapes." : "Select the shapes to group first: drag a box around them, press Ctrl+A for all, or Shift+click (Ctrl+click) each one."); return; }
     if (app.sel.some((id) => app.isLocked(id))) { app.toast("Unlock the shapes before grouping them."); return; }
-    // jumpstart-3d: stage and split the result before the single Group commit.
+    // stage and split the result before the single Group commit.
     const selected = app.sel.slice();
     const detail = fullMeshSummary(app, selected);
     if (detail && !window.confirm(detail + "\nGroup these shapes?")) return;
@@ -420,8 +420,8 @@ export function initBeginner(app) {
   function ungroup() {
     const ids = [];
     for (const b of app.selected()) if (b.node.t === "group") {
-      const mods = (b.node.mods || []).filter(m => !(m.t === "keeppiece" && m.sole)); // jumpstart-3d: a sole keep-piece (films dropped by Group) does not block Ungroup
-      if (mods.length && !(mods.length === 1 && mods[0].t === "scale")) { app.toast(mods.some(m => m.t === "keeppiece") ? "This body keeps one piece of a group. Undo Group to restore the original shapes." : "This group has features (fillets, holes) from Advanced mode. Remove them first to ungroup.", "err"); continue; } // jumpstart-3d: split groups
+      const mods = (b.node.mods || []).filter(m => !(m.t === "keeppiece" && m.sole)); // a sole keep-piece (films dropped by Group) does not block Ungroup
+      if (mods.length && !(mods.length === 1 && mods[0].t === "scale")) { app.toast(mods.some(m => m.t === "keeppiece") ? "This body keeps one piece of a group. Undo Group to restore the original shapes." : "This group has features (fillets, holes) from Advanced mode. Remove them first to ungroup.", "err"); continue; } // split groups
       const got = ungroupBody(b.id);
       if (!got.length && mods.length) { app.toast("This group was stretched at an angle, so it can't be split back into shapes.", "err"); continue; }
       ids.push(...got);
@@ -432,17 +432,17 @@ export function initBeginner(app) {
   function drop() {
     const ids = free();
     if (!ids.length) return;
-    const before = store.doc, drops = new Set(); // jumpstart-3d: grok move. a chosen pivot goes along when every body drops the same distance
+    const before = store.doc, drops = new Set(); // grok move. a chosen pivot goes along when every body drops the same distance
     store.update((doc) => {
       for (const id of ids) {
         const box = app.scene.bodyTightBox(id);
         if (!box) continue;
         const b = findBody(doc, id);
-        drops.add(-box.min.z); // jumpstart-3d: grok move
+        drops.add(-box.min.z); // grok move
         b.m = arr(M4(b.m).premultiply(new THREE.Matrix4().makeTranslation(0, 0, -box.min.z)));
       }
     }, "Drop to workplane");
-    if (drops.size === 1 && store.doc !== before) pv.moved(before, new THREE.Vector3(0, 0, [...drops][0])); // jumpstart-3d: grok move
+    if (drops.size === 1 && store.doc !== before) pv.moved(before, new THREE.Vector3(0, 0, [...drops][0])); // grok move
   }
   function selBox() {
     const box = new THREE.Box3();
@@ -546,18 +546,18 @@ export function initBeginner(app) {
   function nudge(dx, dy, dz) {
     const ids = free();
     if (!ids.length) return;
-    const before = store.doc; // jumpstart-3d: grok move. a chosen pivot goes with the nudged bodies
-    // jumpstart-3d: move step. each moved coordinate lands on a clean number (0.01 mm for mm steps), not 0.30000000000000004
+    const before = store.doc; // grok move. a chosen pivot goes with the nudged bodies
+    // move step. each moved coordinate lands on a clean number (0.01 mm for mm steps), not 0.30000000000000004
     const clean = (v, step) => { const q = Math.abs(step * 100 - Math.round(step * 100)) < 1e-6 ? 0.01 : 1e-6; return Math.round(v / q) * q; };
     const step = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
     store.update((doc) => { for (const id of ids) { const b = findBody(doc, id); if (!b) continue; const m = b.m.slice(); [dx, dy, dz].forEach((d, i) => { if (d) m[12 + i] = +clean(m[12 + i] + d, step).toFixed(6) || 0; }); b.m = m; } }, "Nudge");
-    pv.moved(before, new THREE.Vector3(dx, dy, dz)); // jumpstart-3d: grok move
+    pv.moved(before, new THREE.Vector3(dx, dy, dz)); // grok move
   }
 
   // ---------------------------------------------------------------- placing shapes
   function placement(e, kind, ignoreId) {
     const g = app.gridStep() || 0;
-    const hit = e && app.faceSnap && !e.altKey ? app.scene.pickFace(e, (b) => b.id !== ignoreId && !b.hole) : null; // jumpstart-3d: face snap. the Faces switch and Alt skip the face
+    const hit = e && app.faceSnap && !e.altKey ? app.scene.pickFace(e, (b) => b.id !== ignoreId && !b.hole) : null; // face snap. the Faces switch and Alt skip the face
     if (hit) {
       const n = hit.normal;
       if (n.z > 0.999) {
@@ -571,17 +571,17 @@ export function initBeginner(app) {
   }
   function placeAt(kind, color, hole, mat) {
     let id;
-    const clicked = !mat; // jumpstart-3d: grok move. only reposition clicks on a shape tile
+    const clicked = !mat; // grok move. only reposition clicks on a shape tile
     store.update((doc) => {
       if (!mat) {
         // find a free spot near the view center
         const t = vp.view.target;
         mat = new THREE.Matrix4().makeTranslation(round(t.x, 10), round(t.y, 10), 0);
       }
-      const b = makeBody(doc, kind, arr(mat), hole, color); // jumpstart-3d: a basic shape (makePrimBody), a preset or a ready-made object (the JumpStart original 3.0.8.5's makeBody)
-      // jumpstart-3d: grok move. put a clicked solid beside visible bodies when its default spot is occupied
+      const b = makeBody(doc, kind, arr(mat), hole, color); // a basic shape (makePrimBody), a preset or a ready-made object (the Partwise original 3.0.8.5's makeBody)
+      // grok move. put a clicked solid beside visible bodies when its default spot is occupied
       if (clicked && !hole && !(app.tutorials && app.tutorials.current)) {
-        // jumpstart-3d: a shape's box in its own frame: a plain shape stands on z = 0 around its middle; a ready-made object
+        // a shape's box in its own frame: a plain shape stands on z = 0 around its middle; a ready-made object
         // (the JumpStart original 3.0.8.5, a multicolor group) is the box of its parts. null when it cannot be told yet.
         const localBox = (node, depth = 0) => {
           if (node.t === "prim" && node.p) {
@@ -604,7 +604,7 @@ export function initBeginner(app) {
         for (const other of doc.bodies) {
           if (other.hidden) continue;
           let box = app.scene.bodyTightBox(other.id);
-          if (!box && (other.node.t === "prim" || other.kit)) { // jumpstart-3d: a ready-made object placed a moment ago may not be built yet
+          if (!box && (other.node.t === "prim" || other.kit)) { // a ready-made object placed a moment ago may not be built yet
             const lb = localBox(other.node);
             box = lb ? lb.applyMatrix4(M4(other.m)) : null;
           }
@@ -693,11 +693,11 @@ export function initBeginner(app) {
     H.add(m);
     return m;
   });
-  const fb = turnFeedback(vp); // jumpstart-3d: pivot. the dashed ring and the angle pill while turning (they replace the solid ring and the readout in the middle)
-  const pv = app.pivot; // jumpstart-3d: pivot
+  const fb = turnFeedback(vp); // pivot. the dashed ring and the angle pill while turning (they replace the solid ring and the readout in the middle)
+  const pv = app.pivot; // pivot
   let pivFields = null; // the Pivot X/Y/Z boxes in the inspector, kept in step with the dot every frame
   const dimLabels = { w: vp.addLabel(), d: vp.addLabel(), h: vp.addLabel(), z: vp.addLabel() };
-  // ---------------------------------------------------------------- Tab: type sizes on the shape (like Tinkercad)
+  // ---------------------------------------------------------------- Tab: type sizes on the shape
   const DIMS = ["w", "d", "h", "z"], DIM_NAME = { w: "Width", d: "Depth", h: "Height", z: "Lift" };
   let dimEdit = null; // { id, i, input }
   function dimValue(f, k) {
@@ -758,7 +758,7 @@ export function initBeginner(app) {
   function setDimTo(f, k, v) {
     const cur = dimValue(f, k);
     if (!isFinite(v) || Math.abs(v - cur) < 1e-9) return;
-    if (k === "z") { const before = store.doc; transformBodies([f.body.id], new THREE.Matrix4().makeTranslation(0, 0, v - cur), "Lift"); pv.moved(before, new THREE.Vector3(0, 0, v - cur)); return; } // jumpstart-3d: grok move. a chosen pivot goes along
+    if (k === "z") { const before = store.doc; transformBodies([f.body.id], new THREE.Matrix4().makeTranslation(0, 0, v - cur), "Lift"); pv.moved(before, new THREE.Vector3(0, 0, v - cur)); return; } // grok move. a chosen pivot goes along
     if (v <= 0) return;
     if (f.prim === true && f.body.node.kind !== "text" && f.body.node.p[k] !== undefined) updatePrim(f.body.id, { [k]: v }, "Resize");
     else if (f.prim === "torus") updatePrim(f.body.id, { w: v }, "Resize");
@@ -806,7 +806,7 @@ export function initBeginner(app) {
     H.visible = !!f;
     for (const l of Object.values(dimLabels)) l.hidden = true;
     if (dimEdit && (!f || f.body.id !== dimEdit.id)) setTimeout(closeDimEdit, 0);
-    if (!f) { pv.dot.show(null, "beginner"); return; } // jumpstart-3d: pivot
+    if (!f) { pv.dot.show(null, "beginner"); return; } // pivot
     const { m, min, max } = f;
     const hs = vp.touchMode ? 1.8 : 1; // bigger handles for fingers
     const cx = (min.x + max.x) / 2, cy = (min.y + max.y) / 2;
@@ -840,7 +840,7 @@ export function initBeginner(app) {
     lift.visible = !adv; // Advanced has its own Move tool
     // rotation arcs around the world-space box
     const wb = app.scene.bodyTightBox(f.body.id) || new THREE.Box3(min, max);
-    const c = pv.get([f.body.id]) || wb.getCenter(new THREE.Vector3()); // jumpstart-3d: pivot. the arcs are drawn round the pivot (the middle unless it was moved)
+    const c = pv.get([f.body.id]) || wb.getCenter(new THREE.Vector3()); // pivot. the arcs are drawn round the pivot (the middle unless it was moved)
     pv.dot.show(app.mode === "beginner" ? c : null, "beginner");
     if (pivFields && pivFields.root.isConnected) pivFields.sync();
     const size = wb.getSize(new THREE.Vector3());
@@ -853,7 +853,7 @@ export function initBeginner(app) {
       h.position.copy(c);
       // orient arc toward the camera side
       const toCam = new THREE.Vector3().subVectors(cam, c);
-      if (ax === "z") { h.rotation.set(0, 0, Math.atan2(toCam.y, toCam.x) - Math.PI / 4.8); } // jumpstart-3d: pivot. no longer down at the bottom plane
+      if (ax === "z") { h.rotation.set(0, 0, Math.atan2(toCam.y, toCam.x) - Math.PI / 4.8); } // pivot. no longer down at the bottom plane
       else if (ax === "x") { h.rotation.set(0, Math.PI / 2, 0); h.rotateZ(Math.atan2(toCam.z, -toCam.y) - Math.PI / 4.8 + Math.PI); }
       else { h.rotation.set(Math.PI / 2, 0, 0); h.rotateZ(Math.atan2(toCam.z, toCam.x) - Math.PI / 4.8); }
       h.material.opacity = 1;
@@ -898,13 +898,13 @@ export function initBeginner(app) {
   });
 
   function pickHandle(e) {
-    if (!H.visible || vp.tapping) return null; // jumpstart-3d: rotation access. a finger's tap (replayed by the viewport) is a click on what is under it, not on a handle
+    if (!H.visible || vp.tapping) return null; // rotation access. a finger's tap (replayed by the viewport) is a click on what is under it, not on a handle
     vp.ray(e);
     const objs = [...footprint, topHandle, lift, ...rotHandles].filter((o) => o.visible);
     const hits = vp.raycaster.intersectObjects(objs, true);
     let o = hits.length ? hits[0].object : null;
     while (o && !o.userData.handle) o = o.parent;
-    // jumpstart-3d: rotation access. A finger is wider than a thin arc: pick the arc drawn nearest the touch (44 px zone)
+    // rotation access. A finger is wider than a thin arc: pick the arc drawn nearest the touch (44 px zone)
     if (vp.touchMode && !(o && o.userData.handle.type !== "rot")) {
       const arc = nearestArc(vp, e, rotHandles.filter((h) => h.visible).map((h) => ({ key: h, pts: arcPoints(h, 1, Math.PI / 2.6, 16) })));
       if (arc) return arc;
@@ -914,7 +914,7 @@ export function initBeginner(app) {
 
   // ---------------------------------------------------------------- pointer interaction
   let drag = null;
-  // jumpstart-3d: grok move. keep Move armed and report pivot drags
+  // grok move. keep Move armed and report pivot drags
   let armed = false, pivotDragging = false, dotTooltip = false;
   function startPivot(e) {
     const pg = pv.dotDown(e, "beginner");
@@ -948,14 +948,14 @@ export function initBeginner(app) {
     const ids = [main.id, ...Object.values(main.bin.ids || {}), ...(main.bin.lidId ? [main.bin.lidId] : [])];
     return [...new Set(ids)].filter((x) => findBody(store.doc, x));
   }
-  // jumpstart-3d: move step. while a shape or the lift handle is moving, say by how much and with which snap step
+  // move step. while a shape or the lift handle is moving, say by how much and with which snap step
   function moveHint() {
     if (!drag || !((drag.kind === "move" && drag.moved && (drag.delta || drag.turned)) || (drag.kind === "lift" && drag.dz != null))) return "";
     const alt = IS_MAC ? "⌥" : "Alt", u = getUnit() === "in" ? " in" : " mm", sg = (v) => (v > 0 ? "+" : "") + showLen(v) + u;
     const opt = [...$("snap").options].find((o) => o.value === app.snapSize());
     const snap = drag.free ? "Snap off (" + alt + " held)" : app.gridStep() ? "Snap " + (opt ? opt.textContent : showLen(app.gridStep()) + u) : "Snap off (free)";
     const tail = drag.kind === "lift" || drag.free ? "" : " · hold " + alt + " for free movement";
-    if (drag.kind === "move" && drag.turned) return "Standing on a face · hold " + alt + " to ignore faces"; // jumpstart-3d: face snap
+    if (drag.kind === "move" && drag.turned) return "Standing on a face · hold " + alt + " to ignore faces"; // face snap
     return (drag.kind === "lift" ? "Lifting Z " + sg(drag.dz) : "Moving X " + sg(drag.delta.x) + ", Y " + sg(drag.delta.y) + (drag.delta.z ? ", Z " + sg(drag.delta.z) : "")) + " · " + snap + tail;
   }
   let hot = null;
@@ -973,7 +973,7 @@ export function initBeginner(app) {
   function rulerTool() {
     if (ruler.placing) { stopPlacing(); return; }
     ruler.placing = true;
-    // jumpstart-3d: Esc puts the Ruler down without placing it, but a dialog, menu or field opened meanwhile gets its Esc first
+    // Esc puts the Ruler down without placing it, but a dialog, menu or field opened meanwhile gets its Esc first
     const esc = (ev) => { if (ev.key === "Escape" && !escapeIsElsewhere(ev)) { ev.stopPropagation(); ev.preventDefault(); stopPlacing(); } };
     window.addEventListener("keydown", esc, true);
     ruler.stopEsc = () => window.removeEventListener("keydown", esc, true);
@@ -987,11 +987,11 @@ export function initBeginner(app) {
     if (!p) return false;
     ruler.o.set(round(p.x, g), round(p.y, g), 0);
     ruler.on = true; ruler.sig = "";
-    stopPlacing(); // jumpstart-3d: also releases Esc
+    stopPlacing(); // also releases Esc
     vp.request();
     return true;
   }
-  // jumpstart-3d: stop waiting for the ruler's spot (a second Ruler click, Esc, another tool opening, or leaving Beginner); the button shows whether a ruler is down
+  // stop waiting for the ruler's spot (a second Ruler click, Esc, another tool opening, or leaving Beginner); the button shows whether a ruler is down
   function stopPlacing() {
     if (ruler.stopEsc) { ruler.stopEsc(); ruler.stopEsc = null; }
     if (!ruler.placing) return;
@@ -1032,7 +1032,7 @@ export function initBeginner(app) {
     const wb = app.scene.bodyTightBox(id);
     if (!wb) return;
     const c = wb.getCenter(new THREE.Vector3());
-    // jumpstart-3d: grok move. a chosen pivot goes along with a typed move; an unchanged number adds no undo step
+    // grok move. a chosen pivot goes along with a typed move; an unchanged number adds no undo step
     const moveBy = (d, label) => { if (Math.hypot(...d) < 1e-9) return; const before = store.doc; transformBodies([id], new THREE.Matrix4().makeTranslation(...d), label); pv.moved(before, new THREE.Vector3(...d)); };
     if (key === "x" || key === "y") {
       const i = key === "x" ? 0 : 1, at = ruler.mid ? c.getComponent(i) : wb.min.getComponent(i);
@@ -1042,15 +1042,15 @@ export function initBeginner(app) {
     else { const f = selFrame(); if (f) setDimTo(f, key, v); }
   }
   function updateRuler() {
-    if (ruler.placing && (app.mode !== "beginner" || app.command || app.sketcher.active)) stopPlacing(); // jumpstart-3d: another tool took the view: do not keep Esc or the crosshair
+    if (ruler.placing && (app.mode !== "beginner" || app.command || app.sketcher.active)) stopPlacing(); // another tool took the view: do not keep Esc or the crosshair
     if (!ruler.on || app.mode !== "beginner") { if (ruler.sig) { ruler.sig = ""; clearRuler(); } return; }
     const o = ruler.o, one = app.sel.length === 1 ? app.sel[0] : null;
     const wb = one ? app.scene.bodyTightBox(one) : null;
     // the ruler reaches a little past the selected shape (at least 100 mm)
     const len = (a) => Math.max(100, Math.ceil(((a || 0) + 20) / 10) * 10);
     const Lx = len(wb ? wb.max.x - o.x : 0), Ly = len(wb ? wb.max.y - o.y : 0);
-    const inch = isInch(), marks = { x: rulerMarks(Lx, inch), y: rulerMarks(Ly, inch) }; // jumpstart-3d: the scale in the display unit
-    const sig = [o.x, o.y, Lx, Ly, getUnit()].join(); // jumpstart-3d: a unit change redraws it
+    const inch = isInch(), marks = { x: rulerMarks(Lx, inch), y: rulerMarks(Ly, inch) }; // the scale in the display unit
+    const sig = [o.x, o.y, Lx, Ly, getUnit()].join(); // a unit change redraws it
     if (sig !== ruler.sig) {
       ruler.sig = sig;
       clearRuler();
@@ -1062,7 +1062,7 @@ export function initBeginner(app) {
       const e = [P(-B, -B), P(Lx, -B), P(Lx, -B), P(Lx, 0), P(Lx, 0), P(0, 0), P(0, 0), P(0, Ly), P(0, Ly), P(-B, Ly), P(-B, Ly), P(-B, -B)];
       segs(e, RMAT.edge, ruler.g);
       const t = [];
-      for (const [x, k] of marks.x.ticks) t.push(P(x, 0), P(x, -k)); // jumpstart-3d: quarter inches when the unit is inches
+      for (const [x, k] of marks.x.ticks) t.push(P(x, 0), P(x, -k)); // quarter inches when the unit is inches
       for (const [y, k] of marks.y.ticks) t.push(P(0, y), P(-k, y));
       segs(t, RMAT.tick, ruler.g);
     }
@@ -1119,22 +1119,22 @@ export function initBeginner(app) {
   const handler = {
     hover(e) {
       // (the JumpStart original 3.0.8.5: while the Ruler waits for its spot, the view shows a crosshair and nothing else lights up)
-      if (ruler.placing) { dotTitle(false); app.scene.setHovered(null); app.directEdit.leave(); vp.canvas.style.cursor = "crosshair"; return; } // jumpstart-3d: and no dot tooltip or sketch highlight under it
-      // jumpstart-3d: grok move. explain the dot and distinguish moving the shape from moving its pivot
+      if (ruler.placing) { dotTitle(false); app.scene.setHovered(null); app.directEdit.leave(); vp.canvas.style.cursor = "crosshair"; return; } // and no dot tooltip or sketch highlight under it
+      // grok move. explain the dot and distinguish moving the shape from moving its pivot
       const onDot = pv.dot.at(e, "beginner");
       dotTitle(onDot);
       if (onDot && !armed) { app.scene.setHovered(null); app.directEdit.leave(); vp.canvas.style.cursor = e.altKey ? "grab" : "move"; return; }
       const h = pickHandle(e);
       if (h !== hot) { hot = h; vp.request(); }
       if (h) { app.scene.setHovered(null); app.directEdit.leave(); vp.canvas.style.cursor = h.userData.handle.type === "rot" ? "grab" : h.userData.handle.type === "lift" ? "ns-resize" : "pointer"; return; }
-      if (armed && app.sel.length) { app.scene.setHovered(null); app.directEdit.leave(); vp.canvas.style.cursor = "move"; return; } // jumpstart-3d: grok move. an armed drag moves the selection anywhere
+      if (armed && app.sel.length) { app.scene.setHovered(null); app.directEdit.leave(); vp.canvas.style.cursor = "move"; return; } // grok move. an armed drag moves the selection anywhere
       if (multi) app.directEdit.leave();
-      else if (app.directEdit.hover(e)) { app.scene.setHovered(null); return; } // jumpstart-3d: direct edit. a finished sketch's shape lights up
+      else if (app.directEdit.hover(e)) { app.scene.setHovered(null); return; } // direct edit. a finished sketch's shape lights up
       const f = app.scene.pickFace(e);
       app.scene.setHovered(f ? f.body : null);
       vp.canvas.style.cursor = f ? "move" : "default";
     },
-    leave() { dotTitle(false); app.scene.setHovered(null); hot = null; app.directEdit.leave(); vp.request(); }, // jumpstart-3d: grok move. remove the dot tooltip when the pointer leaves
+    leave() { dotTitle(false); app.scene.setHovered(null); hot = null; app.directEdit.leave(); vp.request(); }, // grok move. remove the dot tooltip when the pointer leaves
     // touch: dragging a handle or a shape moves it; dragging empty space orbits
     dblclick(e) {
       // double-click a sketch shape to edit the sketch
@@ -1144,12 +1144,12 @@ export function initBeginner(app) {
       const f = app.scene.pickFace(e), b = f && findBody(store.doc, f.body);
       if (b && (b.bin || b.binPart || b.binLid) && !app.isLocked(b.id)) { drag = null; app.advanced.openBins(b.bin ? b.id : b.binPart || b.binLid); }
     },
-    wantsAlt(e) { return !!(pv.dot.at(e, "beginner") && !e.shiftKey && !e.ctrlKey && !e.metaKey && !multi); }, // jumpstart-3d: grok move. reserve Alt on the dot for its pivot
-    wantsTouch(e) { return !!((armed && app.sel.length) || pv.dot.at(e, "beginner") || pickHandle(e) || app.scene.pickFace(e) || (!multi && app.directEdit.regionAt(e))); }, // jumpstart-3d: grok move. let an armed touch move the selection
+    wantsAlt(e) { return !!(pv.dot.at(e, "beginner") && !e.shiftKey && !e.ctrlKey && !e.metaKey && !multi); }, // grok move. reserve Alt on the dot for its pivot
+    wantsTouch(e) { return !!((armed && app.sel.length) || pv.dot.at(e, "beginner") || pickHandle(e) || app.scene.pickFace(e) || (!multi && app.directEdit.regionAt(e))); }, // grok move. let an armed touch move the selection
     down(e) {
       if (ruler.placing) { if (placeRuler(e)) { const b = $("bb-ruler"); if (b) b.setAttribute("aria-pressed", "true"); drag = { kind: "none" }; return true; } }
       vpEl.querySelectorAll(".popover:not(.mirror-pop)").forEach((p) => p.remove());
-      // jumpstart-3d: grok move. Alt (or a touch or pen hold) moves the pivot; an ordinary dot drag moves bodies
+      // grok move. Alt (or a touch or pen hold) moves the pivot; an ordinary dot drag moves bodies
       const onDot = pv.dot.at(e, "beginner");
       if (onDot && e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && !multi && !vp.tapping && startPivot(e)) return true;
       if (armed && !e.ctrlKey && !e.metaKey && !multi && !vp.tapping && !(onDot && !e.shiftKey)) { // (a plain press on the dot keeps its touch and pen press-and-hold, below)
@@ -1164,7 +1164,7 @@ export function initBeginner(app) {
       if (onDot && !e.shiftKey && !e.ctrlKey && !e.metaKey && !multi && !vp.tapping) {
         const d = { kind: "dotpress", event: e, start: vp.local(e), ids: app.sel.filter((id) => !app.isLocked(id)), armed };
         const stopEsc = onEscape(escMove);
-        if (e.pointerType !== "mouse") d.timer = setTimeout(() => { if (drag === d) { stopEsc(); startPivot(d.event); } }, 450); // jumpstart-3d: grok hold. only a finger or pen held still moves the pivot; a mouse uses Alt, so a slow mouse drag still moves the shape
+        if (e.pointerType !== "mouse") d.timer = setTimeout(() => { if (drag === d) { stopEsc(); startPivot(d.event); } }, 450); // grok hold. only a finger or pen held still moves the pivot; a mouse uses Alt, so a slow mouse drag still moves the shape
         d.restore = () => { clearTimeout(d.timer); stopEsc(); };
         d.up = d.restore;
         drag = d;
@@ -1173,7 +1173,7 @@ export function initBeginner(app) {
       const h = pickHandle(e);
       rotKeys = null; // a click ends arrow-key turning (a rotation arc starts it again)
       if (h) return startHandle(e, h);
-      // jumpstart-3d: direct edit. A press on a finished sketch's shape: a click opens Extrude on it, a drag pulls it (Shift, Ctrl, Cmd or Multi-select pass through)
+      // direct edit. A press on a finished sketch's shape: a click opens Extrude on it, a drag pulls it (Shift, Ctrl, Cmd or Multi-select pass through)
       if (!multi && app.directEdit.down(e)) { drag = { kind: "direct", move: (ev) => { if (app.directEdit.move(ev)) drag = null; }, up: (ev) => app.directEdit.up(ev) }; return true; }
       const f = app.scene.pickFace(e);
       if (f) {
@@ -1189,7 +1189,7 @@ export function initBeginner(app) {
         const movable = sel.filter((id) => !app.isLocked(id));
         if (!movable.length) { drag = { kind: "locked", start: vp.local(e) }; return true; }
         const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -f.point.z);
-        drag = { kind: "move", plane, start: f.point.clone(), ids: movable, moved: false, base: new Map(movable.map((id) => [id, findBody(store.doc, id).m])), boxes: new Map(movable.map((id) => [id, app.scene.boxWithMatrix(id, M4(findBody(store.doc, id).m))])), box0: faceBox(app, movable, store.doc) }; // jumpstart-3d: face snap
+        drag = { kind: "move", plane, start: f.point.clone(), ids: movable, moved: false, base: new Map(movable.map((id) => [id, findBody(store.doc, id).m])), boxes: new Map(movable.map((id) => [id, app.scene.boxWithMatrix(id, M4(findBody(store.doc, id).m))])), box0: faceBox(app, movable, store.doc) }; // face snap
         return true;
       }
       drag = { kind: "rubber", start: vp.local(e), add: e.shiftKey || e.ctrlKey || e.metaKey || multi, base: app.sel.slice() };
@@ -1197,7 +1197,7 @@ export function initBeginner(app) {
     },
     move(e) {
       if (!drag) return;
-      // jumpstart-3d: grok move. wait for movement beyond the dot press slop before moving bodies
+      // grok move. wait for movement beyond the dot press slop before moving bodies
       if (drag.kind === "dotpress") {
         const d = drag, pt = vp.local(e);
         if (Math.hypot(pt[0] - d.start[0], pt[1] - d.start[1]) <= (vp.touchMode ? 8 : 4)) return;
@@ -1209,20 +1209,20 @@ export function initBeginner(app) {
       if (drag.kind === "move") {
         const p = vp.rayPlane(e, drag.plane);
         if (!p) return;
-        const free = !!e.altKey, g = free ? 0.01 : app.moveStep(); // jumpstart-3d: move step. Alt held after the press: free for a moment (0.01 mm, no object snapping)
+        const free = !!e.altKey, g = free ? 0.01 : app.moveStep(); // move step. Alt held after the press: free for a moment (0.01 mm, no object snapping)
         let dx = round(p.x - drag.start.x, g), dy = round(p.y - drag.start.y, g);
         if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
         if (!drag.moved && Math.hypot(...vp.local(e).map((v, i) => v - vp.project(drag.start)[i])) < 3) return;
         drag.moved = true;
-        const fs = faceDrag(app, drag, e), dz = fs && fs.dz || 0; // jumpstart-3d: face snap
-        if (dz) { const q = vp.rayPlane(e, new THREE.Plane(new THREE.Vector3(0, 0, 1), -(drag.start.z + dz))); if (q) { dx = round(q.x - drag.start.x, g); dy = round(q.y - drag.start.y, g); if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; } } } // jumpstart-3d: face snap. read the pointer at the lifted grab height, so the shape stays under it
+        const fs = faceDrag(app, drag, e), dz = fs && fs.dz || 0; // face snap
+        if (dz) { const q = vp.rayPlane(e, new THREE.Plane(new THREE.Vector3(0, 0, 1), -(drag.start.z + dz))); if (q) { dx = round(q.x - drag.start.x, g); dy = round(q.y - drag.start.y, g); if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; } } } // face snap. read the pointer at the lifted grab height, so the shape stays under it
         drag.turned = !!(fs && fs.mats);
         if (drag.turned) { app.clearSnapGuides(); drag.delta = null; store.setPreview((doc) => { for (const id of drag.ids) findBody(doc, id).m = fs.mats.get(id); }); app.status(); return; }
         // snap edges and centers to other shapes
         const sn = free ? { delta: new THREE.Vector3(dx, dy, 0) } : app.snapToObjects(drag.ids, drag.boxes, new THREE.Vector3(dx, dy, 0), ["x", "y"]);
         dx = sn.delta.x; dy = sn.delta.y;
-        drag.delta = new THREE.Vector3(dx, dy, dz); // jumpstart-3d: grok move. carry a chosen pivot with the bodies
-        drag.free = free; // jumpstart-3d: move step. the status line says so
+        drag.delta = new THREE.Vector3(dx, dy, dz); // grok move. carry a chosen pivot with the bodies
+        drag.free = free; // move step. the status line says so
         const T = new THREE.Matrix4().makeTranslation(dx, dy, dz);
         store.setPreview((doc) => { for (const id of drag.ids) { const b = findBody(doc, id); b.m = arr(M4(drag.base.get(id)).premultiply(T)); } });
         app.status();
@@ -1244,14 +1244,14 @@ export function initBeginner(app) {
     },
     up(e) {
       if (!drag) return;
-      if (e && e.type === "pointercancel" && (drag.kind === "rot" || drag.kind === "pivot" || drag.kind === "move" || drag.kind === "dotpress")) return handler.cancel(); // jumpstart-3d: rotation access, grok move. an interrupted touch turns or moves nothing
+      if (e && e.type === "pointercancel" && (drag.kind === "rot" || drag.kind === "pivot" || drag.kind === "move" || drag.kind === "dotpress")) return handler.cancel(); // rotation access, grok move. an interrupted touch turns or moves nothing
       const d = drag;
       drag = null;
-      app.status(); // jumpstart-3d: move step. the drag's hint goes away
+      app.status(); // move step. the drag's hint goes away
       if (d.kind === "move") {
-        if (d.stopEsc) d.stopEsc(); // jumpstart-3d: grok move
+        if (d.stopEsc) d.stopEsc(); // grok move
         app.clearSnapGuides();
-        if (d.moved) { const before = store.doc; store.commitPreview("Move"); if (d.turned) pv.reset(d.ids); else if (d.delta) pv.moved(before, d.delta); } // jumpstart-3d: grok move. keep a chosen pivot with the selection
+        if (d.moved) { const before = store.doc; store.commitPreview("Move"); if (d.turned) pv.reset(d.ids); else if (d.delta) pv.moved(before, d.delta); } // grok move. keep a chosen pivot with the selection
         else store.setPreview(null);
       } else if (d.kind === "rubber") {
         rubber.hidden = true;
@@ -1262,11 +1262,11 @@ export function initBeginner(app) {
         else app.select(d.add ? [...d.base, ...hits] : hits);
       } else if (d.up) d.up(e);
       vp.request();
-      if (vp.touchMode && (d.kind === "dotpress" || (d.kind === "move" && d.armed && !d.moved))) return "tap"; // jumpstart-3d: grok move. let an unmoved finger press select underneath
+      if (vp.touchMode && (d.kind === "dotpress" || (d.kind === "move" && d.armed && !d.moved))) return "tap"; // grok move. let an unmoved finger press select underneath
       if (d.kind === "pivot" && vp.touchMode && !d.moved()) return "tap"; // a finger on the dot that did not move: the viewport treats it as a tap on what is under it
-      if (d.kind === "rot" && vp.touchMode && !d.moved) return "tap"; // jumpstart-3d: rotation access. a finger on an arc that did not move: the viewport treats it as a tap on what is under it
+      if (d.kind === "rot" && vp.touchMode && !d.moved) return "tap"; // rotation access. a finger on an arc that did not move: the viewport treats it as a tap on what is under it
     },
-    cancel() { app.directEdit.cancel(); if (drag && drag.restore) drag.restore(); fb.hide(); app.clearSnapGuides(); if (drag && drag.kind !== "none" && drag.kind !== "rubber") store.setPreview(null); drag = null; rubber.hidden = true; app.scene.setPreselected([]); vp.request(); app.status(); }, // jumpstart-3d: rotation access, grok move. redraw: the other arcs come back; a cancelled move leaves no snap guides
+    cancel() { app.directEdit.cancel(); if (drag && drag.restore) drag.restore(); fb.hide(); app.clearSnapGuides(); if (drag && drag.kind !== "none" && drag.kind !== "rubber") store.setPreview(null); drag = null; rubber.hidden = true; app.scene.setPreselected([]); vp.request(); app.status(); }, // rotation access, grok move. redraw: the other arcs come back; a cancelled move leaves no snap guides
   };
 
   // bodies a selection window catches: drag right = whole body inside, drag left = touching
@@ -1375,7 +1375,7 @@ export function initBeginner(app) {
               p.w = +(p0.w * kx).toFixed(4); p.d = +(p0.d * ky).toFixed(4); p.h = +(p0.h * kz).toFixed(4);
             }
             if (b.node.kind === "torus") { p.d = p.w; p.tube = p0.tube; }
-            for (const k of ["w", "d", "h"]) if (Math.abs(p[k] - p0[k]) > 1e-4) setExpr(b.node, k, null); // jumpstart-3d: parameters. a dragged size stops following its parameter
+            for (const k of ["w", "d", "h"]) if (Math.abs(p[k] - p0[k]) > 1e-4) setExpr(b.node, k, null); // parameters. a dragged size stops following its parameter
             b.m = arr(m0.clone().multiply(new THREE.Matrix4().makeTranslation(off.x, off.y, off.z)));
           });
         },
@@ -1391,25 +1391,25 @@ export function initBeginner(app) {
       const start = vp.rayPlane(e, plane);
       const ids = app.sel.slice();
       const base = new Map(ids.map((id) => [id, findBody(store.doc, id).m]));
-      let lz = 0; // jumpstart-3d: grok move. how far it was lifted, so a chosen pivot goes along
+      let lz = 0; // grok move. how far it was lifted, so a chosen pivot goes along
       drag = {
         kind: "lift",
         move(ev) {
           const p = vp.rayPlane(ev, plane);
           if (!p || !start) return;
-          const dz = round(p.z - start.z, app.moveStep()); // jumpstart-3d: move step
-          lz = dz; // jumpstart-3d: grok move
-          drag.dz = dz; app.status(); // jumpstart-3d: move step
+          const dz = round(p.z - start.z, app.moveStep()); // move step
+          lz = dz; // grok move
+          drag.dz = dz; app.status(); // move step
           const T = new THREE.Matrix4().makeTranslation(0, 0, dz);
           store.setPreview((doc) => { for (const id of ids) { const b = findBody(doc, id); b.m = arr(M4(base.get(id)).premultiply(T)); } });
         },
-        up() { drag = null; const before = store.doc; store.commitPreview("Lift"); if (lz) pv.moved(before, new THREE.Vector3(0, 0, lz)); }, // jumpstart-3d: grok move. a chosen pivot goes along
+        up() { drag = null; const before = store.doc; store.commitPreview("Lift"); if (lz) pv.moved(before, new THREE.Vector3(0, 0, lz)); }, // grok move. a chosen pivot goes along
       };
       return true;
     }
     if (info.type === "rot") {
       rotKeys = { id: body.id, axis: info.axis };
-      const center = pv.get([body.id]); // jumpstart-3d: pivot. the body's own middle unless the pivot was moved
+      const center = pv.get([body.id]); // pivot. the body's own middle unless the pivot was moved
       if (!center) return false;
       const axisV = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[info.axis];
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(axisV, center);
@@ -1421,24 +1421,24 @@ export function initBeginner(app) {
       const a0 = angOf(p0);
       const base = body.m;
       // (the shared up() clears drag before calling this one's up, so keep our own handle)
-      const orbit = app.scene.bodyTightBox(body.id), stopEsc = onEscape(() => handler.cancel()); // jumpstart-3d: pivot
-      fb.show(center, axisV, orbit ? orbit.getCenter(new THREE.Vector3()) : center); // jumpstart-3d: pivot. the dashed ring
+      const orbit = app.scene.bodyTightBox(body.id), stopEsc = onEscape(() => handler.cancel()); // pivot
+      fb.show(center, axisV, orbit ? orbit.getCenter(new THREE.Vector3()) : center); // pivot. the dashed ring
       const s0 = vp.local(e);
       const rd = drag = {
         kind: "rot", axis: info.axis, center, axisV, angle: 0, radius: h.scale.x, restore: stopEsc, moved: false,
         move(ev) {
-          if (!rd.moved) { const [x, y] = vp.local(ev); if (Math.hypot(x - s0[0], y - s0[1]) < 3) return; rd.moved = true; } // jumpstart-3d: rotation access. a finger's jitter is not a turn
+          if (!rd.moved) { const [x, y] = vp.local(ev); if (Math.hypot(x - s0[0], y - s0[1]) < 3) return; rd.moved = true; } // rotation access. a finger's jitter is not a turn
           const p = vp.rayPlane(ev, plane);
           if (!p) return;
           let a = ((angOf(p) - a0) * 180) / Math.PI;
           a = ((a + 540) % 360) - 180;
-          a = dragAngle(a, ev.shiftKey); // jumpstart-3d: rotation access. 15° steps; Shift or Free: the pointer's own angle
+          a = dragAngle(a, ev.shiftKey); // rotation access. 15° steps; Shift or Free: the pointer's own angle
           rd.angle = a;
-          fb.angle(a, ev); // jumpstart-3d: pivot. the pill beside the pointer
+          fb.angle(a, ev); // pivot. the pill beside the pointer
           const R = turnAbout(center, axisV, a);
           store.setPreview((doc) => { const b = findBody(doc, body.id); b.m = arr(M4(base).premultiply(R)); });
         },
-        up() { const a = rd.angle; drag = null; stopEsc(); fb.hide(); if (a) store.commitPreview(`Rotate ${a}°`); else store.setPreview(null); if (!rotKeys.told && !(vp.touchMode && !rd.moved)) { rotKeys.told = true; app.toast(`Fine-tune: the , and . keys turn it ${fine.step}° around ${info.axis.toUpperCase()} (Shift: 15°). Arrow keys still move it. Hold Shift while dragging to turn by any angle.`); } }, // jumpstart-3d: rotation access
+        up() { const a = rd.angle; drag = null; stopEsc(); fb.hide(); if (a) store.commitPreview(`Rotate ${a}°`); else store.setPreview(null); if (!rotKeys.told && !(vp.touchMode && !rd.moved)) { rotKeys.told = true; app.toast(`Fine-tune: the , and . keys turn it ${fine.step}° around ${info.axis.toUpperCase()} (Shift: 15°). Arrow keys still move it. Hold Shift while dragging to turn by any angle.`); } }, // rotation access
       };
       return true;
     }
@@ -1468,7 +1468,7 @@ export function initBeginner(app) {
   function renderInspector(force) {
     const sel = app.selected();
     if (!sel.length || app.mode !== "beginner") { inspector.hidden = true; inspKey = ""; return; }
-    const key = JSON.stringify(sel.map((b) => [b.id, b.node.t === "prim" ? [b.node.p, b.node.exprs || null] : null, b.hole, b.color, b.name, b.m, !!b.locked, b.textures || null, b.node.mods || null, !!b.node.multi, app.scene.views.get(b.id)?.key, app.advanced.canFitBody(b)])) + JSON.stringify(store.doc.params) + (store.view === store.doc); // jumpstart-3d: parameters // jumpstart-3d: fix // jumpstart-3d: make editable // (the JumpStart original 3.0.8.5: Multicolor redraws the panel)
+    const key = JSON.stringify(sel.map((b) => [b.id, b.node.t === "prim" ? [b.node.p, b.node.exprs || null] : null, b.hole, b.color, b.name, b.m, !!b.locked, b.textures || null, b.node.mods || null, !!b.node.multi, app.scene.views.get(b.id)?.key, app.advanced.canFitBody(b)])) + JSON.stringify(store.doc.params) + (store.view === store.doc); // parameters // fix // make editable // (the Partwise original 3.0.8.5: Multicolor redraws the panel)
     if (!force && key === inspKey && !inspector.hidden) return;
     const ae = document.activeElement && inspector.contains(document.activeElement) ? document.activeElement : null;
     let focusId = ae ? ae.id : null;
@@ -1499,7 +1499,7 @@ export function initBeginner(app) {
     inspector.append(el("header", {}, title, el("button", { class: "xbtn", "aria-label": "Deselect", title: "Deselect", html: ICON.close, onclick: () => app.select([]) })));
     const body = el("div", { class: "body" });
     inspector.append(body);
-    // jumpstart-3d: Replace is shared with Advanced and uses the same checks.
+    // Replace is shared with Advanced and uses the same checks.
     if (one) body.append(el("button", { class: "btn", id: "insp-replace", onclick: () => app.advanced.replaceBody(one.id) }, "Replace…"));
     if (sel.some((b) => b.locked)) {
       body.append(el("div", { class: "lockbar" }, el("span", { html: ICON.lock }), el("span", {}, sel.length > 1 ? "Some of these shapes are locked." : "Locked: it can't be moved, resized or deleted."),
@@ -1513,12 +1513,12 @@ export function initBeginner(app) {
       el("button", { "aria-pressed": allHole, onclick: () => setHole(true) }, el("span", { class: "chip hole" }), "Hole")));
     if (!allHole) {
       const colors = el("div", { class: "colors" });
-      // one color for a multicolor group turns Multicolor off (like Tinkercad)
+      // one color for a multicolor group turns Multicolor off
       const paint = (c) => store.update((doc) => { for (const id of app.sel) { const b = findBody(doc, id); if (!b) continue; b.color = c; b.hole = false; if (b.node.t === "group" && b.node.multi) b.node.multi = false; } }, "Color");
       for (const c of PALETTE) colors.append(el("button", { style: { background: c }, "aria-label": "Color " + c, "aria-pressed": sel.every((b) => b.color === c && !(b.node.t === "group" && b.node.multi)), onclick: () => paint(c) }));
       body.append(colors);
       const canMulti = one && one.node.t === "group" && multiColorable(one.node, app.scene.views.get(one.id)?.data); // jumpstart-3d
-      if (one && one.node.t === "group" && (canMulti || one.node.multi)) { // jumpstart-3d: not for a group that can only show one colour (kept while ticked, so it can be unticked)
+      if (one && one.node.t === "group" && (canMulti || one.node.multi)) { // not for a group that can only show one colour (kept while ticked, so it can be unticked)
         body.append(el("label", { class: "check", id: "insp-multi-row", title: canMulti ? "Multicolor: every part of the group keeps its own color" : "This group shows one color: a group with an imported mesh, or a full-detail mesh, can't color each part. Untick to use the group's color." }, // jumpstart-3d
           el("input", { type: "checkbox", id: "insp-multi", checked: !!one.node.multi, onchange: (e) => { const on = e.target.checked; store.update((doc) => { const b = findBody(doc, one.id); if (b) b.node.multi = on; }, on ? "Multicolor" : "One color"); } }),
           canMulti ? "Multicolor (each part keeps its color)" : "Multicolor (this group shows one color)")); // jumpstart-3d
@@ -1530,14 +1530,14 @@ export function initBeginner(app) {
     if (one) transformControls(body, one);
     if (one && !one.hole) textureControls(body, one);
     if (one && !one.hole) facePatControls(body, one);
-    if (one && !one.hole) fillOpenControls(body, one); // jumpstart-3d: fill openings
-    makeEditableControls(body, sel); // jumpstart-3d: make editable
+    if (one && !one.hole) fillOpenControls(body, one); // fill openings
+    makeEditableControls(body, sel); // make editable
     if (one && !one.hole) shapeFeatControls(body, one);
     if (one && one.node.t === "group") body.append(el("button", { class: "btn", onclick: () => ungroup() }, "Ungroup"));
     if (sel.length > 1) body.append(el("button", { class: "btn primary", onclick: () => group() }, `Group ${sel.length} shapes`));
     const feats = one ? (one.node.mods || []).filter((m) => !["scale", "facepat", "shell", "fillet", "chamfer", "fillopen"].includes(m.t)).length : 0;
     if (feats) body.append(el("div", { class: "hint", style: { padding: 0 } }, `Has ${feats} more feature${feats > 1 ? "s" : ""} from Advanced mode (holes, cuts…).`));
-    const pbox = el("div", { class: "tree", id: "insp-params" }); // jumpstart-3d: parameters
+    const pbox = el("div", { class: "tree", id: "insp-params" }); // parameters
     app.advanced.paramRows(pbox);
     body.append(pbox);
     if (focusId) {
@@ -1605,7 +1605,7 @@ export function initBeginner(app) {
     }
     body.append(el("button", { class: "btn", id: "insp-facepat", onclick: () => app.advanced.facePattern() }, list.length ? "Add another pattern" : "Add a face pattern…"));
   }
-  // jumpstart-3d: fill openings. "Openings filled: N" for each Fill openings feature on this shape: edit or remove
+  // fill openings. "Openings filled: N" for each Fill openings feature on this shape: edit or remove
   function fillOpenControls(body, b) {
     (b.node.mods || []).filter((x) => x.t === "fillopen").forEach((m, i) => {
       body.append(el("div", { class: "texrow insp-fillopen", ...(i === 0 && { id: "insp-fillopen" }) },
@@ -1647,7 +1647,7 @@ export function initBeginner(app) {
   }
   // exprs: { w: "w/2" } for a size typed as a parameter expression; any other key in the patch loses its binding
   function updatePrim(id, patch, label = "Edit shape", exprs = {}) {
-    store.update((doc) => { const b = findBody(doc, id); Object.assign(b.node.p, patch); if (b.node.kind === "torus") b.node.p.d = b.node.p.w; for (const k of Object.keys(patch)) setExpr(b.node, k, exprs[k]); }, label); // jumpstart-3d: parameters
+    store.update((doc) => { const b = findBody(doc, id); Object.assign(b.node.p, patch); if (b.node.kind === "torus") b.node.p.d = b.node.p.w; for (const k of Object.keys(patch)) setExpr(b.node, k, exprs[k]); }, label); // parameters
   }
   function primControls(body, b) {
     const p = b.node.p, kind = b.node.kind;
@@ -1696,7 +1696,7 @@ export function initBeginner(app) {
     const sizeRow = el("div", { class: "row3" });
     const dims = kind === "torus" ? [["Diameter", "w"]] : [["Width", "w"], ["Depth", "d"], ["Height", "h"]];
     for (const [lab, key] of dims) {
-      const f = app.numField({ value: p[key], id: "insp-" + key, min: 0.01, step: Math.max(app.gridStep(), 0.1), expr: exprOf(b.node, key), onCommit: (v, t) => updatePrim(b.id, { [key]: v }, "Resize", { [key]: t }) }); // jumpstart-3d: parameters
+      const f = app.numField({ value: p[key], id: "insp-" + key, min: 0.01, step: Math.max(app.gridStep(), 0.1), expr: exprOf(b.node, key), onCommit: (v, t) => updatePrim(b.id, { [key]: v }, "Resize", { [key]: t }) }); // parameters
       sizeRow.append(el("label", {}, lab, f));
     }
     body.append(sizeRow);
@@ -1711,9 +1711,9 @@ export function initBeginner(app) {
     ["X", "Y", "Z (bottom)"].forEach((lab, i) => {
       const f = app.numField({ value: vals[i], id: "insp-pos" + i, step: Math.max(app.gridStep(), 0.1), onCommit: (v) => {
         const d = [0, 0, 0]; d[i] = v - vals[i];
-        const before = store.doc; // jumpstart-3d: grok move. a chosen pivot goes with the typed move
+        const before = store.doc; // grok move. a chosen pivot goes with the typed move
         transformBodies([b.id], new THREE.Matrix4().makeTranslation(...d), "Move");
-        pv.moved(before, new THREE.Vector3(...d)); // jumpstart-3d: grok move
+        pv.moved(before, new THREE.Vector3(...d)); // grok move
       } });
       row.append(el("label", {}, lab, f));
     });
@@ -1721,20 +1721,20 @@ export function initBeginner(app) {
     body.append(el("div", { class: "subhead" }, "Rotate 90°"));
     const rr = el("div", { class: "seg" });
     for (const ax of ["x", "y", "z"]) rr.append(el("button", { onclick: () => rotate90(b.id, ax) }, "↻ " + ax.toUpperCase()));
-    rr.classList.add("rot-btn"); // jumpstart-3d: rotation access
+    rr.classList.add("rot-btn"); // rotation access
     body.append(rr);
-    // jumpstart-3d: rotation access. Typed turns: a change of angle (not the shape's current angle) around the middle of its box
+    // rotation access. Typed turns: a change of angle (not the shape's current angle) around the middle of its box
     body.append(el("div", { class: "subhead" }, "Turn by (°)"));
     const tr = el("div", { class: "row3" });
     ["X", "Y", "Z"].forEach((lab, i) => tr.append(el("label", {}, lab, app.numField({ value: 0, id: "insp-turn" + i, angle: true, step: 15, onCommit: (v) => turnBy(b.id, "xyz"[i], v) }))));
-    // jumpstart-3d: pivot. Pivot X/Y/Z: where turns happen (the white dot), in world coordinates
+    // pivot. Pivot X/Y/Z: where turns happen (the white dot), in world coordinates
     body.append(tr, el("div", { class: "subhead" }, "Pivot (where turns happen)"));
     const pf = pivFields = pv.fields("insp-piv", () => [b.id]);
     pf.sync();
     body.append(pf.root, el("div", { class: "subhead" }, "Dragging an arc"), snapSwitch());
   }
   function turnBy(id, ax, deg) {
-    const c = pv.get([id]); // jumpstart-3d: pivot
+    const c = pv.get([id]); // pivot
     if (!c || !deg || app.isLocked(id)) return;
     const axisV = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[ax];
     transformBodies([id], turnAbout(c, axisV, deg), `Turn ${ax.toUpperCase()} ${deg}°`);
@@ -1742,7 +1742,7 @@ export function initBeginner(app) {
   function rotate90(id, ax) {
     const box = app.scene.bodyTightBox(id);
     const cur = findBody(store.doc, id);
-    const c = pv.get([id]); // jumpstart-3d: pivot. the body's own middle (not the world box's) unless the pivot was moved
+    const c = pv.get([id]); // pivot. the body's own middle (not the world box's) unless the pivot was moved
     if (!c) return;
     const axisV = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[ax];
     const R = new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).multiply(new THREE.Matrix4().makeRotationAxis(axisV, -Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
@@ -1758,7 +1758,7 @@ export function initBeginner(app) {
   function rotateByKey(e) {
     if (!rotKeys || app.sel.length !== 1 || app.sel[0] !== rotKeys.id || !findBody(store.doc, rotKeys.id) || app.isLocked(rotKeys.id)) { rotKeys = null; return false; }
     const s = (e.code === "Period" ? 1 : -1) * (e.shiftKey ? 15 : fine.step);
-    const c = pv.get([rotKeys.id]); if (!c) return false; // jumpstart-3d: pivot. the body's own middle unless the pivot was moved
+    const c = pv.get([rotKeys.id]); if (!c) return false; // pivot. the body's own middle unless the pivot was moved
     const axisV = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[rotKeys.axis];
     const R = new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).multiply(new THREE.Matrix4().makeRotationAxis(axisV, (s * Math.PI) / 180)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
     transformBodies([rotKeys.id], R, `Rotate ${s > 0 ? "+" : ""}${s}°`);
@@ -1770,7 +1770,7 @@ export function initBeginner(app) {
     if (e.key === "Escape") rotKeys = null;
     if (e.key === "Tab" && !mod && !e.altKey && app.sel.length === 1) return startDimEdit(e.shiftKey);
     const k = e.key.toLowerCase();
-    // jumpstart-3d: move step. the snap step (0.1 mm when snapping is off); Shift x10, Alt /10 (floor 0.01 mm), Alt+Shift x1
+    // move step. the snap step (0.1 mm when snapping is off); Shift x10, Alt /10 (floor 0.01 mm), Alt+Shift x1
     const base = app.gridStep() || 0.1, g = e.altKey && e.shiftKey ? base : e.shiftKey ? base * 10 : e.altKey ? Math.max(base / 10, 0.01) : base;
     if (mod && k === "c") { copy(); return true; }
     if (mod && k === "v") { paste(); return true; }
@@ -1795,7 +1795,7 @@ export function initBeginner(app) {
   }
 
   renderShapes();
-  // jumpstart-3d: grok move. Simple can arm Move and show its current instructions
+  // grok move. Simple can arm Move and show its current instructions
   const api = {
     armMove(on) {
       on = !!on && app.mode === "beginner" && app.sel.some((id) => !app.isLocked(id));
@@ -1814,10 +1814,10 @@ export function initBeginner(app) {
     handler,
     key,
     showTile,
-    basicShapes: SHAPES.map(([kind]) => kind), // jumpstart-3d: Simple's More > Shapes lists these whatever category the strip shows
+    basicShapes: SHAPES.map(([kind]) => kind), // Simple's More > Shapes lists these whatever category the strip shows
     // the shape library (tool search adds from it): a preset or ready-made object in the middle
     addFromLibrary(id, hole = false) { const item = KITS.has(id) ? kitItem(id) : MORE.has(id) ? presetItem(id, hole) : null; if (item) placeAt(item, null, hole, null); return !!item; },
-    ruler: { place: (x, y) => { ruler.o.set(x, y, 0); ruler.on = true; ruler.sig = ""; stopPlacing(); const b = $("bb-ruler"); if (b) b.setAttribute("aria-pressed", "true"); vp.request(); }, remove: removeRuler, get on() { return ruler.on; }, set mid(v) { ruler.mid = !!v; vp.request(); } }, // jumpstart-3d: place() goes through stopPlacing, which also releases Esc
+    ruler: { place: (x, y) => { ruler.o.set(x, y, 0); ruler.on = true; ruler.sig = ""; stopPlacing(); const b = $("bb-ruler"); if (b) b.setAttribute("aria-pressed", "true"); vp.request(); }, remove: removeRuler, get on() { return ruler.on; }, set mid(v) { ruler.mid = !!v; vp.request(); } }, // place() goes through stopPlacing, which also releases Esc
     pickHandle,
     hoverHandle(e) {
       const h = pickHandle(e);
@@ -1837,5 +1837,5 @@ export function initBeginner(app) {
       vp.request();
     },
   };
-  return api; // jumpstart-3d: grok move. expose the Move arming API
+  return api; // grok move. expose the Move arming API
 }

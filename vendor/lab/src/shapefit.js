@@ -1,4 +1,4 @@
-// jumpstart-3d: recognise simple shapes in a mesh (Make editable)
+// recognise simple shapes in a mesh (Make editable)
 const WELD = 1e-4;
 const ANGLE = Math.PI / 180;
 const PLANE_COS = Math.cos(ANGLE);

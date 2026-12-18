@@ -6,22 +6,22 @@
 // name, grade and the tutorial, which their teacher scans into Class Quest. Profiles are kept in
 // this browser, and can be downloaded and opened again (or on another computer). Nothing is
 // sent anywhere.
-// jumpstart-3d: this is the Academy's window (profiles, lessons, leaderboard, QR codes); it loads the first time it is shown.
+// this is the Academy's window (profiles, lessons, leaderboard, QR codes); it loads the first time it is shown.
 // The profiles, XP and the checking live in academyprofile.js, which loads at startup and hands this module `core`.
 import { el } from "./util.js";
 import { ICON } from "./icons.js";
 import { qrEncode, qrCanvas } from "./qr.js";
-import { BANDS, XP_EXTRA, bandOf, qrText, newProfileId } from "./academyprofile.js"; // jumpstart-3d: the data half
-export { BANDS, LEVEL_XP, XP_LESSON, XP_EXTRA, bandOf, qrText, checksum, cleanProfile } from "./academyprofile.js"; // jumpstart-3d: the original's exports, still here
+import { BANDS, XP_EXTRA, bandOf, qrText, newProfileId } from "./academyprofile.js"; // the data half
+export { BANDS, LEVEL_XP, XP_LESSON, XP_EXTRA, bandOf, qrText, checksum, cleanProfile } from "./academyprofile.js"; // the original's exports, still here
 const AVATARS = ["🦊", "🐼", "🐯", "🐸", "🐙", "🦉", "🐢", "🦄", "🐝", "🦖", "🐬", "🦁", "🐧", "🐨", "🦋", "🐳", "🦜", "🐲", "🦔", "🐻", "🐰", "🐮", "🐵", "🦩", "🤖", "👾", "🚀", "🛸", "⚡", "🔥", "🌟", "🌈", "🎨", "🎸", "⚽", "🏀", "🎮", "🧩", "💎", "🍕"];
 const AV_COLORS = ["#fde68a", "#bbf7d0", "#bfdbfe", "#fecaca", "#ddd6fe", "#fbcfe8", "#a5f3fc", "#fed7aa", "#e9d5ff", "#d9f99d"];
 
-export function initAcademyUI(app, core) { // jumpstart-3d: was initAcademy; the data comes from core (academyprofile.js)
+export function initAcademyUI(app, core) { // was initAcademy; the data comes from core (academyprofile.js)
   const { profile, xpOf, levelOf, badges, tutTitle } = core;
-  const S = () => core.state(); // jumpstart-3d: core replaces its state object on a change, so read it each time
+  const S = () => core.state(); // core replaces its state object on a change, so read it each time
   const download = (name, blobOrUrl) => {
     const a = document.createElement("a"), own = typeof blobOrUrl !== "string"; a.href = own ? URL.createObjectURL(blobOrUrl) : blobOrUrl; a.download = name; document.body.append(a); a.click();
-    setTimeout(() => { a.remove(); if (own) URL.revokeObjectURL(a.href); }, 1500); // jumpstart-3d: let the object URL go
+    setTimeout(() => { a.remove(); if (own) URL.revokeObjectURL(a.href); }, 1500); // let the object URL go
   };
 
   // ------------------------------------------------------------------ the window
@@ -40,9 +40,9 @@ export function initAcademyUI(app, core) { // jumpstart-3d: was initAcademy; the
 
   function welcome() {
     const list = S().profiles; // jumpstart-3d
-    shell("JumpStart Academy", el("div", { class: "ac-col" },
-      el("p", { class: "tut-intro" }, "Make your Academy profile, pick an avatar, and work through your grade's course one tutorial at a time. When you finish a tutorial, JumpStart checks your work. Get it right and you master it: you earn XP and a QR code your teacher scans to put you on the class leaderboard."),
-      list.length ? el("div", {}, el("small", { class: "bk-ph" }, "Profiles on this computer"), el("div", { class: "ac-plist" }, ...list.map((p) => el("button", { class: "ac-pick", onclick: () => { core.setActive(p.id); home(p); } }, avatar(p), el("b", {}, `${p.first} ${p.last}`), el("span", {}, `Grade ${p.grade}`))))) : "", // jumpstart-3d: core.setActive
+    shell("Partwise Academy", el("div", { class: "ac-col" },
+      el("p", { class: "tut-intro" }, "Make your Academy profile, pick an avatar, and work through your grade's course one tutorial at a time. When you finish a tutorial, Partwise checks your work. Get it right and you master it: you earn XP and a QR code your teacher scans to put you on the class leaderboard."),
+      list.length ? el("div", {}, el("small", { class: "bk-ph" }, "Profiles on this computer"), el("div", { class: "ac-plist" }, ...list.map((p) => el("button", { class: "ac-pick", onclick: () => { core.setActive(p.id); home(p); } }, avatar(p), el("b", {}, `${p.first} ${p.last}`), el("span", {}, `Grade ${p.grade}`))))) : "", // core.setActive
       el("div", { class: "ac-row" },
         el("button", { class: "btn primary", id: "ac-new", onclick: () => editProfile(null) }, "➕ New profile"),
         el("label", { class: "btn", id: "ac-openfile" }, "📂 Open a profile file", el("input", { type: "file", accept: ".json,application/json", style: { display: "none" }, onchange: (e) => openFile(e.target.files[0]) }))),
@@ -72,13 +72,13 @@ export function initAcademyUI(app, core) { // jumpstart-3d: was initAcademy; the
           const f = first.value.trim(), l = last.value.trim();
           if (!f || !l) { app.toast("Type your first and last name.", "err"); return; }
           d.first = f; d.last = l; d.grade = +grade.value;
-          // jumpstart-3d: core checks the profile and the storage caps; a refused new profile keeps this window open
+          // core checks the profile and the storage caps; a refused new profile keeps this window open
           const kept = isNew ? core.addProfile(d) : core.updateProfile(p, d);
           if (!kept) return;
           home(kept);
           if (isNew) app.toast(`Welcome to the Academy, ${kept.first}!`);
         } }, isNew ? "Make my profile" : "Save"))));
-    // jumpstart-3d: only when nothing else has focus yet: on a slow machine the late focus pulled typing out of Last name into First name
+    // only when nothing else has focus yet: on a slow machine the late focus pulled typing out of Last name into First name
     setTimeout(() => { const f = document.activeElement; if (!f || f === document.body || !f.closest || !f.closest("input, select, textarea, button")) first.focus(); }, 50);
   }
 
@@ -100,16 +100,16 @@ export function initAcademyUI(app, core) { // jumpstart-3d: was initAcademy; the
     });
     const extras = Object.entries(m).filter(([, x]) => !x.lesson);
     const board = S().profiles.map((q) => ({ q, xp: xpOf(q) })).sort((a, z) => z.xp - a.xp);
-    shell("JumpStart Academy", el("div", { class: "ac-col" },
+    shell("Partwise Academy", el("div", { class: "ac-col" },
       el("div", { class: "ac-me" }, avatar(p, true),
         el("div", { class: "ac-me-t" }, el("b", { class: "ac-name" }, `${p.first} ${p.last}`), el("span", {}, `Grade ${p.grade} · ${B.name}: ${B.course}`),
           el("span", { class: "ac-lvl" }, `Level ${lv.n} · ${lv.title} · ${lv.xp} XP`), el("div", { class: "ac-bar" }, el("i", { style: { width: Math.min(100, lv.pct * 100) + "%" } })),
           el("span", { class: "hint" }, lv.next ? `${lv.next - lv.xp} XP to Level ${lv.n + 1}` : "Top level!")),
         el("div", { class: "ac-me-b" },
           el("button", { class: "btn", id: "ac-edit", onclick: () => editProfile(p) }, "✏️ Edit"),
-          el("button", { class: "btn", id: "ac-download", title: "Save your profile as a file (keep it safe, or open it on another computer)", onclick: () => download(`JumpStart Academy - ${p.first} ${p.last}.json`, new Blob([JSON.stringify({ app: "jumpstart-academy", v: 1, profile: p }, null, 1)], { type: "application/json" })) }, "⬇️ Download"),
-          el("button", { class: "btn", id: "ac-switch", onclick: () => { core.setActive(null); welcome(); } }, "Switch"), // jumpstart-3d: core.setActive
-          // jumpstart-3d: a shared classroom computer can let a profile go (its downloaded file still opens it again)
+          el("button", { class: "btn", id: "ac-download", title: "Save your profile as a file (keep it safe, or open it on another computer)", onclick: () => download(`Partwise Academy - ${p.first} ${p.last}.json`, new Blob([JSON.stringify({ app: "jumpstart-academy", v: 1, profile: p }, null, 1)], { type: "application/json" })) }, "⬇️ Download"),
+          el("button", { class: "btn", id: "ac-switch", onclick: () => { core.setActive(null); welcome(); } }, "Switch"), // core.setActive
+          // a shared classroom computer can let a profile go (its downloaded file still opens it again)
           el("button", { class: "btn", id: "ac-remove", title: "Remove this profile from this computer", onclick: () => {
             if (!confirm(`Remove ${p.first} ${p.last}'s Academy profile from this computer?\n\nTheir mastered tutorials and QR codes go with it, unless the profile was downloaded as a file.`)) return;
             if (core.removeProfile(p.id)) app.toast(`Removed ${p.first}'s profile from this computer.`);
@@ -125,14 +125,14 @@ export function initAcademyUI(app, core) { // jumpstart-3d: was initAcademy; the
   }
   function openFile(f) {
     if (!f) return;
-    if (f.size > 1e6) { app.toast("That isn't a JumpStart Academy profile file.", "err"); return; } // jumpstart-3d: a profile is a few KB
+    if (f.size > 1e6) { app.toast("That isn't a Partwise Academy profile file.", "err"); return; } // a profile is a few KB
     f.text().then((t) => JSON.parse(t)).then(
-      (d) => { const kept = core.importProfile(d); if (kept) home(kept); }, // jumpstart-3d: core checks, merges or adds it, within the caps
-      () => app.toast("That isn't a JumpStart Academy profile file.", "err"));
+      (d) => { const kept = core.importProfile(d); if (kept) home(kept); }, // core checks, merges or adds it, within the caps
+      () => app.toast("That isn't a Partwise Academy profile file.", "err"));
   }
 
   // ------------------------------------------------------------------ the result of checking work (core.report decides)
-  // jumpstart-3d: core.report works out what is wrong; this shows it. rep: { tut, steps: [{ k, title, status, how, when }], ok }
+  // core.report works out what is wrong; this shows it. rep: { tut, steps: [{ k, title, status, how, when }], ok }
   function showCheck(rep, bad, extra, opts = {}) {
     const list = el("ol", { class: "ac-check" });
     for (const s of rep.steps) {
@@ -160,7 +160,7 @@ export function initAcademyUI(app, core) { // jumpstart-3d: was initAcademy; the
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(qc, (W - qc.width) / 2, 0);
     x.fillStyle = "#111"; x.textAlign = "center"; x.font = "700 22px system-ui, sans-serif"; x.fillText(`${p.first} ${p.last} · Grade ${p.grade}`, W / 2, qc.height + 30);
     x.font = "600 17px system-ui, sans-serif"; x.fillText((m.lesson ? `Lesson ${m.lesson}: ` : "Extra: ") + title, W / 2, qc.height + 60, W - 20);
-    x.font = "15px system-ui, sans-serif"; x.fillStyle = "#555"; x.fillText(`Mastered ${m.date} · +${m.xp} XP · JumpStart 3D Academy`, W / 2, qc.height + 88, W - 20);
+    x.font = "15px system-ui, sans-serif"; x.fillStyle = "#555"; x.fillText(`Mastered ${m.date} · +${m.xp} XP · Partwise CAD Academy`, W / 2, qc.height + 88, W - 20);
     const url = c.toDataURL("image/png");
     shell(o.fresh ? "Mastered! 🎉" : "Your QR code", el("div", { class: "ac-col ac-center" },
       o.fresh ? el("div", { class: "ac-verdict good" }, el("b", {}, `You mastered "${title}"!`), el("span", {}, `+${m.xp} XP${o.levelUp ? ` · Level up: ${o.levelUp.title}!` : ""}${o.newBadge ? " · New badge!" : ""}`)) : "",
@@ -173,5 +173,5 @@ export function initAcademyUI(app, core) { // jumpstart-3d: was initAcademy; the
         el("button", { class: "btn primary", onclick: () => home(p) }, "Academy"))));
     back.querySelector(".ac-modal").dataset.qr = text;
   }
-  return { open, home: open, showCheck, showQR, close: closeWin }; // jumpstart-3d: what academyprofile.js calls
+  return { open, home: open, showCheck, showQR, close: closeWin }; // what academyprofile.js calls
 }

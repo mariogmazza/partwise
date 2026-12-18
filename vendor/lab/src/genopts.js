@@ -1,4 +1,4 @@
-// jumpstart-3d: pure generator option checks and pair placement (IMPROVEMENT_PLAN 9.3).
+// pure generator option checks and pair placement (IMPROVEMENT_PLAN 9.3).
 import { show } from "./teach.js";
 import { BIN_DEFAULTS } from "./bins.js";
 import { GEAR_DEFAULTS } from "./gearlib.js";

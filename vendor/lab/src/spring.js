@@ -1,5 +1,5 @@
 import { show } from "./teach.js";
-// jumpstart-3d: compression springs. One dialog (and JS3D.spring) that makes a round-wire coil spring from the wire thickness, the
+// compression springs. One dialog (and JS3D.spring) that makes a round-wire coil spring from the wire thickness, the
 // outside diameter, the free length and the number of turns, with open ends or ends cut flat. The result is the app's own Coil
 // shape (a circular section swept along a helix, sitting inside the outside diameter), so it shows in the timeline and undoes in one
 // step; flat ends are two Split body planes on that Coil. Nothing here touches the geometry kernel.

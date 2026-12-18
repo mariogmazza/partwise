@@ -1,4 +1,4 @@
-// jumpstart-3d: perf panel. A hidden panel for debugging a slow design: how long the last rebuild took, body by body, slowest first.
+// perf panel. A hidden panel for debugging a slow design: how long the last rebuild took, body by body, slowest first.
 // Open it with Ctrl+Alt+P, the address ?perf, or app.perf.open() in the console. Nothing is measured and nothing is drawn until the panel has been opened once.
 // Body times come from the worker; feature times come from evalNode in kernel.js. Only features actually rebuilt are listed; cached ones cost nothing.
 import { store, timeline } from "./store.js";
@@ -83,9 +83,9 @@ export function initPerfPanel(app) {
   const fmt = (n) => n.toFixed(1);
   function text() {
     const l = rec && rec.last;
-    if (!l) return "JumpStart 3D rebuild times: no rebuild recorded yet.";
+    if (!l) return "Partwise CAD rebuild times: no rebuild recorded yet.";
     const total = l.rows.reduce((s, x) => s + x.ms, 0);
-    const out = [`JumpStart 3D rebuild times (slowest first)`, `Total ${fmt(total)} ms in ${l.batches} batch${l.batches === 1 ? "" : "es"} for ${l.rows.length} bod${l.rows.length === 1 ? "y" : "ies"} (${fmt(l.wall)} ms on the clock)`, `ms | batch | triangles | body | features`];
+    const out = [`Partwise CAD rebuild times (slowest first)`, `Total ${fmt(total)} ms in ${l.batches} batch${l.batches === 1 ? "" : "es"} for ${l.rows.length} bod${l.rows.length === 1 ? "y" : "ies"} (${fmt(l.wall)} ms on the clock)`, `ms | batch | triangles | body | features`];
     for (const x of l.rows) out.push(`${x.approx ? "~" : ""}${fmt(x.ms)} | ${x.engine === "slow" ? "2nd engine" : x.batch} | ${x.error ? "error: " + x.error : x.tris} | ${x.name} | ${x.features}`);
     out.push("", "Features, slowest first", "ms | feature | body");
     for (const x of l.features) out.push(`${x.shared ? "~" : ""}${fmt(x.ms)} | ${x.label} | ${x.body}`);

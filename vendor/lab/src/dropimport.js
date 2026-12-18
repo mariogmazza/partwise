@@ -1,4 +1,4 @@
-// jumpstart-3d: drop import. Drop a model file anywhere on the page and it imports like the Import button does.
+// drop import. Drop a model file anywhere on the page and it imports like the Import button does.
 // While a drag that carries files is over the page, a full-page "Drop to import" note shows. Drags without files (text, links,
 // the app's own shape drags) are ignored. The opening itself is app.advanced.openModelFile, the same function the Import
 // button's picker uses; this file only catches the drop, checks that importing makes sense right now, and feeds the files in order.
@@ -18,7 +18,7 @@ const WORDS = "STL, 3MF, OBJ, STEP, SVG or DXF";
 const DROPPABLE = new Set(["model", "svg", "dxf"]); // fileKind() values a drop opens; pictures (kind "image") are for the Insert menu, not the drop
 const STALE_MS = 3000; // a drag over the page fires dragover every fraction of a second; silence this long means the drag ended without a dragleave
 
-let busy = 0; // jumpstart-3d: insert supplier parts. Shared by dropped and watched imports.
+let busy = 0; // insert supplier parts. Shared by dropped and watched imports.
 
 // "" when a model can be imported right now, otherwise the plain sentence that says what to do first
 export function reason(app, ignoreBusy = false) {
@@ -29,10 +29,10 @@ export function reason(app, ignoreBusy = false) {
   return "";
 }
 
-// jumpstart-3d: insert supplier parts
+// insert supplier parts
 export function importBusy() { return busy > 0; }
 
-// jumpstart-3d: insert supplier parts
+// insert supplier parts
 export async function holdImport(fn) { busy++; try { return await fn(); } finally { busy--; } }
 
 export function initDropImport(app) {
@@ -77,7 +77,7 @@ export function initDropImport(app) {
     const other = files.filter((f) => !wanted.includes(f));
     if (other.length) app.toast(`Can't open ${other[0].name || "that file"}${other.length > 1 ? ` and ${other.length - 1} other file${other.length > 2 ? "s" : ""}` : ""}: drop an ${WORDS} file.`, "err");
     const notOpened = (n) => { if (n > 0) app.toast(`${n} file${n > 1 ? "s" : ""} not opened.`, "err"); };
-    busy++; // jumpstart-3d: insert supplier parts
+    busy++; // insert supplier parts
     try {
       for (let i = 0; i < wanted.length; i++) {
         if (i > 0 && reason(app, true)) { notOpened(wanted.length - i); return; } // the mode or a dialog changed while the earlier files were opening
@@ -98,7 +98,7 @@ export function initDropImport(app) {
           dlg = null;
         }
       }
-    } finally { busy--; } // jumpstart-3d: insert supplier parts
+    } finally { busy--; } // insert supplier parts
   }
 
   // The handlers are shared with the helper frames (Chisel, FlexiGen, Mesh to STEP), whose own documents never bubble a drag up to this window.

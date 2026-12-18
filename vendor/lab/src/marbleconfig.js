@@ -61,7 +61,7 @@ export function defaultRun() {
   };
 }
 
-// jumpstart-3d: a tutorial starts from the example run or an empty one. Here, not in marble.js,
+// a tutorial starts from the example run or an empty one. Here, not in marble.js,
 // so starting a Marble Run tutorial does not load the studio before it is opened.
 export function starterRun(kind) {
   const run = defaultRun();

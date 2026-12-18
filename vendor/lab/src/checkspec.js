@@ -1,4 +1,4 @@
-// jumpstart-3d: part spec validation and independent measurements.
+// part spec validation and independent measurements.
 import * as G from './inspectgeo.js';
 import { parseSelector } from './cadselect.js';
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);

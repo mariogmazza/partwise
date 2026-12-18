@@ -10,21 +10,21 @@
 //    (a gap keeps it off the mold so it fits back over it) with a flat flange round the edge.
 import * as THREE from "three";
 import { el, uid } from "./util.js";
-import { store, findBody, nextSeq, IDENTITY, resolveNode } from "./store.js"; // jumpstart-3d: resolveNode, for the full-detail check
-import { fullMeshAssets } from "./fullmesh.js"; // jumpstart-3d: full-detail meshes
+import { store, findBody, nextSeq, IDENTITY, resolveNode } from "./store.js"; // resolveNode, for the full-detail check
+import { fullMeshAssets } from "./fullmesh.js"; // full-detail meshes
 import { bendSetup, bendMesh, bendPoint } from "./bendmath.js";
 import { autoformMesh } from "./autoform.js";
 import { packMesh, toB64, contentId, simplify } from "./meshimport.js";
 import { nextName } from "./ops.js";
 
 const KEY = "jumpstart3d.bender";
-// jumpstart-3d: Fold and Curve are B-rep steps: on a full-detail mesh the kernel fails the whole body (kernel.js evalNodeIn, same words), so the
-// jumpstart-3d: Bender refuses such a body up front. Autoform only reads the shown triangles, so a full-detail mold is fine.
+// Fold and Curve are B-rep steps: on a full-detail mesh the kernel fails the whole body (kernel.js evalNodeIn, same words), so the
+// Bender refuses such a body up front. Autoform only reads the shown triangles, so a full-detail mold is fine.
 export const FULL_DETAIL_BEND = "Full-detail mesh requires a CAD copy for this tool."; // jumpstart-3d
 export function bendBlocked(doc, id) { // jumpstart-3d
   const b = id && findBody(doc, id); // jumpstart-3d
   if (!b) return false; // jumpstart-3d
-  try { return fullMeshAssets(resolveNode(b.node, doc)).size > 0; } catch (e) { return false; } // jumpstart-3d: a node that cannot be resolved fails in the kernel as before
+  try { return fullMeshAssets(resolveNode(b.node, doc)).size > 0; } catch (e) { return false; } // a node that cannot be resolved fails in the kernel as before
 } // jumpstart-3d
 const FOLD_PRESETS = [15, 30, 45, 60, 90, 120, 135, 180];
 const CURVE_PRESETS = [45, 90, 180, 270, 360];
@@ -71,7 +71,7 @@ export function initBender(app, X) {
     } else {
       const sel = app.selected().filter((b) => !b.hole && !b.locked);
       if (st.mode === "autoform") st.molds = sel.map((b) => b.id);
-      else if (sel.length) { const ok = sel.find((b) => !bendBlocked(store.doc, b.id)); if (ok) st.body = ok.id; else app.toast(FULL_DETAIL_BEND, "err"); } // jumpstart-3d: never a full-detail body
+      else if (sel.length) { const ok = sel.find((b) => !bendBlocked(store.doc, b.id)); if (ok) st.body = ok.id; else app.toast(FULL_DETAIL_BEND, "err"); } // never a full-detail body
       if (st.mode !== "autoform" && sel.length > 1) st.molds = sel.map((b) => b.id);
     }
     let drag = null, hoverHandle = false, ghost = null;
@@ -235,7 +235,7 @@ export function initBender(app, X) {
         if (isAuto()) return;
         const b = findBody(doc, st.body);
         if (!b) return;
-        if (!editing && bendBlocked(doc, b.id)) throw new Error(FULL_DETAIL_BEND); // jumpstart-3d: a last guard (commit shows it as a message)
+        if (!editing && bendBlocked(doc, b.id)) throw new Error(FULL_DETAIL_BEND); // a last guard (commit shows it as a message)
         const P = params();
         if (!P) return;
         b.node.mods = b.node.mods || [];
@@ -249,7 +249,7 @@ export function initBender(app, X) {
       },
       onDelete: editing ? () => deleteFeature(editing) : null,
       build(body) {
-        if (!editing) body.append(row("Tool", seg([["fold", "Fold"], ["curve", "Curve"], ["autoform", "Autoform"]], st.mode, (v) => { st.mode = v; if (v === "autoform" && !st.molds.length && st.body) st.molds = [st.body]; if (v !== "autoform" && !st.body && st.molds.length) st.body = st.molds.find((id) => !bendBlocked(store.doc, id)) || null; refresh(); }, "bd-mode"), "bd-mode")); // jumpstart-3d: Fold/Curve never take a full-detail mold
+        if (!editing) body.append(row("Tool", seg([["fold", "Fold"], ["curve", "Curve"], ["autoform", "Autoform"]], st.mode, (v) => { st.mode = v; if (v === "autoform" && !st.molds.length && st.body) st.molds = [st.body]; if (v !== "autoform" && !st.body && st.molds.length) st.body = st.molds.find((id) => !bendBlocked(store.doc, id)) || null; refresh(); }, "bd-mode"), "bd-mode")); // Fold/Curve never take a full-detail mold
         if (isAuto()) return buildAuto(body);
         const b = st.body && findBody(store.doc, st.body);
         body.append(pickbox(!b, b ? el("span", {}, el("b", {}, b.name)) : "Click the shape to bend", null));
@@ -310,7 +310,7 @@ export function initBender(app, X) {
           if (hoverHandle && !fixed) { drag = { shift: e.shiftKey }; vp.canvas.style.cursor = "grabbing"; store.setPreview(null); draw(); return true; }
           const f = pickBaseFace(e, (b) => !b.hole && !b.locked && (!editing || b.id === st.body));
           if (!f) return false;
-          if (f.body !== st.body) { if (editing) return true; if (bendBlocked(store.doc, f.body)) { app.toast(FULL_DETAIL_BEND, "err"); return true; } st.body = f.body; st.f = 0.5; } // jumpstart-3d: a full-detail body is refused with the kernel's words
+          if (f.body !== st.body) { if (editing) return true; if (bendBlocked(store.doc, f.body)) { app.toast(FULL_DETAIL_BEND, "err"); return true; } st.body = f.body; st.f = 0.5; } // a full-detail body is refused with the kernel's words
           else if (st.mode === "fold" && !fixed) {
             const F = frame(), L = F.base.m.clone().invert(), q = f.point.clone().applyMatrix4(L).toArray();
             const len = F.ax.ext[F.u];

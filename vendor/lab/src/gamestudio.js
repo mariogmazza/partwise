@@ -8,11 +8,11 @@ import * as THREE from "three";
 import { ASSETS, CATS, assetSize, buildAsset3D, iconOf } from "./gameassets.js";
 import { BEHAVIOURS, WIN_RULES, SKIES, GROUNDS, MUSIC, CAMERAS, RULE_WHEN, RULE_DO, RULE_IF, FX, FX_BURSTS, WEATHER, SOUNDS, blankGame, newId, buildVisual, entitySize, halfExtents, behaviours, normaliseMine, startGame, setSky, makeGround, findClip, poseRig } from "./gameruntime.js";
 import { TEMPLATES, TUTORIALS } from "./gametemplates.js";
-import { gameHTML, steamZip, gameFileName, loadPlayer } from "./gameexport.js"; // jumpstart-3d: loadPlayer (the player is an on-use helper file)
+import { gameHTML, steamZip, gameFileName, loadPlayer } from "./gameexport.js"; // loadPlayer (the player is an on-use helper file)
 import { readMeshFile, simplify, toB64 } from "./meshimport.js";
-import { helperFailText } from "./helperpages.js"; // jumpstart-3d: explain failed player downloads
+import { helperFailText } from "./helperpages.js"; // explain failed player downloads
 import { store } from "./store.js";
-import { cleanGame } from "./gameguard.js"; // jumpstart-3d: clean imported games
+import { cleanGame } from "./gameguard.js"; // clean imported games
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -58,7 +58,7 @@ export function initGameStudio(app) {
       <button data-exp="html">Web game (one HTML file, plays in any browser)</button><button data-exp="steam">Desktop / Steam package (.zip)</button><button data-exp="file">Game project file (.js3dgame)</button></div></div>
     <button id="gs-tuts" title="Step-by-step tutorials">🎓 Tutorials</button>
     <div class="gs-menu"><button id="gs-theme" aria-haspopup="true" title="Theme and performance" aria-label="Theme and performance">◐ ▾</button><div class="gs-pop gs-themepop" id="gs-theme-pop" hidden></div></div>
-    <button id="gs-close" title="Back to JumpStart 3D (the game stays with your design)">✕ Close</button>
+    <button id="gs-close" title="Back to Partwise CAD (the game stays with your design)">✕ Close</button>
   </div>
   <div class="gs-body">
     <div class="gs-lib"><div class="gs-cats" id="gs-cats"></div><input id="gs-search" placeholder="Search assets…" aria-label="Search assets"><div class="gs-grid" id="gs-grid"></div>
@@ -382,7 +382,7 @@ export function initGameStudio(app) {
   }
   function load(g, keepUndo = true) {
     if (game && keepUndo) pushUndo();
-    game = cleanGame(g); // jumpstart-3d: clean games before rendering
+    game = cleanGame(g); // clean games before rendering
     game.assets = game.assets || {}; game.rules = game.rules || []; game.settings = { ...blankGame(game.mode).settings, ...(game.settings || {}) };
     for (const e of game.entities) if (!e.id) e.id = newId();
     afterLoad(true); changed();
@@ -392,7 +392,7 @@ export function initGameStudio(app) {
   function renderTabs() { root.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tab)); }
   root.querySelector(".gs-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; renderTabs(); renderPane(); });
   const opt = (list, v) => list.map(([k, n]) => `<option value="${esc(k)}" ${String(k) === String(v) ? "selected" : ""}>${esc(n)}</option>`).join("");
-  const num = (id, v, step = 0.5, lab = "") => `<label class="gs-f">${lab}<input type="number" step="${step}" data-f="${id}" value="${esc(v)}"></label>`; // jumpstart-3d: every value into HTML is escaped (CodeQL js/xss-through-dom)
+  const num = (id, v, step = 0.5, lab = "") => `<label class="gs-f">${lab}<input type="number" step="${step}" data-f="${id}" value="${esc(v)}"></label>`; // every value into HTML is escaped (CodeQL js/xss-through-dom)
   function renderPane() {
     const P = $("#gs-pane"); if (!game) return;
     if (tab === "insp") P.innerHTML = inspHTML();
@@ -626,8 +626,8 @@ export function initGameStudio(app) {
   $("#gs-exp-pop").addEventListener("click", async (e) => {
     const k = e.target.dataset.exp; if (!k) return; $("#gs-exp-pop").hidden = true;
     keep();
-    try { // jumpstart-3d: report helper download failures so export can be retried
-    if (k === "html") { await loadPlayer(); /* jumpstart-3d: the player loads on first use */ await download(gameFileName(game, ".html"), new TextEncoder().encode(gameHTML(game))); ST.exported = "html"; toast("Web game exported: one HTML file that plays in any browser"); }
+    try { // report helper download failures so export can be retried
+    if (k === "html") { await loadPlayer(); /* the player loads on first use */ await download(gameFileName(game, ".html"), new TextEncoder().encode(gameHTML(game))); ST.exported = "html"; toast("Web game exported: one HTML file that plays in any browser"); }
     else if (k === "steam") { const z = await steamZip(game); await download(z.name, z.bytes); ST.exported = "steam"; toast("Desktop / Steam package exported: see README-STEAM.md inside"); }
     else { await download(gameFileName(game, ".js3dgame"), new TextEncoder().encode(JSON.stringify(game))); ST.exported = "file"; }
     } catch (err) { toast(helperFailText("Game export", err), "err"); }
@@ -749,7 +749,7 @@ export function initGameStudio(app) {
     for (const s of list) {
       const a = { kind: "mesh", name: (s.name || "Sculpt").slice(0, 30), pos: f32b64(s.pos), idx: u32b64(s.idx), col: s.col ? f32b64(s.col) : null, color: s.color };
       if (s.skel) { a.skel = s.skel; a.bi = u16b64(s.bi); a.bw = f32b64(s.bw); a.clips = s.clips || []; }
-      cleanGame({ assets: { incoming: a } }); // jumpstart-3d: validate Chisel rig and clips before use
+      cleanGame({ assets: { incoming: a } }); // validate Chisel rig and clips before use
       normaliseMine(a, a.skel ? { h: 1.8 } : { max: 1.8 });
       a.b = a.skel ? {} : { solid: {} };
       a.thumb = thumbMine(a);
@@ -894,7 +894,7 @@ export function initGameStudio(app) {
     ensureRenderer();
     if (!game) {
       const g = store.doc && store.doc.game;
-      if (g && Array.isArray(g.entities)) { game = cleanGame(clone(g)); // jumpstart-3d: clean games stored in designs
+      if (g && Array.isArray(g.entities)) { game = cleanGame(clone(g)); // clean games stored in designs
         game.settings = { ...blankGame(game.mode).settings, ...game.settings }; game.assets = game.assets || {}; game.rules = game.rules || []; afterLoad(true); }
       else { game = quiet ? blankGame("3d") : TEMPLATES[0].make(); afterLoad(true); if (!quiet) setTimeout(() => welcome(), 50); }
     } else afterLoad(false);
@@ -916,7 +916,7 @@ export function initGameStudio(app) {
 
   // the top bar button
   const btn = document.createElement("button");
-  btn.className = "tb-btn gs-tb"; btn.id = "btn-game"; btn.title = "Game Studio: make 2D and 3D games with your designs, houses and characters"; btn.setAttribute("aria-label", "Game Studio"); // jumpstart-3d: named when its label is hidden on narrower screens
+  btn.className = "tb-btn gs-tb"; btn.id = "btn-game"; btn.title = "Game Studio: make 2D and 3D games with your designs, houses and characters"; btn.setAttribute("aria-label", "Game Studio"); // named when its label is hidden on narrower screens
   btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="12" r="1"/><circle cx="18" cy="13.5" r="1"/></svg><span class="gs-tbl">Game Studio</span>`;
   btn.onclick = () => (open ? close() : openStudio(false));
   const ms = document.querySelector(".modeswitch");
@@ -933,7 +933,7 @@ export function initGameStudio(app) {
     batch(fn) { if (!game) return; pushUndo(); quietUndo++; try { fn(game); } finally { quietUndo--; } afterLoad(false); changed(); },
     get game() { return game; }, load: (g) => load(g), addEntity: (id, at) => addEntity(id, null, at ? new THREE.Vector3(...at) : null),
     select, startTut, get tut() { return tut; }, ST, templates: TEMPLATES, tutorials: TUTORIALS, captureView, doImport,
-    _exportHTML: async () => { await loadPlayer(); return gameHTML(game); }, // jumpstart-3d: the player is an on-use helper file
+    _exportHTML: async () => { await loadPlayer(); return gameHTML(game); }, // the player is an on-use helper file
     _steam: () => steamZip(game), get playing() { return playing; },
   };
 }

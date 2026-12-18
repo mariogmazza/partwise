@@ -67,8 +67,8 @@ export type LanguageInfo = {
   complete: boolean;
 };
 
-const GITHUB_DISCUSSIONS = "https://github.com/henmedia/layerling/discussions";
-const DRUCKTIPPS_FORUM = "https://forum.drucktipps3d.de/forum/board/127-layerling/";
+const GITHUB_DISCUSSIONS = "";
+const DRUCKTIPPS_FORUM = "";
 
 export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
   cs: {

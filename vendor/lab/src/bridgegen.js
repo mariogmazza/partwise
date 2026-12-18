@@ -1,5 +1,5 @@
 import { baseOf } from "./bridgecad.js";
-// jumpstart-3d: generator calls (IMPROVEMENT_PLAN 9.3), stored as the dialogs store them. See BRIDGE.md.
+// generator calls (IMPROVEMENT_PLAN 9.3), stored as the dialogs store them. See BRIDGE.md.
 import * as THREE from "three";
 import { store, findBody, nextSeq, resolveNode, bodyKey } from "./store.js";
 import { M4, arr, nextName } from "./ops.js";

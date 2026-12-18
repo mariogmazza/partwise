@@ -1,4 +1,4 @@
-// jumpstart-3d: Code CAD, worker side. Runs a replicad function body in a TEMPORARY worker (src/worker.js started
+// Code CAD, worker side. Runs a replicad function body in a TEMPORARY worker (src/worker.js started
 // by src/codecadclient.js), checks that it made one closed solid, writes it as STEP and proves the app can read that STEP
 // back through the same step-body path the design will use. The temporary worker is thrown away afterwards, so code that
 // misuses the engine cannot damage the design's own worker.

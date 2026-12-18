@@ -159,8 +159,8 @@ export function installIsolation(target) {
 
 if (embedActive() && !installIsolation(window)) {
   const message = document.createElement("p"), link = document.createElement("a");
-  message.textContent = "This page was opened inside another website, but this browser would not give it a private workspace. Open JumpStart 3D in its own tab.";
-  link.href = location.href.split(/[?#]/)[0]; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Open JumpStart 3D";
+  message.textContent = "This page was opened inside another website, but this browser would not give it a private workspace. Open Partwise CAD in its own tab.";
+  link.href = location.href.split(/[?#]/)[0]; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Open Partwise CAD";
   document.body.replaceChildren(message, link);
   throw new Error("Could not create the temporary workspace.");
 }

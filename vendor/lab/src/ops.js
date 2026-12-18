@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { store, IDENTITY, nextSeq, findBody, primName, resolveNode } from "./store.js";
 import { uid, clone, nextColor } from "./util.js";
-import { setExpr } from "./params.js"; // jumpstart-3d: parameters
+import { setExpr } from "./params.js"; // parameters
 import { fullMeshAssets } from "./fullmesh.js";
 import { nodeAssets } from "./meshstore.js";
 import { commitMeshCopies } from "./combinesplit.js";
@@ -71,7 +71,7 @@ function sketchesUsed(b) {
   JSON.stringify(b.node, (k, v) => { if (k === "sketch" && typeof v === "string") out.add(v); return v; });
   return out;
 }
-// jumpstart-3d: a sketch drawn on a face depends on that body's geometry.
+// a sketch drawn on a face depends on that body's geometry.
 export const sketchOnBody = (sketch, id) => sketch.onBody === id;
 // Deleting bodies also deletes the sketches that belonged only to them (drawn on
 // their faces or used only by their features), so no stray lines are left behind.
@@ -91,7 +91,7 @@ export function deleteBodies(ids, label = "Delete") {
     for (const b of gone) for (const id of sketchesUsed(b)) usedByGone.add(id);
     for (const b of doc.bodies) for (const id of sketchesUsed(b)) usedByKept.add(id);
     const before = doc.sketches.length;
-    doc.sketches = doc.sketches.filter((sk) => usedByKept.has(sk.id) || !(usedByGone.has(sk.id) || ids.some(id => sketchOnBody(sk, id)))); // jumpstart-3d: shared face attachment check
+    doc.sketches = doc.sketches.filter((sk) => usedByKept.has(sk.id) || !(usedByGone.has(sk.id) || ids.some(id => sketchOnBody(sk, id)))); // shared face attachment check
     removed = before - doc.sketches.length;
   }, label);
   return removed;
@@ -133,7 +133,7 @@ export function groupBodiesChecked(app, ids, opts = {}) {
   return commitMeshCopies(app, doc => { id = groupBodiesInDoc(doc, ids, opts); }, opts.label || "Group").then(() => id);
 }
 
-// jumpstart-3d: prepare a Group without committing, so its pieces share one undo step.
+// prepare a Group without committing, so its pieces share one undo step.
 export function groupBodiesInDoc(doc, ids, opts = {}) {
   const bodies = ids.map((id) => findBody(doc, id)).filter(Boolean);
   if (bodies.length < 2) return false;
@@ -177,7 +177,7 @@ export function scaleChildren(node, k, o) {
     c.m = m;
     const nd = c.node;
     const plain = nd.t === "prim" && !(nd.mods && nd.mods.length) && !["torus", "text"].includes(nd.kind);
-    if (plain) { nd.p = { ...nd.p, w: nd.p.w * kc[0], d: nd.p.d * kc[1], h: nd.p.h * kc[2] }; if (nd.kind === "tube" && nd.p.wall) nd.p.wall *= Math.min(kc[0], kc[1]); ["w", "d", "h"].forEach((key, i) => { if (Math.abs(kc[i] - 1) > 1e-9) setExpr(nd, key, null); }); } // jumpstart-3d: parameters. a stretched size stops following its parameter
+    if (plain) { nd.p = { ...nd.p, w: nd.p.w * kc[0], d: nd.p.d * kc[1], h: nd.p.h * kc[2] }; if (nd.kind === "tube" && nd.p.wall) nd.p.wall *= Math.min(kc[0], kc[1]); ["w", "d", "h"].forEach((key, i) => { if (Math.abs(kc[i] - 1) > 1e-9) setExpr(nd, key, null); }); } // parameters. a stretched size stops following its parameter
     else {
       nd.mods = nd.mods || [];
       const last = nd.mods[nd.mods.length - 1];
@@ -197,7 +197,7 @@ export function ungroupBody(id) {
     const gm = M4(g.m);
     const idx = doc.bodies.indexOf(g);
     // a resized group hands its Scale feature down to the children
-    const mods = (g.node.mods || []).filter((m) => !(m.t === "keeppiece" && m.sole)); // jumpstart-3d: a sole keep-piece (films dropped by Group) goes away with the group
+    const mods = (g.node.mods || []).filter((m) => !(m.t === "keeppiece" && m.sole)); // a sole keep-piece (films dropped by Group) goes away with the group
     if (mods.length === 1 && mods[0].t === "scale" && !scaleChildren(g.node, mods[0].k, mods[0].o)) return false;
     const kids = g.node.children.map((c) => {
       const b = {
@@ -235,8 +235,8 @@ export function setBodyProps(ids, props, label = "Edit") {
       const b = findBody(doc, id);
       if (!b) continue; // jumpstart-3d
       Object.assign(b, props);
-      // jumpstart-3d: one colour for a multicolour group turns Multicolor off, as Beginner's colour buttons do (beginner.js paint), so
-      // jumpstart-3d: the colour shows (the page API's and MCP's set_color come here)
+      // one colour for a multicolour group turns Multicolor off, as Beginner's colour buttons do (beginner.js paint), so
+      // the colour shows (the page API's and MCP's set_color come here)
       if (props.color != null && b.node && b.node.t === "group" && b.node.multi) b.node.multi = false;
     }
   }, label);

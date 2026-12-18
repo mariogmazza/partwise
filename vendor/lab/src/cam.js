@@ -300,7 +300,7 @@ export function initCam(app) {
       if (!warn.length && ui.done) sd.append(el("p", { class: "cam-ok" }, "✓ Simulated: no crashes found."));
     }
     sd.append(el("p", { class: "hint", style: { padding: 0 } }, "Always check the simulation, secure the work and the bit, set the zero point on the machine where the job says, and stay with the machine while it cuts. Wear eye and ear protection."));
-    sd.append(el("details", { class: "cam-about" }, el("summary", {}, "About this simulator"), el("p", { class: "bk-dim" }, "Written for JumpStart 3D (MIT) with openly published methods: drop-cutter toolpaths on a height map (the approach of the open-source OpenCAMLib), a height-field material removal simulation (as in the open-source CAMotics), and G-code for the open-source controllers GRBL, LinuxCNC and Marlin, plus Mach3. It plans 3-axis cuts from the top.")));
+    sd.append(el("details", { class: "cam-about" }, el("summary", {}, "About this simulator"), el("p", { class: "bk-dim" }, "Written for Partwise CAD (MIT) with openly published methods: drop-cutter toolpaths on a height map (the approach of the open-source OpenCAMLib), a height-field material removal simulation (as in the open-source CAMotics), and G-code for the open-source controllers GRBL, LinuxCNC and Marlin, plus Mach3. It plans 3-axis cuts from the top.")));
   }
   const row = (label, ctl) => el("div", { class: "row" }, el("label", {}, label), ctl);
   function axesUI(sd) {
@@ -490,7 +490,7 @@ export function initCam(app) {
       if (ui.s.level === "pro" && !ui.s.ops) ui.s.ops = basicOps();
       const job = makeJob(), M = mach(), post = ui.s.post || M.post;
       const tris = job.rotary ? rotModel().tris : ui.tris;
-      const id = ++jobId, msg = { id, job, tris: tris.slice(), mach: M, post, units: ui.s.units || M.units, title: store.doc.name || "JumpStart 3D job" };
+      const id = ++jobId, msg = { id, job, tris: tris.slice(), mach: M, post, units: ui.s.units || M.units, title: store.doc.name || "Partwise CAD job" };
       ui.pending = { id, job, post, t0: performance.now() };
       ui.done = false; ui.working = true;
       showWorking(job);

@@ -1,4 +1,4 @@
-// jumpstart-3d: fill openings. The plain-number helpers behind the Fill openings panel (src/fillopenings.js): which opening is under a
+// fill openings. The plain-number helpers behind the Fill openings panel (src/fillopenings.js): which opening is under a
 // point, and which "keep open" entry belongs to which opening. No DOM and no three.js, so Node tests import this file directly
 // (fillopenings.js re-exports openingAt). Everything is in body coordinates, in mm.
 

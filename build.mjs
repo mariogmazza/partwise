@@ -1,4 +1,4 @@
-import { marked } from "marked";
+import { licensesPage } from "./scripts/licenses-page.mjs";
 import { build } from "vite";
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { zipSync } from "fflate";
@@ -54,13 +54,7 @@ writeFileSync("dist/source.zip", zipSync(files, { level: 5 }));
 execFileSync("zip", ["-q", "-1", "dist/source.zip", "-@"], {
   input: readFileSync("vendor-files.txt"),
 });
-const report = marked.parse(readFileSync("ANALYSIS.md", "utf8"));
-writeFileSync(
-  "dist/analysis.html",
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Partwise • Project analysis</title>
-<style>body{font:16px/1.62 system-ui;color:#27374d;max-width:850px;margin:auto;padding:5vw;background:#f9fbfd}h1,h2,h3{line-height:1.2;letter-spacing:-.035em;color:#162133;text-wrap:balance}h1{font-size:clamp(34px,5.5vw,54px)}h2{margin-top:2em;border-top:1px solid #dce4ef;padding-top:1em}h3{margin-top:1.6em}a{color:#165bdd;text-underline-offset:3px}code,a{overflow-wrap:anywhere}table{border-collapse:collapse;font-size:14px;display:block;overflow:auto;background:white}td,th{border:1px solid #dce4ef;padding:12px;text-align:left;vertical-align:top;min-width:85px}th{background:#eff4fc;color:#254f90}li{margin:12px 0}nav{display:flex;align-items:center;gap:12px;font-weight:650;font-size:14px}nav img{width:32px}nav a:last-child{margin-left:auto}</style>
-<nav><img src="./logo.svg" alt=""><a href="./">Partwise</a><a href="./source.zip" download>Download source</a></nav><main>${report}</main></html>`,
-);
+writeFileSync("dist/licenses.html", licensesPage());
 const entries = readdirSync("dist", { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile())
   .map(
@@ -72,7 +66,7 @@ const entries = readdirSync("dist", { recursive: true, withFileTypes: true })
   );
 const hash = createHash("sha256");
 const core = entries.filter((f) =>
-  /^\.\/(assets\/|art\/|landing\/|index\.html$|app\.html$|analysis\.html$|[^/]+\.(?:svg|png|webmanifest|gz)$)/.test(
+  /^\.\/(assets\/|art\/|landing\/|index\.html$|app\.html$|licenses\.html$|[^/]+\.(?:svg|png|webmanifest|gz)$)/.test(
     f,
   ),
 );

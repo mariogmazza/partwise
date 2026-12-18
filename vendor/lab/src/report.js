@@ -1,4 +1,4 @@
-// jumpstart-3d: report a problem. A dialog (Open/Export menu and About) that builds a link to a new bug
+// report a problem. A dialog (Open/Export menu and About) that builds a link to a new bug
 // report on GitHub with the app details already filled in. Nothing is sent by the app: the link is a plain
 // anchor the person presses, and GitHub shows its own form first. The link never carries the design, its
 // name, file names or paths, the page address, the raw browser string or anything stored in the browser.
@@ -45,12 +45,12 @@ const clean = (text) => SCRUB.reduce((t, [re, to]) => t.replace(re, to), String(
 
 export function initReport(app) {
   // the last error the person saw: an error toast (hook in app.toast) or an uncaught error, text only
-  window.addEventListener("error", (e) => { if (e.message && !/^ResizeObserver loop/.test(e.message)) app.lastError = e.message; }); // jumpstart-3d: Safari reports the harmless ResizeObserver note as an error
+  window.addEventListener("error", (e) => { if (e.message && !/^ResizeObserver loop/.test(e.message)) app.lastError = e.message; }); // Safari reports the harmless ResizeObserver note as an error
   window.addEventListener("unhandledrejection", (e) => { app.lastError = (e.reason && e.reason.message) || String(e.reason); });
 
   function details() {
     return [
-      "App details (added by JumpStart 3D):",
+      "App details (added by Partwise CAD):",
       `- Build: community build ${BUILD} (upstream ${VERSION})`,
       `- Where: ${document.getElementById("wp-occt") ? "the downloaded jumpstart-3d.html file" : "the website"}`, // the single file embeds the engine
       `- Browser: ${browserName()}`,
@@ -127,7 +127,7 @@ export function initReport(app) {
     refresh();
     back.append(modal);
     document.body.append(back);
-    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back.remove(); } }); // jumpstart-3d: closing the dialog must not change the selection or sketch tool
+    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back.remove(); } }); // closing the dialog must not change the selection or sketch tool
     modal.querySelector(".xbtn").focus();
   };
 

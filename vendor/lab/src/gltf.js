@@ -1,4 +1,4 @@
-// jumpstart-3d: glTF export (.glb, binary glTF 2.0). Pure: takes the mesh data the OBJ and 3MF exporters read, touches no app state.
+// glTF export (.glb, binary glTF 2.0). Pure: takes the mesh data the OBJ and 3MF exporters read, touches no app state.
 // One mesh and one node per body, one material per body (base colour), positions + normals + triangle indices in a single buffer.
 // The app is millimetres with Z up; glTF is metres with Y up, so every point goes (x, y, z) mm -> (x, z, -y) / 1000.
 const MM = 0.001;
@@ -11,7 +11,7 @@ const factor = (hex) => {
 
 // parts: [{ name, color, matrix (16 numbers, column-major, as three.js stores them), vertices, normals, triangles }]
 export function glbBytes(parts, title) {
-  const json = { asset: { version: "2.0", generator: "JumpStart 3D", extras: { units: "metres", sourceUnits: "millimetres", scaleFromSource: MM, upAxis: "Y (the app's Z axis becomes Y)", title: String(title || "design") } }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [] };
+  const json = { asset: { version: "2.0", generator: "Partwise CAD", extras: { units: "metres", sourceUnits: "millimetres", scaleFromSource: MM, upAxis: "Y (the app's Z axis becomes Y)", title: String(title || "design") } }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [] };
   const chunks = [];
   let len = 0;
   const view = (data, target) => {

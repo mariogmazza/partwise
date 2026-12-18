@@ -1,4 +1,4 @@
-// jumpstart-3d: direct edit. Point at a finished sketch's shape and it lights up: a click opens Extrude on it, a drag pulls it up or
+// direct edit. Point at a finished sketch's shape and it lights up: a click opens Extrude on it, a drag pulls it up or
 // down at once (a shape drawn on a body, pulled down, cuts it), a double-click still opens the sketch. The two modes' idle handlers call in here; the Extrude
 // panel itself (advanced.js, extrudeCmd) does the real work, so there is one Extrude path.
 const DRAG_PX = 4; // a press must move this far before it counts as a drag

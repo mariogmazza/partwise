@@ -15,7 +15,8 @@ import { useSimpleMode } from "@/lib/useSimpleMode";
 export function GuideHelpLink({ chapter, section, className = "", iconSize = 18, strokeWidth = 2 }: { chapter?: GuideChapter; section?: GuideSection; className?: string; iconSize?: number; strokeWidth?: number }) {
   const language = useLanguage();
   // The guide leads out of the program, to chapters with videos and links (#695).
-  if (useSimpleMode()) return null;
+  // Partwise ships without the separate online guide, so no link leads out.
+  if (useSimpleMode() || (true as boolean)) return null;
   return (
     <a
       className={`guide-help-link ${className}`.trim()}

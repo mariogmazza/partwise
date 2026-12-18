@@ -106,9 +106,9 @@ export function initProjector(app) {
     try { w = window.open("", "jumpstart3d-projector", "popup,width=960,height=600"); } catch (e) { w = null; }
     if (!w) { app.toast("The projector window was blocked. Allow pop-ups for this page, then press the projector button again.", "err"); return; }
     let doc;
-    try { doc = w.document; doc.body; } catch (e) { try { w.close(); } catch (e2) {} app.toast("This page isn't allowed to control a second window here. Open JumpStart 3D in its own browser tab and try again.", "err"); return; }
+    try { doc = w.document; doc.body; } catch (e) { try { w.close(); } catch (e2) {} app.toast("This page isn't allowed to control a second window here. Open Partwise CAD in its own browser tab and try again.", "err"); return; }
     win = w;
-    doc.title = "JumpStart 3D · Projector";
+    doc.title = "Partwise CAD · Projector";
     doc.documentElement.style.cssText = "height:100%;background:#000";
     doc.body.innerHTML = "";
     doc.body.style.cssText = "margin:0;height:100%;overflow:hidden;background:#000;cursor:default;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif";
@@ -117,7 +117,7 @@ export function initProjector(app) {
     doc.body.append(canvas);
     hint = doc.createElement("div");
     hint.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(560px,90vw);padding:10px 16px;border-radius:10px;background:rgba(40,44,52,.88);color:#fff;text-align:center;transition:opacity .4s;pointer-events:none";
-    hint.innerHTML = "<b>JumpStart 3D Projector</b><br>Drag this window onto the projector or second screen, then <b>double-click</b> (or press <b>F</b>) for full screen.";
+    hint.innerHTML = "<b>Partwise CAD Projector</b><br>Drag this window onto the projector or second screen, then <b>double-click</b> (or press <b>F</b>) for full screen.";
     doc.body.append(hint);
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });

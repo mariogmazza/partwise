@@ -1,5 +1,5 @@
 // Pipe (a round, square or triangular section along sketch curves or body edges, solid
-// or hollow) and Coil (a helix body: springs, threads-to-print, spirals), as in Fusion 360.
+// or hollow) and Coil (a helix body: springs, threads-to-print, spirals).
 import * as THREE from "three";
 import { store, findBody, findSketch, nextSeq, IDENTITY, pathChain } from "./store.js";
 import { el, uid, nextColor } from "./util.js";
@@ -333,7 +333,7 @@ export function initPipeCoil(app, X) {
         body.append(row("Distance", app.numField({ value: st.dist, id: "pp-dist", min: 0.01, max: 1, step: 0.05, live: true, onCommit: (v) => { const was = st.dist < 1; st.dist = Math.min(1, Math.max(0.01, v)); refresh(was !== st.dist < 1); } }), "pp-dist"));
         if (st.dist < 1) body.append(el("label", { class: "check" }, el("input", { type: "checkbox", id: "pp-flip", checked: st.flip, onchange: (e) => { st.flip = e.target.checked; refresh(); } }), "Start from the other end"));
         opRow(body, st, editing);
-        body.append(el("div", { class: "hint", style: { padding: 0 } }, "Distance is the part of the path the pipe follows (0 to 1), as in Fusion 360. Click a face to run round its outer edge; Around a body follows a body's outline at a height (Offset pushes it out, or in when negative)."));
+        body.append(el("div", { class: "hint", style: { padding: 0 } }, "Distance is the part of the path the pipe follows (0 to 1). Click a face to run round its outer edge; Around a body follows a body's outline at a height (Offset pushes it out, or in when negative)."));
       },
       start() { scene.syncSketches(store.view); refresh(); },
       handler: {

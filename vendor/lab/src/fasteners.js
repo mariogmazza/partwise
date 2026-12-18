@@ -8,7 +8,7 @@ import { show } from "./teach.js";
 //   countersunk / set screws / inserts: the top is at z = 0 (flush) and the part goes down
 //   nuts, washers, rods: the part sits on z = 0 and goes up
 
-// jumpstart-3d: fasteners. JS3D.fastener (our page API, bottom of this file) needs the store and the unit helpers.
+// fasteners. JS3D.fastener (our page API, bottom of this file) needs the store and the unit helpers.
 import { store, nextSeq } from "./store.js";
 import { uid, fmt } from "./util.js";
 import { getUnit } from "./units.js";
@@ -51,7 +51,7 @@ for (const [name, r] of Object.entries(INCH_RAW)) {
   };
 }
 
-// jumpstart-3d: fasteners. Inch fine (UNF) sizes too, with their diameter's UNC head and nut sizes.
+// fasteners. Inch fine (UNF) sizes too, with their diameter's UNC head and nut sizes.
 for (const [name, unc, tpi] of [["#10-32", "#10-24", 32], ['1/4"-28', '1/4"-20', 28], ['5/16"-24', '5/16"-18', 24], ['3/8"-24', '3/8"-16', 24], ['1/2"-20', '1/2"-13', 20]]) INCH[name] = { ...INCH[unc], p: IN / tpi };
 for (const k of Object.keys(INCH).sort((a, b) => INCH[a].d - INCH[b].d || INCH[b].p - INCH[a].p)) { const v = INCH[k]; delete INCH[k]; INCH[k] = v; } // fine after coarse, by diameter
 // end jumpstart-3d
@@ -72,7 +72,7 @@ export const FASTENER_KINDS = [
   { id: "insert", label: "Heat-set insert (for 3D prints)", group: "Inserts & pins", thread: "int", metricOnly: true },
   { id: "dowel", label: "Dowel pin", group: "Inserts & pins", len: true, thread: null },
 ];
-// jumpstart-3d: fasteners. A tap cutter: a threaded rod marked as a hole, to cut a threaded hole into a part (always threaded).
+// fasteners. A tap cutter: a threaded rod marked as a hole, to cut a threaded hole into a part (always threaded).
 FASTENER_KINDS.push({ id: "cutter", label: "Tap cutter (threaded hole)", group: "Bolts & screws", len: true, thread: "cut" });
 export const kindOf = (id) => FASTENER_KINDS.find((k) => k.id === id) || FASTENER_KINDS[0];
 export function sizesFor(kind, std) {
@@ -130,7 +130,7 @@ export function fastenerPart(kindId, std, size, length, opts = {}) {
   if (!s) throw new Error(`Pick a size, got ${show(size)}. Use a listed fastener size such as M8.`);
   const kind = kindOf(kindId);
   const L = Math.max(0.5, +length || defaultLength(kindId, std, size));
-  const thread = (!!opts.threads && !!kind.thread) || kind.thread === "cut"; // jumpstart-3d: fasteners (a tap cutter is always threaded)
+  const thread = (!!opts.threads && !!kind.thread) || kind.thread === "cut"; // fasteners (a tap cutter is always threaded)
   const clear = opts.clear || 0;
   const lenLabel = std === "inch" ? fmtInch(L / IN) : r6(L) + " mm";
   const steel = "#a9b1ba", dark = "#3d4248", brass = "#c9a24a", zinc = "#c7ccd2";
@@ -248,7 +248,7 @@ export function fastenerPart(kindId, std, size, length, opts = {}) {
       name = `Dowel pin ${r6(s.d)} x ${lenLabel}`; color = steel;
       break;
     }
-    // jumpstart-3d: fasteners. The tap cutter goes down from z = 0 into what it sits on. A thinner cutter would make a tighter hole,
+    // fasteners. The tap cutter goes down from z = 0 into what it sits on. A thinner cutter would make a tighter hole,
     // so the print offset widens the cutter instead (its radius by the offset, at most 0.15 pitch) and its thread has none.
     case "cutter": {
       const dia = s.d + 2 * Math.min(Math.abs(clear), 0.15 * s.p);
@@ -260,7 +260,7 @@ export function fastenerPart(kindId, std, size, length, opts = {}) {
     // end jumpstart-3d
     default: throw new Error(`Unknown part, got ${show(kindId)}. Pick a listed fastener kind.`);
   }
-  // jumpstart-3d: fasteners. Left-hand threads; and a modeled inside thread is cut from the ISO minor diameter (D1 = d - 1.0825 P),
+  // fasteners. Left-hand threads; and a modeled inside thread is cut from the ISO minor diameter (D1 = d - 1.0825 P),
   // as the Thread feature's ISO profile expects (kernel.js threadGroove), so Print offset None fits a bolt exactly.
   if (opts.left) for (const m of node.mods) if (m.t === "thread") m.left = true;
   if (thread && kind.thread === "int") for (const c of node.children) if (c.hole && c.node.kind === "cylinder" && c.node.p.w === r6(s.d)) c.node.p.w = c.node.p.d = r6(s.d - 1.0825 * s.p);
@@ -268,7 +268,7 @@ export function fastenerPart(kindId, std, size, length, opts = {}) {
   // end jumpstart-3d
   return { node, name, color };
 }
-// jumpstart-3d: fasteners. The lowest point of a part's solid (hole children left out), in its own coordinates: a part never put on a
+// fasteners. The lowest point of a part's solid (hole children left out), in its own coordinates: a part never put on a
 // face is lifted by this to stand on the bed. Flipped children (heads, tips) reach down from their place by their height.
 export function partLowZ(node) {
   let low = Infinity;

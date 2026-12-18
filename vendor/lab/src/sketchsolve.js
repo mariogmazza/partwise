@@ -42,7 +42,7 @@ function buildTerms(sk, store) {
   for (const c of sk.cons || []) {
     const e1 = E.get(c.e1), e2 = E.get(c.e2), e = E.get(c.e), p = P.get(c.p);
     if (c.t === "origin") { if (p) add(c, [c.p], () => [p.x, p.y], 2); continue; }
-    if (c.t === "fixed") { if (p && Number.isFinite(c.x) && Number.isFinite(c.y)) add(c, [c.p], () => [p.x - c.x, p.y - c.y], 2); continue; } // jumpstart-3d: fixed constraint (a hand-edited file may lack x or y)
+    if (c.t === "fixed") { if (p && Number.isFinite(c.x) && Number.isFinite(c.y)) add(c, [c.p], () => [p.x - c.x, p.y - c.y], 2); continue; } // fixed constraint (a hand-edited file may lack x or y)
     if (c.t === "horizontal" || c.t === "vertical") {
       const ends = c.p1 ? [c.p1, c.p2] : e1 && isLine(e1) ? [e1.a, e1.b] : null;
       if (!ends || !P.has(ends[0]) || !P.has(ends[1])) continue;
@@ -256,7 +256,7 @@ function analyze(sk) {
   const vars = bindVars(sk, terms, P, fixed, true);
   let arcs = 0, rank = 0, rows = 0;
   const repeated = new Set();
-  // jumpstart-3d: fixed constraint. A Fixed pins where a point is; it is counted after the others, adds only the rows that are new, and never counts as a repeat (a rectangle with Horizontal and Vertical sides can have every corner fixed: 0 left, nothing redundant)
+  // fixed constraint. A Fixed pins where a point is; it is counted after the others, adds only the rows that are new, and never counts as a repeat (a rectangle with Horizontal and Vertical sides can have every corner fixed: 0 left, nothing redundant)
   const isFix = (t) => t.c && t.c.t === "fixed";
   for (const t of terms) if (t.c) { if (!isFix(t)) rows += t.n; if (!t.vars.length && !isFix(t)) repeated.add(t.c); }
   for (const ts0 of groupTerms(terms, vars.length)) {
@@ -297,7 +297,7 @@ export const conName = (c) => (c.t === "dim" ? DIM_NAMES[c.k] || "dimension" : c
 const andList = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]);
 const namesOf = (cons) => andList([...new Set(cons.map(conName))]);
 export const conNames = (sk, ids) => namesOf(sk.cons.filter((c) => ids.includes(c.id)));
-// jumpstart-3d: fixed constraint. A point that cannot be moved by hand: projected from a body, on the origin, or Fixed
+// fixed constraint. A point that cannot be moved by hand: projected from a body, on the origin, or Fixed
 export const isPinned = (sk, pid) => sk.ents.some((e) => e.proj && entIds(e).includes(pid)) || (sk.cons || []).some((c) => (c.t === "origin" || c.t === "fixed") && c.p === pid);
 export const conKey = (c) => JSON.stringify({ ...c, sg: undefined }); // a constraint as it was saved, without the angle sign a solve may add
 // why an edit was refused: ids = the constraints that no longer hold; was = Map(constraint id -> its JSON before the edit), to tell which one was just added or changed

@@ -1,4 +1,4 @@
-// jumpstart-3d: copies in a folder. Where the browser can pick a folder (Chrome and Edge on a computer),
+// copies in a folder. Where the browser can pick a folder (Chrome and Edge on a computer),
 // Your designs offers "Save copies into a folder…". Once chosen, every design is kept there as an
 // ordinary project file, a few seconds after editing stops and at once on Save, so clearing the
 // browser's site data does not lose work. The designs in IndexedDB stay the original; this only copies.

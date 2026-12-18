@@ -1,4 +1,4 @@
-// jumpstart-3d: import units. A closed mesh whose units are not in doubt (3MF, OBJ, STL of a normal size) comes in at once, without the
+// import units. A closed mesh whose units are not in doubt (3MF, OBJ, STL of a normal size) comes in at once, without the
 // "Import STL/3MF/OBJ" dialog. This file decides that, and shows the note that follows: the file name, the size, what was repaired, and three
 // small buttons (mm, cm, in) that read the file's numbers as another unit. The buttons rescale the body as ONE undo step; the body stays
 // centred and resting on the plate by itself (the kernel centres every imported mesh on the origin). The dialog stays for an open mesh,
@@ -25,7 +25,7 @@ const CSS = `
 @media (pointer: coarse) { .imp-toast button { min-height: 34px; min-width: 46px; } }
 `;
 
-export { importsAtOnce } from "./meshimport.js"; // jumpstart-3d: the dialog and Node tests share the same import decision.
+export { importsAtOnce } from "./meshimport.js"; // the dialog and Node tests share the same import decision.
 
 function repairs(rep) {
   const n = (v) => v.toLocaleString();

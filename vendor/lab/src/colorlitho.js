@@ -245,7 +245,7 @@ function stlBytes(list) {
 async function threeMF(parts, name, fils) {
   const enc = new TextEncoder(), num = (v) => +v.toFixed(4);
   const xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
-    `<metadata name="Title">${name.replace(/[<&>"]/g, "")}</metadata>`, '<metadata name="Application">JumpStart 3D</metadata>', "<resources>",
+    `<metadata name="Title">${name.replace(/[<&>"]/g, "")}</metadata>`, '<metadata name="Application">Partwise CAD</metadata>', "<resources>",
     '<basematerials id="1">' + parts.map((p) => `<base name="${p.name}" displaycolor="${p.color.toUpperCase()}FF"/>`).join("") + "</basematerials>"];
   // centred on the plate, standing on it
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -280,7 +280,7 @@ function readMe(m, name) {
     "3MF: one object with a part per filament. Orca Slicer and Bambu Studio set each part's filament for you; in other slicers give each part its filament (they are named).",
     "STL files: load them all at once as one object with several parts (answer Yes when asked), then give each part its filament.",
     "Print flat, 100% infill, 2 walls, no ironing, with the plate side on the bed. Give it plenty of light from behind (a white LED panel is best).",
-    "", "Made with JumpStart 3D Color Lithophane Studio."].join("\n");
+    "", "Made with Partwise CAD Color Lithophane Studio."].join("\n");
 }
 
 // ------------------------------------------------------------------ the studio

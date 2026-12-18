@@ -1,46 +1,46 @@
 // Saving designs (account storage when available, plus this browser), export and import.
-import { isSafeThumb } from "./safeurl.js"; // jumpstart-3d: thumbnails must be embedded images
+import { isSafeThumb } from "./safeurl.js"; // thumbnails must be embedded images
 import { store, newDoc, IDENTITY, resolveNode } from "./store.js";
 import { CONVERT } from "./convertmode.js";
 import { fullMeshAssets } from "./fullmesh.js";
 import { translateMeshMatrix } from "./fullmeshview.js";
 import { el, uid, debounce, makeZip, fmt } from "./util.js";
-import { handOff } from "./sendslicer.js"; // jumpstart-3d: send to slicer
+import { handOff } from "./sendslicer.js"; // send to slicer
 import { ICON } from "./icons.js";
 import { initRecovery } from "./recovery.js";
-import { openProjectStore } from "./projstore.js"; // jumpstart-3d: designs storage
-import { hasPendingAssetKey, isPlainMesh, meshRefs, prepareMeshAssets, pruneAssets } from "./meshstore.js"; // jumpstart-3d: portable asset tables
-import { initFolder } from "./folder.js"; // jumpstart-3d: copies in a folder
-import { glbBytes } from "./gltf.js"; // jumpstart-3d: glTF export
-import { initRemote } from "./remote.js"; // jumpstart-3d: remote
-import { embedActive } from "./embedmode.js"; // jumpstart-3d: a framed app is a temporary workspace
-import { triangleCodes, paintAttrs, PAINT_NS } from "./paint3mf.js"; // jumpstart-3d: painted 3MF
+import { openProjectStore } from "./projstore.js"; // designs storage
+import { hasPendingAssetKey, isPlainMesh, meshRefs, prepareMeshAssets, pruneAssets } from "./meshstore.js"; // portable asset tables
+import { initFolder } from "./folder.js"; // copies in a folder
+import { glbBytes } from "./gltf.js"; // glTF export
+import { initRemote } from "./remote.js"; // remote
+import { embedActive } from "./embedmode.js"; // a framed app is a temporary workspace
+import { triangleCodes, paintAttrs, PAINT_NS } from "./paint3mf.js"; // painted 3MF
 import { texturedMesh, textureSig } from "./scene.js";
-import { packMesh, unpackMesh, unpackBudget } from "./meshpack.js"; // jumpstart-3d: unpackBudget
-import { openBodyDrawing } from "./bodydrawing.js"; // jumpstart-3d: body drawing
+import { packMesh, unpackMesh, unpackBudget } from "./meshpack.js"; // unpackBudget
+import { openBodyDrawing } from "./bodydrawing.js"; // body drawing
 
 const LS_PREF = "workplane.pref.v1";
 
-// jumpstart-3d: built meshes from a project file belong to the one load of the design that file opened. They are matched by recipe,
+// built meshes from a project file belong to the one load of the design that file opened. They are matched by recipe,
 // so if they stayed, a later design with the same recipe (opened, made new, loaded by the agent or a link, even under the same id,
 // as JS3D.load(json, { keepId }) allows) would show, export and pack the first file's shape. seedFor() arms them for the next load,
 // which must be that design; every later load forgets them before anything is drawn: this wraps store.load once, so it runs ahead
 // of the scene's own load listener. seedFor() is the only way meshes are seeded (Open and convert mode).
-let seeds = { kernel: null, next: null }; // jumpstart-3d: next: the id of the one load the seeds are for, until that load runs
+let seeds = { kernel: null, next: null }; // next: the id of the one load the seeds are for, until that load runs
 const storeLoad = store.load;
 store.load = function (doc) {
-  if (seeds.kernel && seeds.next != null && seeds.next === (doc && doc.id)) seeds.next = null; // jumpstart-3d: the load they came with
-  else if (seeds.kernel) { const k = seeds.kernel; seeds = { kernel: null, next: null }; if (k.unseed) k.unseed(); } // jumpstart-3d: any other
+  if (seeds.kernel && seeds.next != null && seeds.next === (doc && doc.id)) seeds.next = null; // the load they came with
+  else if (seeds.kernel) { const k = seeds.kernel; seeds = { kernel: null, next: null }; if (k.unseed) k.unseed(); } // any other
   return storeLoad.apply(this, arguments);
 };
-async function unpackBuilt(j, kind) { // jumpstart-3d: a file's built meshes, unpacked within one budget for the whole file (meshpack.js LIMITS)
+async function unpackBuilt(j, kind) { // a file's built meshes, unpacked within one budget for the whole file (meshpack.js LIMITS)
   const list = [], budget = unpackBudget(kind);
   if (j && j.built && Array.isArray(j.built.items)) {
     for (const it of j.built.items) { try { list.push({ key: it.key, ms: it.ms, mesh: await unpackMesh(it.data, budget) }); } catch (e) {} }
   }
   return list;
 }
-// jumpstart-3d: rf4-convert. What is wrong with a project's bodies, or null: each needs a string id no other body has, a node with a
+// rf4-convert. What is wrong with a project's bodies, or null: each needs a string id no other body has, a node with a
 // type, and a placement m of 16 finite numbers (JSON reads 1e400 as Infinity). The checks JS3D.load makes (bridge.js), plus unique ids:
 // the scene keeps one view per id, so two bodies with one id would be one shape in the view and twice in a file.
 export function bodyProblem(doc) {
@@ -54,13 +54,13 @@ export function bodyProblem(doc) {
   }
   return null;
 }
-function seedFor(kernel, docId, list) { // jumpstart-3d: only this design's meshes, called right before the design is loaded
+function seedFor(kernel, docId, list) { // only this design's meshes, called right before the design is loaded
   if (!kernel || !kernel.seed) return;
   if (kernel.unseed) kernel.unseed();
   seeds = { kernel: null, next: null };
   if (!list.length) return;
   kernel.seed(list);
-  seeds = { kernel, next: docId }; // jumpstart-3d: armed for the load of docId that follows at once
+  seeds = { kernel, next: docId }; // armed for the load of docId that follows at once
 }
 
 const ls = {
@@ -70,22 +70,22 @@ const ls = {
 };
 
 export function initProjects(app) {
-  let loads = 0; store.on((k) => { if (k === "load") loads++; }); // jumpstart-3d: the delayed framing of a design is dropped once any other load has happened
+  let loads = 0; store.on((k) => { if (k === "load") loads++; }); // the delayed framing of a design is dropped once any other load has happened
   const $ = (id) => document.getElementById(id);
   let db = null, userId = null, downloads = null;
   let remoteOk = false;
-  let dirty = false, editedAt = 0; // jumpstart-3d: editedAt: when the last edit was made (the closing tab tells projstore.js, so an older delete cannot be mistaken for a later one)
-  let opened = { id: null, at: 0, rev: undefined }; // jumpstart-3d: designs storage. which design is open and the `_updated` and `rev` (list entry, see projstore.js) of the copy it was read from or last saved as
+  let dirty = false, editedAt = 0; // editedAt: when the last edit was made (the closing tab tells projstore.js, so an older delete cannot be mistaken for a later one)
+  let opened = { id: null, at: 0, rev: undefined }; // designs storage. which design is open and the `_updated` and `rev` (list entry, see projstore.js) of the copy it was read from or last saved as
   let revs = 0;
-  // jumpstart-3d: designs storage. Designs and the list live in projstore.js (IndexedDB, or localStorage where that fails);
+  // designs storage. Designs and the list live in projstore.js (IndexedDB, or localStorage where that fails);
   // the version counters and the last-open id stay in localStorage because they are read synchronously.
   let saving = 0, started = false, openGate;
   const startGate = new Promise((r) => { openGate = r; }); // resume the last design before saving or upgrading the connection
   const ps = openProjectStore({ upgradeAfter: startGate });
-  ps.onKept((name) => app.toast(`Saved your edits. Kept "${name}" in Your designs.`)); // jumpstart-3d: another tab's version was displaced by a save; it is kept under this name
+  ps.onKept((name) => app.toast(`Saved your edits. Kept "${name}" in Your designs.`)); // another tab's version was displaced by a save; it is kept under this name
   const revOf = async (id) => { try { const e = await ps.entry(id); return (e && e.rev) || undefined; } catch (e) { return undefined; } }; // read before the document: a save in between then shows up as a conflict, never hides one
-  const mirror = initFolder({ ps, toast: (m, k) => app.toast(m, k), fileSafe: (t) => fileSafe(t) }); // jumpstart-3d: copies in a folder
-  const remote = initRemote({ ps, thumbnail, toast: (m, k) => app.toast(m, k), fileSafe: (t) => fileSafe(t), open: (id) => open(id) }); // jumpstart-3d: remote
+  const mirror = initFolder({ ps, toast: (m, k) => app.toast(m, k), fileSafe: (t) => fileSafe(t) }); // copies in a folder
+  const remote = initRemote({ ps, thumbnail, toast: (m, k) => app.toast(m, k), fileSafe: (t) => fileSafe(t), open: (id) => open(id) }); // remote
   const stateEl = $("savestate");
   const setState = (t) => { stateEl.textContent = t; };
 
@@ -93,7 +93,7 @@ export function initProjects(app) {
   async function capabilities() {
     const c = window.claude;
     if (!c || !c.use) return;
-    if (embedActive()) { downloads = await c.use("downloads").catch(() => null); return; } // jumpstart-3d: inside a frame, no account designs either (Max, 2026-11-14); exports still download
+    if (embedActive()) { downloads = await c.use("downloads").catch(() => null); return; } // inside a frame, no account designs either (Max, 2026-11-14); exports still download
     const [d, u, dl] = await Promise.all([c.use("db").catch(() => null), c.use("user").catch(() => null), c.use("downloads").catch(() => null)]);
     downloads = dl;
     if (d && u) {
@@ -104,7 +104,7 @@ export function initProjects(app) {
   const col = () => db.collection(`data/users/${userId}/projects`);
 
   // ---------------------------------------------------------------- index
-  const getDoc = (id) => ps.getDoc(id).catch(() => null); // jumpstart-3d: unreadable designs are skipped by local loads
+  const getDoc = (id) => ps.getDoc(id).catch(() => null); // unreadable designs are skipped by local loads
   async function listAll() {
     const map = new Map((await ps.list()).map((p) => [p.id, { ...p, where: "local" }]));
     if (remoteOk) {
@@ -150,13 +150,13 @@ export function initProjects(app) {
       return c.toDataURL("image/jpeg", 0.72);
     } catch (e) { return null; }
   }
-  function record(noThumb) { // jumpstart-3d: designs storage. capture the document and list entry (the tab closing skips the thumbnail)
+  function record(noThumb) { // designs storage. capture the document and list entry (the tab closing skips the thumbnail)
     const doc = store.doc, updated = Date.now();
-    return [doc.id, { ...doc, _updated: updated }, { id: doc.id, name: doc.name, ver: doc.ver || 0, mode: doc.mode, updated, rev: ps.tab + ":" + ++revs, thumb: noThumb ? null : thumbnail() }]; // jumpstart-3d: projstore separates the mesh bytes before stringifying
+    return [doc.id, { ...doc, _updated: updated }, { id: doc.id, name: doc.name, ver: doc.ver || 0, mode: doc.mode, updated, rev: ps.tab + ":" + ++revs, thumb: noThumb ? null : thumbnail() }]; // projstore separates the mesh bytes before stringifying
   }
   async function saveRemote(doc, thumb, updated) {
     if (!remoteOk) return false;
-    const data = JSON.stringify(pruneAssets(doc)); // jumpstart-3d: account copies embed used assets
+    const data = JSON.stringify(pruneAssets(doc)); // account copies embed used assets
     if (data.length > 240000) { remoteNote = "too big for your account storage"; return false; }
     try {
       await col().doc(doc.id).set({ name: doc.name, ver: doc.ver || 0, mode: doc.mode || "beginner", updated, thumb: thumb || "", data });
@@ -165,8 +165,8 @@ export function initProjects(app) {
   }
   let remoteNote = "";
   async function saveNow() { return (await save()).local; }
-  let failToasted = false; // jumpstart-3d: one error toast for a run of failed autosaves; a Save click (loud) always gets its own
-  // jumpstart-3d: offer the failed design's self-contained file even if the user has since switched designs.
+  let failToasted = false; // one error toast for a run of failed autosaves; a Save click (loud) always gets its own
+  // offer the failed design's self-contained file even if the user has since switched designs.
   const failedMeshDocs = new Set();
   function meshSaveFailed(doc, loud = false) {
     if (!loud && failedMeshDocs.has(doc.id)) return;
@@ -175,21 +175,21 @@ export function initProjects(app) {
       { label: "Download", run: () => downloadProject(store.doc.id === doc.id ? store.doc : doc) });
   }
   async function save(loud) {
-    saving++; // jumpstart-3d: designs storage (the whole block up to the remote save)
+    saving++; // designs storage (the whole block up to the remote save)
     let updated = null, doc, thumb;
     try {
       await startGate;
-      // jumpstart-3d: embed scratch
+      // embed scratch
       if (app.embed && app.embed.isScratch(store.doc.id)) return { local: false, any: false };
       doc = store.doc;
       const r = record(); // taken after the wait, so the resumed design is saved, never the blank one
       thumb = r[2].thumb;
       dirty = false;
       // the last argument is read when the write runs: what these edits started from (see `displaced` in projstore.js)
-      if (await ps.put(r[0], r[1], r[2], () => (opened.id === r[0] ? opened : null))) { if (store.doc.id === r[0]) opened = { id: r[0], at: r[2].updated, rev: r[2].rev }; if (r[0] !== unproven) ls.set(LS_PREF + ".last", r[0]); updated = r[2].updated; mirror.soon(); } // jumpstart-3d: copies in a folder (soon: not awaited)
+      if (await ps.put(r[0], r[1], r[2], () => (opened.id === r[0] ? opened : null))) { if (store.doc.id === r[0]) opened = { id: r[0], at: r[2].updated, rev: r[2].rev }; if (r[0] !== unproven) ls.set(LS_PREF + ".last", r[0]); updated = r[2].updated; mirror.soon(); } // copies in a folder (soon: not awaited)
       else dirty = true; // not stored: the next edit tries again, and closing the tab still keeps a rescue copy
     } finally { saving--; }
-    // jumpstart-3d: account storage cannot stand in for a failed browser mesh save.
+    // account storage cannot stand in for a failed browser mesh save.
     const meshFailed = !updated && Object.values(pruneAssets(doc).assets || {}).some((a) => a?.kind === "mesh");
     if (meshFailed) meshSaveFailed(doc, loud);
     if (updated) failedMeshDocs.delete(doc.id);
@@ -200,22 +200,22 @@ export function initProjects(app) {
       any = any || ok;
       setState(ok ? "Saved" : updated ? `Saved in this browser (${remoteNote})` : "Not saved");
     } else setState(updated ? "Saved in this browser" : "Couldn't save: browser storage is full or blocked. Export a project file instead.");
-    // jumpstart-3d: the status label is hidden on narrower windows, so a failed save also gets a toast
+    // the status label is hidden on narrower windows, so a failed save also gets a toast
     if (any) failToasted = false;
     else if (loud || !failToasted) { app.toast("Couldn't save in this browser. Export a project file now.", "err"); failToasted = true; }
-    return { local: !!updated, any }; // jumpstart-3d: backup (local: did the write fit?)
+    return { local: !!updated, any }; // backup (local: did the write fit?)
   }
   const saveSoon = debounce(saveNow, 1200);
 
-  // jumpstart-3d: designs storage. A slow IndexedDB took over from localStorage. The open design may have been read from an
+  // designs storage. A slow IndexedDB took over from localStorage. The open design may have been read from an
   // older copy than the one IndexedDB holds (a design moved over on an earlier visit leaves its old copy behind), and a save
   // that failed meanwhile (localStorage full) was never retried.
   ps.onSwitch(async () => {
-    // jumpstart-3d: embed scratch
+    // embed scratch
     if (app.embed && app.embed.isScratch(store.doc.id)) return;
     const rev = await revOf(store.doc.id);
     const cur = await getDoc(store.doc.id);
-    // jumpstart-3d: embed scratch
+    // embed scratch
     if (app.embed && app.embed.isScratch(store.doc.id)) return;
     const newer = cur && opened.id === store.doc.id && (cur._updated || 0) > opened.at;
     // this tab saved the design on localStorage, IndexedDB holds another version and the copy did not keep ours: do not open the other one over it; the write keeps it as "(before fallback)"
@@ -240,7 +240,7 @@ export function initProjects(app) {
   const versionName = (doc = store.doc, v = verOf(doc)) => (doc.name || "Untitled") + (v ? " v" + v : "");
   function bumpVersion() {
     const doc = store.doc, v = verOf(doc) + 1;
-    // jumpstart-3d: embed scratch
+    // embed scratch
     if (app.embed && app.embed.isScratch(doc.id)) return doc.ver || 0;
     doc.ver = v;
     if (store.view && store.view !== doc) store.view.ver = v;
@@ -260,11 +260,11 @@ export function initProjects(app) {
   // The text of a project file. Bodies that took 10 s or more to build (spiral cuts, many offset
   // curved faces) go in with their built shape, so the file opens at once on any computer.
   async function projectFileText(doc = store.doc) {
-    const out = { app: "jumpstart-3d", version: 1, doc: pruneAssets(doc) }; // jumpstart-3d: project files embed only used assets
+    const out = { app: "jumpstart-3d", version: 1, doc: pruneAssets(doc) }; // project files embed only used assets
     try {
       const { resolveNode, bodyKey } = await import("./store.js");
       const keys = [];
-      const q = app.kernel && app.kernel.quality > 1 ? "@q" + app.kernel.quality : ""; // jumpstart-3d: mesh detail (scene.js keys carry it)
+      const q = app.kernel && app.kernel.quality > 1 ? "@q" + app.kernel.quality : ""; // mesh detail (scene.js keys carry it)
       // Embedded mesh bytes already carry plain imports. Pending hashes have page-local keys.
       for (const b of doc.bodies || []) {
         if (isPlainMesh(b.node)) continue;
@@ -283,24 +283,24 @@ export function initProjects(app) {
     return JSON.stringify(out, null, 1);
   }
   async function saveVersion() {
-    // jumpstart-3d: embed scratch
+    // embed scratch
     if (app.embed && app.embed.isScratch(store.doc.id)) return false;
     const v = bumpVersion();
-    if (!(await save(true)).any) return false; // jumpstart-3d: failed save: the error toast is already up, no "Saved as"
-    mirror.now(); // jumpstart-3d: copies in a folder (not awaited)
+    if (!(await save(true)).any) return false; // failed save: the error toast is already up, no "Saved as"
+    mirror.now(); // copies in a folder (not awaited)
     app.onSaved && app.onSaved(v);
     if (saveDownloads()) {
       const fn = safeName() + ".json";
       app.toast(`Saved as "${versionName(store.doc, v)}" and downloaded ${fn}`);
-      await downloadProject(store.doc, fn); // jumpstart-3d: shared project download
+      await downloadProject(store.doc, fn); // shared project download
     } else app.toast(`Saved as "${versionName(store.doc, v)}"`);
     return v;
   }
 
   // ---------------------------------------------------------------- crash recovery
   const rec = initRecovery({
-    getDoc: () => app.embed && app.embed.isScratch(store.doc.id) ? null : store.doc, // jumpstart-3d: embed scratch
-    meshStore: ps, meshSaveFailed, // jumpstart-3d: recovery and project saves share mesh bytes
+    getDoc: () => app.embed && app.embed.isScratch(store.doc.id) ? null : store.doc, // embed scratch
+    meshStore: ps, meshSaveFailed, // recovery and project saves share mesh bytes
     toast: (m, k) => app.toast(m, k),
     restore: (doc, asCopy, name) => {
       if (asCopy) {
@@ -315,7 +315,7 @@ export function initProjects(app) {
   app.recovery = rec;
   // the Autosave button in the top bar
   const asBtn = $("btn-autosave");
-  // jumpstart-3d: the button says what it is: the design is saved after every change anyway, this only keeps extra crash copies (Grok review).
+  // the button says what it is: the design is saved after every change anyway, this only keeps extra crash copies (Grok review).
   // The visible label stays as short as "Autosave: Off" (the Original top bar is one row only just); the full name is in the aria-label and tooltip.
   asBtn.title = "Your design is already saved in this browser after every change. Crash recovery keeps extra copies you can go back to.";
   const showAutosave = () => { asBtn.textContent = rec.enabled ? "Recovery: On" : "Recovery: Off"; asBtn.setAttribute("aria-label", rec.enabled ? "Crash recovery: On" : "Crash recovery: Off"); asBtn.setAttribute("aria-pressed", rec.enabled ? "true" : "false"); };
@@ -372,10 +372,10 @@ export function initProjects(app) {
     ls.set(LS_PREF + ".last", id);
     setState("Saved");
     app.vp.setView("home", app.scene.allBox().isEmpty() ? null : app.scene.allBox());
-    const gen = loads; setTimeout(() => { if (gen !== loads) return; const b = app.scene.allBox(); if (!b.isEmpty()) app.vp.fit(b); }, 900); // jumpstart-3d: only the latest load's
+    const gen = loads; setTimeout(() => { if (gen !== loads) return; const b = app.scene.allBox(); if (!b.isEmpty()) app.vp.fit(b); }, 900); // only the latest load's
     return true;
   }
-  // jumpstart-3d: share link. A design opened from a link becomes the one a reload reopens only after it has built without an error,
+  // share link. A design opened from a link becomes the one a reload reopens only after it has built without an error,
   // so a design that stalls or breaks the engine is not reopened (and stalls it again) on the next load.
   let unproven = null;
   function proveShared(id) {
@@ -386,7 +386,7 @@ export function initProjects(app) {
       clearInterval(timer); unproven = null; ls.set(LS_PREF + ".last", id);
     }, 400);
   }
-  // jumpstart-3d: share link. Adds a checked design from a share link as a NEW design (own id, version 0, own creation time) and opens it.
+  // share link. Adds a checked design from a share link as a NEW design (own id, version 0, own creation time) and opens it.
   // The open design is saved first and stays as it is; nothing is replaced until the new one is safely stored. Returns "ok", "save-failed"
   // (the open design could not be saved: nothing happens), "stale" (the person changed designs while this waited: nothing happens),
   // "storage" (the new design could not be stored: the open one stays) or "chisel" (Chisel keeps its own copy of the open design).
@@ -418,22 +418,22 @@ export function initProjects(app) {
     if (app.command) app.command.cancel();
     app.exitSketch();
     store.load(doc || newDoc("Untitled", mode));
-    // jumpstart-3d: embed scratch
+    // embed scratch
     const saved = !(app.embed && app.embed.isScratch(store.doc.id)) && saveNow();
-    const b = app.scene.allBox(); app.vp.setView("home", b.isEmpty() ? null : b); // jumpstart-3d: frame shapes already built, like open()
+    const b = app.scene.allBox(); app.vp.setView("home", b.isEmpty() ? null : b); // frame shapes already built, like open()
     return saved;
   }
 
   // ---------------------------------------------------------------- designs modal
   async function openModal() {
-    const opener = document.activeElement; // jumpstart-3d: focus goes back here when the dialog closes
+    const opener = document.activeElement; // focus goes back here when the dialog closes
     const back = el("div", { class: "modal-back", onclick: (e) => { if (e.target === back) close(); } });
     const grid = el("div", { class: "projgrid" }, el("div", { class: "empty" }, "Loading…"));
     const where = (remoteOk ? "Designs are saved to your account and in this browser." : "Designs are saved in this browser. Export a project file to keep a copy elsewhere, or back up every design into one file below.") + " Each design opens in the mode you last used it in; switch any time with the Beginner / Advanced buttons.";
     const modal = el("div", { class: "modal", role: "dialog", "aria-label": "Your designs" },
       el("header", {}, el("h2", {}, "Your designs"), el("button", { class: "btn", id: "btn-sample", title: "Open an example design to explore (a copy you can change)", onclick: () => { close(); createNew(app.mode === "advanced" ? sampleAdvanced() : sampleBeginner()); } }, "Open a sample"), el("button", { class: "btn", id: "btn-tut-from-designs", title: "Step-by-step projects", onclick: () => { close(); app.tutorials && app.tutorials.open(); } }, "Tutorials"), el("button", { class: "btn", id: "btn-autosaves", title: "Copies kept while you work, for getting back lost changes", onclick: () => { close(); rec.openHistory(); } }, "Autosaves…"), el("button", { class: "xbtn", "aria-label": "Close", html: ICON.close, onclick: () => close() })),
       el("div", { class: "mbody" }, el("p", { class: "hint", style: { margin: "0 0 12px", color: "var(--ink-3)" } }, where),
-        el("div", { class: "backup-row" }, // jumpstart-3d: backup
+        el("div", { class: "backup-row" }, // backup
           canShareBackup() ? el("button", { class: "btn", id: "btn-backup-share", title: "Share a backup of every design", onclick: () => backupAll(true) }, "Back up") : null,
           el("button", { class: "btn", id: "btn-backup", title: "Save every design in this browser into one file", onclick: () => backupAll() }, "Back up all designs…"),
           el("button", { class: "btn", id: "btn-restore", title: "Add the designs from a backup file; nothing here is deleted or overwritten", onclick: () => pick.click() }, "Restore from backup…"),
@@ -441,12 +441,12 @@ export function initProjects(app) {
     back.append(modal);
     document.body.append(back);
     const close = () => { back.remove(); try { if (opener && opener !== document.body && opener.isConnected) opener.focus(); } catch (e) {} };
-    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }); // jumpstart-3d: stopped here, so the same Escape does not also clear the selection or change the tool (as the share-link dialog does)
-    modal.querySelector(".xbtn").focus(); // jumpstart-3d: focus inside so Escape closes it, as in About and Shortcuts
-    remote.tabs(modal.querySelector(".mbody"), close); // jumpstart-3d: remote
+    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }); // stopped here, so the same Escape does not also clear the selection or change the tool (as the share-link dialog does)
+    modal.querySelector(".xbtn").focus(); // focus inside so Escape closes it, as in About and Shortcuts
+    remote.tabs(modal.querySelector(".mbody"), close); // remote
     await saveNow();
-    const fr = await mirror.row(); if (fr) grid.before(fr); // jumpstart-3d: copies in a folder
-    const nr = app.backupNudge && app.backupNudge.row(); if (nr) grid.before(nr); // jumpstart-3d: backup reminder
+    const fr = await mirror.row(); if (fr) grid.before(fr); // copies in a folder
+    const nr = app.backupNudge && app.backupNudge.row(); if (nr) grid.before(nr); // backup reminder
     const list = await listAll();
     grid.innerHTML = "";
     grid.append(el("div", { class: "newcards" },
@@ -469,7 +469,7 @@ export function initProjects(app) {
       delBtn.onclick = () => {
         const confirmRow = el("div", { class: "confirm-row" }, "Delete for good?",
           el("button", { class: "btn danger", style: { padding: "3px 8px" }, onclick: async () => {
-            await ps.del(p.id); // jumpstart-3d: designs storage
+            await ps.del(p.id); // designs storage
             if (remoteOk) { try { await col().doc(p.id).delete(); } catch (e) {} }
             card.remove();
             if (p.id === store.doc.id) { close(); createNew(null, store.doc.mode); }
@@ -478,7 +478,7 @@ export function initProjects(app) {
         acts.replaceWith(confirmRow);
       };
       acts.append(delBtn);
-      // jumpstart-3d: the Architect tag label is added to the mode tag below
+      // the Architect tag label is added to the mode tag below
       card.append(th, el("div", { class: "meta" }, el("b", {}, (p.name || "Untitled") + (p.ver ? " v" + p.ver : "")), el("span", {}, when + (p.where === "account" ? " · account" : "")), p.mode ? el("span", { class: "tag " + p.mode }, p.mode === "advanced" ? "Advanced" : p.mode === "chisel" ? "Chisel" : p.mode === "arch" ? "Architect" : "Beginner") : null), acts);
       grid.append(card);
     }
@@ -488,14 +488,14 @@ export function initProjects(app) {
   // Model files (.stl, .3mf) download as they are from the standalone file. Inside claude.ai
   // the save dialog only accepts some file types, so there they come wrapped in a .zip.
   async function offerModel(filename, bytes) {
-    if (!downloads) return (await offer(filename, bytes)) ? "file" : false; // jumpstart-3d: send to slicer
-    try { await downloads.save({ filename, data: new Blob([bytes]) }); return "file"; } // jumpstart-3d: send to slicer
+    if (!downloads) return (await offer(filename, bytes)) ? "file" : false; // send to slicer
+    try { await downloads.save({ filename, data: new Blob([bytes]) }); return "file"; } // send to slicer
     catch (e) {
-      if (e && e.code === "declined") return false; // jumpstart-3d: send to slicer
-      if (!e || (e.code !== "rejected_extension" && e.code !== "extension_not_enabled")) { app.toast("Couldn't save the file: " + ((e && e.message) || "unavailable"), "err"); return false; } // jumpstart-3d: send to slicer
+      if (e && e.code === "declined") return false; // send to slicer
+      if (!e || (e.code !== "rejected_extension" && e.code !== "extension_not_enabled")) { app.toast("Couldn't save the file: " + ((e && e.message) || "unavailable"), "err"); return false; } // send to slicer
     }
-    app.toast("This view can't save ." + filename.split(".").pop() + " files directly, so it's inside a .zip. The downloaded JumpStart 3D file saves it unzipped.");
-    return (await offer(filename.replace(/\.[^.]+$/, "") + ".zip", makeZip([{ name: filename, data: bytes }]))) ? "zip" : false; // jumpstart-3d: send to slicer
+    app.toast("This view can't save ." + filename.split(".").pop() + " files directly, so it's inside a .zip. The downloaded Partwise CAD file saves it unzipped.");
+    return (await offer(filename.replace(/\.[^.]+$/, "") + ".zip", makeZip([{ name: filename, data: bytes }]))) ? "zip" : false; // send to slicer
   }
   // for other tools (the Notebook): save any file the same way
   app.offerFile = (filename, data) => offer(filename, data);
@@ -524,7 +524,7 @@ export function initProjects(app) {
   // file names keep the design's name as typed ("Lopez, Maria, Keychain v2.stl"); only characters
   // that files can't have are left out
   const fileSafe = (t) => t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "").replace(/\s+/g, " ").trim().replace(/^\.+/, "");
-  const safeName = (doc = store.doc) => fileSafe(versionName(doc)) || "design"; // jumpstart-3d: a failed design may no longer be open when downloaded
+  const safeName = (doc = store.doc) => fileSafe(versionName(doc)) || "design"; // a failed design may no longer be open when downloaded
   // which bodies an export includes: the selection when there is one, otherwise everything shown
   let exportScope = "all";
   const selectedSolids = () => app.sel.map((id) => store.doc.bodies.find((b) => b.id === id)).filter((b) => b && !b.hole);
@@ -537,8 +537,8 @@ export function initProjects(app) {
   };
   function renderScope() {
     let box = $("export-scope");
-    // jumpstart-3d: send to slicer
-    if (!box) { box = el("div", { id: "export-scope", class: "exscope", role: "radiogroup", "aria-label": "Bodies to export" }); const first = menu.querySelector('button[data-act="slicer"]') || menu.querySelector('button[data-act="stl"]'); if (first) first.before(box, el("hr")); else menu.prepend(box, el("hr")); } // jumpstart-3d: import in the file menu (the picker sits just above the exports)
+    // send to slicer
+    if (!box) { box = el("div", { id: "export-scope", class: "exscope", role: "radiogroup", "aria-label": "Bodies to export" }); const first = menu.querySelector('button[data-act="slicer"]') || menu.querySelector('button[data-act="stl"]'); if (first) first.before(box, el("hr")); else menu.prepend(box, el("hr")); } // import in the file menu (the picker sits just above the exports)
     const nSel = selectedSolids().length, nAll = allSolids().length;
     box.innerHTML = "";
     box.append(el("div", { class: "exhead" }, "Bodies to export"));
@@ -567,11 +567,11 @@ export function initProjects(app) {
   let convertQ = null; // convert mode: the quality Class Quest asked for
   const exportQ = () => { let v = convertQ; if (!v) try { v = localStorage.getItem(EXPORT_Q_KEY); } catch (e) {} return EXPORT_Q.some((q) => q[0] === v) ? v : "fine"; };
   // the bodies to export with their print meshes: [{ b, data, m }]
-  // jumpstart-3d: scripting bridge. Bodies with the view's mesh for the byte writers.
+  // scripting bridge. Bodies with the view's mesh for the byte writers.
   const viewItems = (bodies) => bodies.map((b) => ({ b, v: app.scene.views.get(b.id) })).filter((x) => x.v && x.v.data).map(({ b, v }) => ({ b, data: v.data, m: v.group.matrix }));
-  async function exportItems(bodies = exportBodies()) { // jumpstart-3d: scripting bridge can supply bodies
+  async function exportItems(bodies = exportBodies()) { // scripting bridge can supply bodies
     const items = [];
-    for (const b of bodies) { // jumpstart-3d: use the supplied bodies
+    for (const b of bodies) { // use the supplied bodies
       const v = app.scene.views.get(b.id);
       if (v && v.data) items.push({ b, data: v.data, m: v.group.matrix });
     }
@@ -605,9 +605,9 @@ export function initProjects(app) {
     if (kept) app.toast(kept + (kept === 1 ? " body uses" : " bodies use") + " the view's mesh in this file.");
     return items;
   }
-  // jumpstart-3d: rf3-seed. the writers fill `written` (a Map, optional) with each body's id -> how many triangles with area it put in
+  // rf3-seed. the writers fill `written` (a Map, optional) with each body's id -> how many triangles with area it put in
   // the file, in the coordinates actually written; convert mode reads it to make sure every body is really in the print
-  // jumpstart-3d: rf4-convert. a facet's area in mm² from its corners as written, NaN if any corner is not a finite number. A facet
+  // rf4-convert. a facet's area in mm² from its corners as written, NaN if any corner is not a finite number. A facet
   // counts only above MIN_AREA, the same in both writers (a body scaled by 1e-12 has float32 area in STL but rounds to nothing in 3MF).
   // A body with any non-finite corner in a file is marked -Infinity in `written`, so convert names it however many good facets it has.
   // stlBytes works the area out in its own body (test/judge.test.mjs runs that function's source alone, with nothing around it) and
@@ -619,21 +619,21 @@ export function initProjects(app) {
     return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
   };
   const tally = (written, b, n) => { if (written && b) written.set(b.id, (written.get(b.id) || 0) + n); };
-  function stlBytes(tris, written) { // jumpstart-3d: rf3-seed. written
-    if (!tris || (tris.length && !tris[0].data)) tris = viewItems(tris || exportBodies()); // jumpstart-3d: scripting bridge (a list of bodies can be passed in)
+  function stlBytes(tris, written) { // rf3-seed. written
+    if (!tris || (tris.length && !tris[0].data)) tris = viewItems(tris || exportBodies()); // scripting bridge (a list of bodies can be passed in)
     const count = tris.reduce((s, t) => s + t.data.triangles.length / 3, 0);
     if (!count) return null;
     const buf = new ArrayBuffer(84 + count * 50);
     const dv = new DataView(buf);
-    const head = "JumpStart 3D export (mm)";
+    const head = "Partwise CAD export (mm)";
     for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
     let o = 84;
     const e = new Float32Array(16);
-    const rd = (q) => dv.getFloat32(q, true); // jumpstart-3d: rf5-key-stl. a written corner coordinate, read back
-    for (const { data, m, b: body } of tris) { // jumpstart-3d: rf3-seed. body, for `written`
+    const rd = (q) => dv.getFloat32(q, true); // rf5-key-stl. a written corner coordinate, read back
+    for (const { data, m, b: body } of tris) { // rf3-seed. body, for `written`
       const M = m.elements;
       const P = data.vertices, T = data.triangles;
-      let counted = 0; // jumpstart-3d: rf4-convert
+      let counted = 0; // rf4-convert
       const tp = (i) => [M[0] * P[i * 3] + M[4] * P[i * 3 + 1] + M[8] * P[i * 3 + 2] + M[12], M[1] * P[i * 3] + M[5] * P[i * 3 + 1] + M[9] * P[i * 3 + 2] + M[13], M[2] * P[i * 3] + M[6] * P[i * 3 + 1] + M[10] * P[i * 3 + 2] + M[14]];
       const det = M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]);
       for (let t = 0; t < T.length; t += 3) {
@@ -645,17 +645,17 @@ export function initProjects(app) {
         nx /= l; ny /= l; nz /= l;
         for (const f of [nx, ny, nz, ...a, ...b, ...c]) { dv.setFloat32(o, f, true); o += 4; }
         dv.setUint16(o, 0, true); o += 2;
-        // jumpstart-3d: test the float32 coordinates actually written, keeping valid facet bytes unchanged.
-        // jumpstart-3d: rf5-key-stl. read as plain numbers, no arrays per facet: ordinary Export runs this a million times (rf4's arrays
+        // test the float32 coordinates actually written, keeping valid facet bytes unchanged.
+        // rf5-key-stl. read as plain numbers, no arrays per facet: ordinary Export runs this a million times (rf4's arrays
         // made a million-facet export about 2.5x slower). Only the `written` tally (convert mode) works out the area itself.
-        const p = o - 50, ax = rd(p + 12), ay = rd(p + 16), az = rd(p + 20), bx = rd(p + 24), by = rd(p + 28), bz = rd(p + 32), cx = rd(p + 36), cy = rd(p + 40), cz = rd(p + 44); // jumpstart-3d: rf5-key-stl
-        const ux2 = bx - ax, uy2 = by - ay, uz2 = bz - az, vx2 = cx - ax, vy2 = cy - ay, vz2 = cz - az; // jumpstart-3d: rf5-key-stl
-        const kx = uy2 * vz2 - uz2 * vy2, ky = uz2 * vx2 - ux2 * vz2, kz = ux2 * vy2 - uy2 * vx2, s = kx * kx + ky * ky + kz * kz; // jumpstart-3d: rf5-key-stl. (2 * area)²; float32 corners can't overflow or underflow it
-        if (!Number.isFinite(ax + ay + az + bx + by + bz + cx + cy + cz)) { o = p; counted = -Infinity; } // jumpstart-3d: rf4-convert. a corner that is not finite (a sum of finite float32 values is finite): dropped
-        else if (!(s > 0)) o = p; // jumpstart-3d: rf4-convert. no area: dropped (only exactly zero, as before)
-        else if (written && Math.sqrt(s) / 2 > MIN_AREA) counted++; // jumpstart-3d: rf4-convert
+        const p = o - 50, ax = rd(p + 12), ay = rd(p + 16), az = rd(p + 20), bx = rd(p + 24), by = rd(p + 28), bz = rd(p + 32), cx = rd(p + 36), cy = rd(p + 40), cz = rd(p + 44); // rf5-key-stl
+        const ux2 = bx - ax, uy2 = by - ay, uz2 = bz - az, vx2 = cx - ax, vy2 = cy - ay, vz2 = cz - az; // rf5-key-stl
+        const kx = uy2 * vz2 - uz2 * vy2, ky = uz2 * vx2 - ux2 * vz2, kz = ux2 * vy2 - uy2 * vx2, s = kx * kx + ky * ky + kz * kz; // rf5-key-stl. (2 * area)²; float32 corners can't overflow or underflow it
+        if (!Number.isFinite(ax + ay + az + bx + by + bz + cx + cy + cz)) { o = p; counted = -Infinity; } // rf4-convert. a corner that is not finite (a sum of finite float32 values is finite): dropped
+        else if (!(s > 0)) o = p; // rf4-convert. no area: dropped (only exactly zero, as before)
+        else if (written && Math.sqrt(s) / 2 > MIN_AREA) counted++; // rf4-convert
       }
-      if (written) tally(written, body, counted); // jumpstart-3d: rf4-convert
+      if (written) tally(written, body, counted); // rf4-convert
     }
     void e;
     dv.setUint32(80, (o - 84) / 50, true);
@@ -668,8 +668,8 @@ export function initProjects(app) {
     app.onExport && app.onExport("stl");
   }
   // OBJ (our addition): one "o" group per body, in mm, same bodies and transforms as STL
-  function objBytes(bodies = exportBodies()) { // jumpstart-3d: scripting bridge
-    const lines = ["# JumpStart 3D export (mm)"];
+  function objBytes(bodies = exportBodies()) { // scripting bridge
+    const lines = ["# Partwise CAD export (mm)"];
     let off = 1;
     const f = (x) => { const v = Math.round(x * 1e5) / 1e5; return Object.is(v, -0) ? "0" : String(v); };
     for (const b of bodies) {
@@ -699,7 +699,7 @@ export function initProjects(app) {
     app.onExport && app.onExport("obj");
   }
   // glTF (our addition): the mesh data objBytes reads, one coloured mesh per body; the file format lives in gltf.js
-  function glbBytesOf(bodies = exportBodies()) { // jumpstart-3d: scripting bridge
+  function glbBytesOf(bodies = exportBodies()) { // scripting bridge
     const parts = [];
     for (const b of bodies) {
       const v = app.scene.views.get(b.id);
@@ -727,16 +727,16 @@ export function initProjects(app) {
     app.onExport && app.onExport("laser");
   }
   // 3MF: one object per body with its color, vertices shared so slicers see closed meshes
-  function threeMFBytes(objs, written) { // jumpstart-3d: rf3-seed. written
-    if (!objs || (objs.length && !objs[0].data)) objs = viewItems(objs || exportBodies()); // jumpstart-3d: scripting bridge
+  function threeMFBytes(objs, written) { // rf3-seed. written
+    if (!objs || (objs.length && !objs[0].data)) objs = viewItems(objs || exportBodies()); // scripting bridge
     if (!objs.length) return null;
-    const codes = objs.map((o) => triangleCodes(store.doc.printPaint, o.b.id, o.data)); // jumpstart-3d: painted 3MF
+    const codes = objs.map((o) => triangleCodes(store.doc.printPaint, o.b.id, o.data)); // painted 3MF
     const esc = (t) => String(t).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
     const hex = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ""); return "#" + (m ? m[1] : "A7B0BA").toUpperCase() + "FF"; };
     const num = (x) => { const r = Math.round(x * 1e5) / 1e5; return Object.is(r, -0) ? "0" : String(r); };
     const out = [];
-    out.push('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"' + (codes.some(Boolean) ? ' xmlns:slic3rpe="' + PAINT_NS + '"' : "") + ">"); // jumpstart-3d: painted 3MF
-    out.push(' <metadata name="Application">JumpStart 3D</metadata>');
+    out.push('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"' + (codes.some(Boolean) ? ' xmlns:slic3rpe="' + PAINT_NS + '"' : "") + ">"); // painted 3MF
+    out.push(' <metadata name="Application">Partwise CAD</metadata>');
     out.push(' <metadata name="Title">' + esc(store.doc.name || "design") + '</metadata>');
     out.push(' <resources>\n  <basematerials id="1">');
     objs.forEach((o) => out.push('   <base name="' + esc(o.b.name || "Body") + '" displaycolor="' + hex(o.b.color) + '"/>'));
@@ -744,8 +744,8 @@ export function initProjects(app) {
     objs.forEach((o, k) => {
       const M = o.m.elements, P = o.data.vertices, T = o.data.triangles;
       const det = M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]);
-      const index = new Map(), verts = [], remap = new Int32Array(P.length / 3), at = []; // jumpstart-3d: rf3-seed. at: each vertex as written
-      // jumpstart-3d: 3MF weld. Corners closer than 0.1 micron become one vertex, not only those that round to the same
+      const index = new Map(), verts = [], remap = new Int32Array(P.length / 3), at = []; // rf3-seed. at: each vertex as written
+      // 3MF weld. Corners closer than 0.1 micron become one vertex, not only those that round to the same
       // 0.01 micron: where two tori touch at one point the mesher leaves a patch of triangles that small, and rounding
       // kept one of them with no partner (fuzz seed 33). The first corner of a cluster places its vertex.
       const cell = 1e-4, grid = new Map(), placed = [];
@@ -764,11 +764,11 @@ export function initProjects(app) {
         const z = M[2] * P[i * 3] + M[6] * P[i * 3 + 1] + M[10] * P[i * 3 + 2] + M[14];
         const key = num(x) + "," + num(y) + "," + num(z);
         let id = index.get(key);
-        if (id === undefined) id = closeTo(x, y, z); // jumpstart-3d: 3MF weld
+        if (id === undefined) id = closeTo(x, y, z); // 3MF weld
         if (id === undefined) {
           id = verts.length; verts.push('     <vertex x="' + num(x) + '" y="' + num(y) + '" z="' + num(z) + '"/>');
-          at.push([+num(x), +num(y), +num(z)]); // jumpstart-3d: rf3-seed
-          // jumpstart-3d: 3MF weld
+          at.push([+num(x), +num(y), +num(z)]); // rf3-seed
+          // 3MF weld
           placed.push([x, y, z]);
           const g = Math.floor(x / cell) + "," + Math.floor(y / cell) + "," + Math.floor(z / cell);
           if (!grid.has(g)) grid.set(g, []);
@@ -778,16 +778,16 @@ export function initProjects(app) {
         remap[i] = id;
       }
       const tris = [];
-      let area = 0; // jumpstart-3d: rf3-seed
+      let area = 0; // rf3-seed
       for (let t = 0; t < T.length; t += 3) {
         let a = remap[T[t]], b2 = remap[T[t + 1]], c = remap[T[t + 2]];
         if (a === b2 || b2 === c || a === c) continue; // collapsed by welding
         if (det < 0) [b2, c] = [c, b2];
-        tris.push('     <triangle v1="' + a + '" v2="' + b2 + '" v3="' + c + '"' + (codes[k] && codes[k][t / 3] ? paintAttrs(codes[k][t / 3]) : "") + "/>"); // jumpstart-3d: painted 3MF
-        const fa = facetArea(at[a], at[b2], at[c]); // jumpstart-3d: rf4-convert
-        if (Number.isNaN(fa)) area = -Infinity; else if (fa > MIN_AREA) area++; // jumpstart-3d: rf4-convert
+        tris.push('     <triangle v1="' + a + '" v2="' + b2 + '" v3="' + c + '"' + (codes[k] && codes[k][t / 3] ? paintAttrs(codes[k][t / 3]) : "") + "/>"); // painted 3MF
+        const fa = facetArea(at[a], at[b2], at[c]); // rf4-convert
+        if (Number.isNaN(fa)) area = -Infinity; else if (fa > MIN_AREA) area++; // rf4-convert
       }
-      tally(written, o.b, area); // jumpstart-3d: rf3-seed
+      tally(written, o.b, area); // rf3-seed
       out.push('  <object id="' + (k + 2) + '" type="model" name="' + esc(o.b.name || "Body") + '" pid="1" pindex="' + k + '">\n   <mesh>\n    <vertices>');
       out.push(verts.join("\n"));
       out.push('    </vertices>\n    <triangles>');
@@ -811,13 +811,13 @@ export function initProjects(app) {
     await offerModel(exportName() + ".3mf", await bytes);
     app.onExport && app.onExport("3mf");
   }
-  // jumpstart-3d: send to slicer. the same bytes and name as Export > 3MF, handed to the slicer (src/sendslicer.js)
+  // send to slicer. the same bytes and name as Export > 3MF, handed to the slicer (src/sendslicer.js)
   async function sendToSlicer() {
-    const bytes = threeMFBytes(); // jumpstart-3d: the view's mesh, straight away: a wait for the finer mesh would lose the tap a phone's share sheet needs
+    const bytes = threeMFBytes(); // the view's mesh, straight away: a wait for the finer mesh would lose the tap a phone's share sheet needs
     if (!bytes) { app.toast("Nothing to export yet. Holes on their own aren't exported."); return; }
-    if (await handOff(app, exportName() + ".3mf", await bytes, offerModel)) app.onExport && app.onExport("3mf"); // jumpstart-3d: send to slicer
+    if (await handOff(app, exportName() + ".3mf", await bytes, offerModel)) app.onExport && app.onExport("3mf"); // send to slicer
   }
-  // jumpstart-3d: scripting bridge. the STEP bytes of a list of bodies, split out of exportSTEP
+  // scripting bridge. the STEP bytes of a list of bodies, split out of exportSTEP
   async function stepBytes(bodies) {
     return new Uint8Array(await app.kernel.step(bodies.map((b) => ({ node: resolveNode(b.node, store.doc), m: b.m }))));
   }
@@ -840,9 +840,9 @@ export function initProjects(app) {
     bumpVersion();
     saveNow();
     app.onSaved && app.onSaved(verOf());
-    await downloadProject(); // jumpstart-3d: shared project download
+    await downloadProject(); // shared project download
   }
-  // jumpstart-3d: also used by the storage-failure toast, without another browser save.
+  // also used by the storage-failure toast, without another browser save.
   async function downloadProject(doc = store.doc, filename = safeName(doc) + ".json") {
     return offer(filename, await projectFileText(doc));
   }
@@ -851,26 +851,26 @@ export function initProjects(app) {
     r.onload = async () => {
       try {
         const j = JSON.parse(r.result);
-        if (j.backup) { app.toast("That is a backup file: use Your designs › Restore from backup…", "err"); return; } // jumpstart-3d: backup
+        if (j.backup) { app.toast("That is a backup file: use Your designs › Restore from backup…", "err"); return; } // backup
         const doc = j.doc || j;
-        if (!Array.isArray(doc.bodies) || !Array.isArray(doc.sketches)) throw new Error("not a JumpStart 3D project");
-        if (meshRefs(doc).size) throw new Error("project file is missing embedded mesh data"); // jumpstart-3d: local refs cannot be opened as files
+        if (!Array.isArray(doc.bodies) || !Array.isArray(doc.sketches)) throw new Error("not a Partwise CAD project");
+        if (meshRefs(doc).size) throw new Error("project file is missing embedded mesh data"); // local refs cannot be opened as files
         // built shapes saved with the file: those bodies don't need building again
-        const built = await unpackBuilt(j, "open"); // jumpstart-3d: capped (meshpack.js LIMITS), seeded below for this design only
+        const built = await unpackBuilt(j, "open"); // capped (meshpack.js LIMITS), seeded below for this design only
         doc.id = uid("d");
-        seedFor(app.kernel, doc.id, built); // jumpstart-3d: after the new id, with nothing awaited before createNew loads it
+        seedFor(app.kernel, doc.id, built); // after the new id, with nothing awaited before createNew loads it
         // an opened file carries on from its version number
         const vm = /\sv(\d+)\.json$/i.exec(file.name);
         if (vm && !(doc.ver > 0)) doc.ver = +vm[1];
         if (doc.ver) ls.set(VER_KEY + doc.id, String(doc.ver));
         createNew(doc);
         app.toast(`Opened ${doc.name || "project"}`);
-        const gen = loads; setTimeout(() => { if (gen !== loads) return; const b = app.scene.allBox(); if (!b.isEmpty()) app.vp.fit(b); }, 900); // jumpstart-3d: only the latest load's
-      } catch (e) { app.toast("That file isn't a JumpStart 3D project file.", "err"); }
+        const gen = loads; setTimeout(() => { if (gen !== loads) return; const b = app.scene.allBox(); if (!b.isEmpty()) app.vp.fit(b); }, 900); // only the latest load's
+      } catch (e) { app.toast("That file isn't a Partwise CAD project file.", "err"); }
     };
     r.readAsText(file);
   }
-  // jumpstart-3d: backup and restore. "Back up all designs…" in Your designs saves every design in
+  // backup and restore. "Back up all designs…" in Your designs saves every design in
   // this browser into one JSON file; "Restore from backup…" adds back what is missing. It never
   // deletes or overwrites a design. Used mesh assets are embedded in each design; autosave checkpoints
   // (IndexedDB) and settings are not part of it. "Restore from a folder…" adds the designs from the
@@ -884,7 +884,7 @@ export function initProjects(app) {
     const started = Date.now();
     const designs = [];
     let bad = 0;
-    for (const entry of await ps.list()) { // jumpstart-3d: designs storage
+    for (const entry of await ps.list()) { // designs storage
       const loaded = await getDoc(entry.id);
       if (!loaded) { bad++; continue; }
       const doc = pruneAssets(loaded);
@@ -903,25 +903,25 @@ export function initProjects(app) {
     if (share) {
       const file = new File([data], filename, { type: "application/json" });
       let shared = false;
-      try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "JumpStart 3D backup" }); shared = true; } }
+      try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Partwise CAD backup" }); shared = true; } }
       catch (e) { if (e && e.name === "AbortError") return; } // the person closed the share sheet
       if (!shared && !await offer(filename, data)) return; // this browser would not share the real file: download it instead
     } else if (!await offer(filename, data)) return;
     app.toast(`Backed up ${n(designs.length)}` + (bad ? `, ${n(bad)} could not be read` : ""), bad ? "err" : undefined);
-    if (!bad) window.dispatchEvent(new CustomEvent("js3d:backup-done", { detail: { at: started } })); // jumpstart-3d: backup reminder
+    if (!bad) window.dispatchEvent(new CustomEvent("js3d:backup-done", { detail: { at: started } })); // backup reminder
   }
   async function restoreBackup(file) {
     let j;
     try { j = JSON.parse(await file.text()); } catch (e) { j = null; }
     if (j && j.app === "jumpstart-3d" && j.backup > 1) { app.toast("This backup is from a newer version of the app; update first.", "err"); return; }
-    if (!j || j.app !== "jumpstart-3d" || j.backup !== 1 || !Array.isArray(j.designs)) { app.toast("That isn't a JumpStart 3D backup file.", "err"); return; }
+    if (!j || j.app !== "jumpstart-3d" || j.backup !== 1 || !Array.isArray(j.designs)) { app.toast("That isn't a Partwise CAD backup file.", "err"); return; }
     return restoreDesigns(j.designs);
   }
   // list: an array or an async generator of { entry, doc, ver }. none: the toast when it holds no design at all.
   async function restoreDesigns(list, none) {
     // same design apart from save time and the bodies' internal keys
     const same = (a, b) => { const f = ({ _updated, bodies, ...r }) => JSON.stringify({ ...r, bodies: (bodies || []).map(({ _key, ...x }) => x) }); return f(a) === f(b); };
-    let idx = await ps.list(), added = 0, here = 0, copies = 0, full = 0, bad = 0; // jumpstart-3d: designs storage
+    let idx = await ps.list(), added = 0, here = 0, copies = 0, full = 0, bad = 0; // designs storage
     const docs = new Map(); // each stored design is read once
     const docOf = async (id) => { if (!docs.has(id)) docs.set(id, await getDoc(id)); return docs.get(id); };
     for await (const d of list) {
@@ -933,7 +933,7 @@ export function initProjects(app) {
       if (have) for (const x of idx) { if (dup) break; const o = await docOf(x.id); dup = !!o && same({ ...pruneAssets(o), id: doc.id, name: doc.name }, doc); }
       if (dup) { here++; continue; }
       const copy = !!have, id = copy ? uid("d") : entry.id;
-      const ent = { ...entry, ...(copy ? { id, name: (entry.name || doc.name || "Untitled") + " (restored)" } : {}), thumb: isSafeThumb(entry.thumb) ? entry.thumb : null }; // jumpstart-3d: reject unsafe backup thumbnails
+      const ent = { ...entry, ...(copy ? { id, name: (entry.name || doc.name || "Untitled") + " (restored)" } : {}), thumb: isSafeThumb(entry.thumb) ? entry.thumb : null }; // reject unsafe backup thumbnails
       const stored = copy ? { ...doc, id, name: ent.name } : doc;
       if (!full && ps.meshEnabled) await Promise.all(prepareMeshAssets(stored));
       if (full || !await ps.put(id, stored, ent)) { full++; continue; }
@@ -946,14 +946,14 @@ export function initProjects(app) {
     if (none && !(added + here + copies + full + bad)) { app.toast(none, "err"); return; }
     app.toast(`Restored ${n(added)}, ${here} already here` + (copies ? (copies === 1 ? ', 1 kept as a "(restored)" copy' : `, ${copies} kept as "(restored)" copies`) : "") + (full ? `, ${full} did not fit: free space or delete designs first` : "") + (bad ? `, ${bad} unreadable` : ""), full || bad ? "err" : undefined);
     document.querySelectorAll('.modal-back:has([aria-label="Your designs"])').forEach((m) => m.remove());
-    mirror.soon(); // jumpstart-3d: copies in a folder
+    mirror.soon(); // copies in a folder
     openModal();
   }
   const pick = document.createElement("input");
   pick.type = "file"; pick.id = "file-backup"; pick.accept = ".json,application/json"; pick.hidden = true;
   document.body.append(pick);
   pick.onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); };
-  // jumpstart-3d: restore from a folder. Newest file first, so of two files with one id the newest keeps it.
+  // restore from a folder. Newest file first, so of two files with one id the newest keeps it.
   // Top level only, .json only, files that claim app "jumpstart-3d" only; backup files are left to Restore from backup.
   // One file is read at a time.
   function restoreFolder(files) {
@@ -967,9 +967,9 @@ export function initProjects(app) {
         yield { entry: { id, name: doc && doc.name || "Untitled", ver: doc && doc.ver || 0, mode: doc && doc.mode, updated, thumb: null }, doc: doc && { ...doc, id, _updated: updated }, ver: doc && doc.ver };
       }
     }
-    return restoreDesigns(read(), "No JumpStart 3D designs found in that folder.");
+    return restoreDesigns(read(), "No Partwise CAD designs found in that folder.");
   }
-  const folderPick = document.createElement("input"); // jumpstart-3d: backup
+  const folderPick = document.createElement("input"); // backup
   folderPick.type = "file"; folderPick.id = "file-folder"; folderPick.webkitdirectory = true; folderPick.hidden = true;
   document.body.append(folderPick);
   folderPick.onchange = (e) => { const l = [...e.target.files]; e.target.value = ""; restoreFolder(l); };
@@ -978,7 +978,7 @@ export function initProjects(app) {
   app.makeExportFile = async (fmt) => {
     if (store.rollTo != null) { app.timelineRoll && app.timelineRoll.stop(); store.setRoll(null); }
     if (fmt === "json") return { name: safeName() + ".json", bytes: new TextEncoder().encode(await projectFileText()), scope: "the whole project" };
-    if (buildingNow()) { try { await window.JS3D.ready(130000); } catch (e) {} } // jumpstart-3d: as Export does, a rebuild finishes first, so the code never carries a half-built design
+    if (buildingNow()) { try { await window.JS3D.ready(130000); } catch (e) {} } // as Export does, a rebuild finishes first, so the code never carries a half-built design
     exportScope = selectedSolids().length ? "sel" : "all";
     const n = exportBodies().length, scope = (exportScope === "sel" ? "the selected " : "all ") + (n === 1 ? "body" : n + " bodies");
     const items = await exportItems();
@@ -988,17 +988,17 @@ export function initProjects(app) {
   // Convert mode (convertmode.js, for Class Quest): open a project file's text, build every body,
   // and return the STL / 3MF that Export would save (all bodies shown), plus any bodies that failed
   app.convertProject = async (text, formats, quality) => {
-    if (!CONVERT) throw new Error("Convert is only for Class Quest's hidden convert frame."); // jumpstart-3d: never replaces a design someone has open
-    const j = JSON.parse(text), doc = j && typeof j === "object" ? (j.doc || j) : null; // jumpstart-3d: null or a number is not a project
-    if (!doc || typeof doc !== "object" || !Array.isArray(doc.bodies) || !Array.isArray(doc.sketches)) throw new Error("That isn't a JumpStart 3D project file.");
-    if (j.backup) throw new Error("That is a backup file, not one design."); // jumpstart-3d: backup (as Open does)
-    const bad = bodyProblem(doc); // jumpstart-3d: rf4-convert. refused before anything loads
-    if (bad) throw new Error("That project file isn't well formed: " + bad + ". Save it again from JumpStart 3D and resend it.");
-    if (meshRefs(doc).size) throw new Error("The project file is missing embedded mesh data."); // jumpstart-3d: as Open does, a file never points at meshes stored in this browser
-    // jumpstart-3d: each student's file starts clean: the shapes an earlier file carried (by recipe) must not stand in for this one's
+    if (!CONVERT) throw new Error("Convert is only for Class Quest's hidden convert frame."); // never replaces a design someone has open
+    const j = JSON.parse(text), doc = j && typeof j === "object" ? (j.doc || j) : null; // null or a number is not a project
+    if (!doc || typeof doc !== "object" || !Array.isArray(doc.bodies) || !Array.isArray(doc.sketches)) throw new Error("That isn't a Partwise CAD project file.");
+    if (j.backup) throw new Error("That is a backup file, not one design."); // backup (as Open does)
+    const bad = bodyProblem(doc); // rf4-convert. refused before anything loads
+    if (bad) throw new Error("That project file isn't well formed: " + bad + ". Save it again from Partwise CAD and resend it.");
+    if (meshRefs(doc).size) throw new Error("The project file is missing embedded mesh data."); // as Open does, a file never points at meshes stored in this browser
+    // each student's file starts clean: the shapes an earlier file carried (by recipe) must not stand in for this one's
     // bodies, and nothing is put in the browser's saved meshes here (convertmode.js already hides IndexedDB; this is a second guard)
     if (app.kernel) { app.kernel.disk = false; if (app.kernel.unseed) app.kernel.unseed(); } // jumpstart-3d
-    const built = await unpackBuilt(j, "convert"); // jumpstart-3d: capped per request (meshpack.js LIMITS.convert)
+    const built = await unpackBuilt(j, "convert"); // capped per request (meshpack.js LIMITS.convert)
     app.select([]);
     if (app.command) app.command.cancel();
     app.exitSketch();
@@ -1006,18 +1006,18 @@ export function initProjects(app) {
     // clear the workplane first, so a re-sent design (same bodies, new shapes) can't export the old shapes
     store.load(newDoc("Untitled", doc.mode || "beginner"));
     for (let i = 0; i < 40 && app.scene.views.size; i++) await new Promise((r) => setTimeout(r, 50));
-    const id = uid("d"); // jumpstart-3d: a new id, as Open gives, so it can never match a stored design
-    seedFor(app.kernel, id, built); // jumpstart-3d: this file's own built meshes only, forgotten when the next file loads
+    const id = uid("d"); // a new id, as Open gives, so it can never match a stored design
+    seedFor(app.kernel, id, built); // this file's own built meshes only, forgotten when the next file loads
     store.load({ ...doc, id }); // jumpstart-3d
     await new Promise((r) => setTimeout(r, 300));
-    // jumpstart-3d: a body is done only when the view shows its own finished shape (or the engine's error for it). Shape data alone is
+    // a body is done only when the view shows its own finished shape (or the engine's error for it). Shape data alone is
     // not enough: a very slow body shows an earlier step of itself (a stand-in) while it builds, and an edited body its old shape.
-    // jumpstart-3d: and the shape shown must be that result's own mesh (v.src, scene.js). Whether it has anything to print is decided
+    // and the shape shown must be that result's own mesh (v.src, scene.js). Whether it has anything to print is decided
     // from the files actually written (below), not here. (The scene starts every load with no views and no errors: scene.js)
     const stateOf = (b) => {
       const v = app.scene.views.get(b.id), r = b._key && app.kernel.get ? app.kernel.get(b._key) : null;
-      const shown = r && r.ok && r.mesh && v && v.data && !v.pending && v.key === b._key && v.src === r.mesh; // jumpstart-3d: v.src
-      if (shown) return "ok"; // jumpstart-3d: rf3-seed. nothing to print is caught in the files written
+      const shown = r && r.ok && r.mesh && v && v.data && !v.pending && v.key === b._key && v.src === r.mesh; // v.src
+      if (shown) return "ok"; // rf3-seed. nothing to print is caught in the files written
       if (app.scene.errors.has(b.id) && !(r && r.ok)) return "error";
       return "pending";
     };
@@ -1025,29 +1025,29 @@ export function initProjects(app) {
     const t0 = Date.now(); let calm = 0;
     while (Date.now() - t0 < 300000) {
       await new Promise((r) => setTimeout(r, 250));
-      const busy = app.scene.busy() || app.kernel.inflight || app.kernel.queue.size || (app.kernel.slowBusy && app.kernel.slowBusy()) || (app.kernel.looking && app.kernel.looking.size); // jumpstart-3d: and the mesh cache lookups
-      const done = allSolids().every((b) => stateOf(b) !== "pending"); // jumpstart-3d: stateOf
+      const busy = app.scene.busy() || app.kernel.inflight || app.kernel.queue.size || (app.kernel.slowBusy && app.kernel.slowBusy()) || (app.kernel.looking && app.kernel.looking.size); // and the mesh cache lookups
+      const done = allSolids().every((b) => stateOf(b) !== "pending"); // stateOf
       calm = !busy && done ? calm + 1 : 0;
       if (calm >= 3) break;
     }
     exportScope = "all"; convertQ = quality || null;
-    // jumpstart-3d: bodies that failed, and bodies still not finished when the wait ended: either way the print would be missing them,
+    // bodies that failed, and bodies still not finished when the wait ended: either way the print would be missing them,
     // so nothing is exported and convertmode.js answers ok:false with their names (resultMessage)
     const errors = allSolids().filter((b) => stateOf(b) === "error").map((b) => b.name || "body");
     const pending = allSolids().filter((b) => stateOf(b) === "pending").map((b) => b.name || "body"); // jumpstart-3d
     if (errors.length || pending.length) return { files: [], bodies: allSolids().length, errors, pending }; // jumpstart-3d
     let items;
     try { items = await exportItems(); } finally { convertQ = null; }
-    // jumpstart-3d: rf3-seed. ok only if every body shown put triangles with area into every file written, counted per body in the
+    // rf3-seed. ok only if every body shown put triangles with area into every file written, counted per body in the
     // bytes themselves: a body built to nothing, or placed at zero scale, is named and nothing is exported
     const files = [], empty = new Set();
     for (const fmt of formats) {
       const written = new Map();
       const bytes = fmt === "3mf" ? await threeMFBytes(items, written) : stlBytes(items, written);
-      for (const b of allSolids()) if (!(written.get(b.id) > 0)) empty.add(b.name || "body"); // jumpstart-3d: rf3-seed
+      for (const b of allSolids()) if (!(written.get(b.id) > 0)) empty.add(b.name || "body"); // rf3-seed
       if (bytes) files.push({ fmt, name: exportName() + "." + fmt, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes) });
     }
-    if (empty.size) return { files: [], bodies: allSolids().length, errors: [...empty], pending: [] }; // jumpstart-3d: rf3-seed
+    if (empty.size) return { files: [], bodies: allSolids().length, errors: [...empty], pending: [] }; // rf3-seed
     return { files, bodies: allSolids().length, errors };
   };
   // for tools that make parts to print (the Puzzlefier): the selection straight to a file
@@ -1060,11 +1060,11 @@ export function initProjects(app) {
     // default: just the selection if something is selected, otherwise every body
     if (!menu.hidden) { exportScope = selectedSolids().length ? "sel" : "all"; renderScope(); }
   };
-  // jumpstart-3d: an Export clicked while a rebuild runs waits for it (browser test F4: a click during Group found no mesh).
+  // an Export clicked while a rebuild runs waits for it (browser test F4: a click during Group found no mesh).
   // One export waits at a time: a later click replaces the format (latest wins); the Selected / All choice is kept from the click.
   let pendingExport = null;
   const buildingNow = () => app.scene.busy() || app.kernel.inflight || app.kernel.queue.size;
-  // jumpstart-3d: body drawing
+  // body drawing
   function exportBodyDrawing() {
     const bodies = exportBodies();
     if (!bodies.length) { app.toast("Nothing to draw yet."); return; }
@@ -1078,23 +1078,23 @@ export function initProjects(app) {
     try { await window.JS3D.ready(130000); } catch (err) { pendingExport = null; app.toast("Still building after two minutes. Try Export again when it has finished.", "err"); return; }
     const { a: act, scope } = pendingExport; pendingExport = null;
     exportScope = scope;
-    // jumpstart-3d: send to slicer
-    ({ slicer: sendToSlicer, stl: exportSTL, obj: exportOBJ, "3mf": export3MF, glb: exportGLB, step: exportSTEP, bodydxf: exportBodyDrawing })[act](); // jumpstart-3d: body drawing
+    // send to slicer
+    ({ slicer: sendToSlicer, stl: exportSTL, obj: exportOBJ, "3mf": export3MF, glb: exportGLB, step: exportSTEP, bodydxf: exportBodyDrawing })[act](); // body drawing
   }
   // end jumpstart-3d
-  menu.addEventListener("click", async (e) => { // jumpstart-3d: async, for the export wait
+  menu.addEventListener("click", async (e) => { // async, for the export wait
     const a = e.target.closest("button")?.dataset.act;
     if (!a) return;
     menu.hidden = true;
-    // jumpstart-3d: send to slicer
-    if (["slicer", "stl", "obj", "3mf", "glb", "step", "bodydxf"].includes(a) && (pendingExport || buildingNow())) { await exportWhenBuilt(a); return; } // jumpstart-3d: export waits for a rebuild
-    if (a === "slicer") sendToSlicer(); // jumpstart-3d: send to slicer
+    // send to slicer
+    if (["slicer", "stl", "obj", "3mf", "glb", "step", "bodydxf"].includes(a) && (pendingExport || buildingNow())) { await exportWhenBuilt(a); return; } // export waits for a rebuild
+    if (a === "slicer") sendToSlicer(); // send to slicer
     if (a === "stl") exportSTL();
     if (a === "obj") exportOBJ();
     if (a === "3mf") export3MF();
-    if (a === "glb") exportGLB(); // jumpstart-3d: glTF export
+    if (a === "glb") exportGLB(); // glTF export
     if (a === "step") exportSTEP();
-    if (a === "bodydxf") exportBodyDrawing(); // jumpstart-3d: body drawing
+    if (a === "bodydxf") exportBodyDrawing(); // body drawing
     if (a === "dxf") app.advanced.exportSketchesDXF(null);
     if (a === "laser-svg" || a === "laser-dxf") exportLaser(a === "laser-svg" ? "svg" : "dxf");
     if (a === "json") exportJSON();
@@ -1110,13 +1110,13 @@ export function initProjects(app) {
   renderSaveDl();
   $("file-import").onchange = (e) => { const f = e.target.files[0]; if (f) importJSON(f); e.target.value = ""; };
   $("btn-projects").onclick = () => openModal();
-  window.addEventListener("beforeunload", () => { if (started && (dirty || saving) && !(app.embed && app.embed.isScratch(store.doc.id))) { const r = record(true); ps.putNow(r[0], r[1], r[2], opened.id === r[0] ? opened : null, editedAt); } }); // jumpstart-3d: embed scratch; designs storage (putNow starts its writes before this returns; nothing is awaited)
+  window.addEventListener("beforeunload", () => { if (started && (dirty || saving) && !(app.embed && app.embed.isScratch(store.doc.id))) { const r = record(true); ps.putNow(r[0], r[1], r[2], opened.id === r[0] ? opened : null, editedAt); } }); // embed scratch; designs storage (putNow starts its writes before this returns; nothing is awaited)
 
   return {
     // a finished render (PNG) goes through the same save path as models
     async saveImage(filename, blob) { await offerModel(filename, new Uint8Array(await blob.arrayBuffer())); },
-    async saveModel(filename, bytes) { return offerModel(filename, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); }, // jumpstart-3d: body drawing (false when nothing was saved)
-    // jumpstart-3d: report. a copy of the open design for attaching to a bug report: like exportJSON but not a save (no version bump)
+    async saveModel(filename, bytes) { return offerModel(filename, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); }, // body drawing (false when nothing was saved)
+    // report. a copy of the open design for attaching to a bug report: like exportJSON but not a save (no version bump)
     saveCopy(filename) {
       const json = JSON.stringify({ app: "jumpstart-3d", version: 1, doc: pruneAssets(store.doc) }, null, 1);
       if (new Blob([json]).size > 25e6) app.toast("This design file is over 25 MB, more than GitHub takes. Put it in a .zip before you attach it.");
@@ -1128,7 +1128,7 @@ export function initProjects(app) {
       const capP = capabilities();
       const last = ls.get(LS_PREF + ".last");
       const lastRev = last ? await revOf(last) : undefined;
-      let doc = last ? await getDoc(last) : null; // jumpstart-3d: designs storage
+      let doc = last ? await getDoc(last) : null; // designs storage
       if (doc) { opened = { id: doc.id, at: doc._updated || 0, rev: lastRev }; delete doc._updated; store.load(doc); setState("Saved in this browser"); }
       else {
         // wait briefly for account storage so returning users get their last design
@@ -1143,14 +1143,14 @@ export function initProjects(app) {
           store.load(newDoc("Untitled", "beginner"));
         }
       }
-      started = true; openGate(); // jumpstart-3d: designs storage (saves wait for this)
+      started = true; openGate(); // designs storage (saves wait for this)
       // offer back any work that was never saved (a crash, a closed tab)
-      Promise.race([capP, new Promise((r) => setTimeout(r, 3000))]).then(() => setTimeout(() => { if (app.sharelink) app.sharelink.afterDecision(() => rec.check()); else rec.check(); }, 300)); // jumpstart-3d: share link (the recovery offer waits for the person's decision)
+      Promise.race([capP, new Promise((r) => setTimeout(r, 3000))]).then(() => setTimeout(() => { if (app.sharelink) app.sharelink.afterDecision(() => rec.check()); else rec.check(); }, 300)); // share link (the recovery offer waits for the person's decision)
       capP.then(async () => {
         if (!remoteOk) { if (!stateEl.textContent) setState("Saved in this browser"); return; }
         // the account may hold a newer copy of this design (edited on another device)
         try {
-          const id0 = store.doc.id, gen0 = loads; // jumpstart-3d: share link. a design opened while this waited (a shared one) is not replaced
+          const id0 = store.doc.id, gen0 = loads; // share link. a design opened while this waited (a shared one) is not replaced
           const s = await col().doc(id0).get();
           if (s.exists && !store.undoStack.length) {
             const v = s.data();
@@ -1161,8 +1161,8 @@ export function initProjects(app) {
         } catch (e) {}
       });
     },
-    changed() { if (CONVERT || (app.embed && app.embed.isScratch(store.doc.id))) return; dirty = true; editedAt = Date.now(); setState("Unsaved changes"); saveSoon(); rec.touch(); }, // jumpstart-3d: embed scratch; convert mode (the JumpStart original 3.0.8.4) never saves either
-    // jumpstart-3d: embed scratch
+    changed() { if (CONVERT || (app.embed && app.embed.isScratch(store.doc.id))) return; dirty = true; editedAt = Date.now(); setState("Unsaved changes"); saveSoon(); rec.touch(); }, // embed scratch; convert mode (the Partwise original 3.0.8.4) never saves either
+    // embed scratch
     embedReady: startGate,
     embedNew: (doc) => createNew(doc, doc.mode),
     saveNow,
@@ -1172,10 +1172,10 @@ export function initProjects(app) {
     openLocal: open,
     newDesign: (mode) => createNew(null, mode),
     exportSTL,
-    exportJSON, liveDoc: () => store.doc, importShared, // jumpstart-3d: share link
-    exportItems, stlBytes, objBytes, threeMFBytes, stepBytes, glbBytes: glbBytesOf, // jumpstart-3d: scripting bridge
-    backupAll, restoreBackup, restoreFolder, // jumpstart-3d: backup
-    get started() { return started; }, _store: ps, _folder: mirror, _remote: remote, // jumpstart-3d: designs storage, copies in a folder, remote (tests read these)
+    exportJSON, liveDoc: () => store.doc, importShared, // share link
+    exportItems, stlBytes, objBytes, threeMFBytes, stepBytes, glbBytes: glbBytesOf, // scripting bridge
+    backupAll, restoreBackup, restoreFolder, // backup
+    get started() { return started; }, _store: ps, _folder: mirror, _remote: remote, // designs storage, copies in a folder, remote (tests read these)
   };
 }
 void fmt;

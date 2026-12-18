@@ -216,7 +216,7 @@ html.in-js3d .xrow.js3d-only { display: flex; }
 <body>
 
 <header class="top">
-  <button class="btn back-btn js3d-only" id="lsBack" type="button" title="Save this diorama with your JumpStart 3D design and go back">&larr; JumpStart 3D</button>
+  <button class="btn back-btn js3d-only" id="lsBack" type="button" title="Save this diorama with your Partwise CAD design and go back">&larr; Partwise CAD</button>
   <div class="brand">
     <h1>Layer<b>scape</b></h1>
     <span>Photo to slot-together diorama</span>
@@ -336,7 +336,7 @@ html.in-js3d .xrow.js3d-only { display: flex; }
       <div class="exports">
         <div class="xrow"><p><b>Laser cut kit</b>A .zip with one SVG per sheet (red lines cut, blue marks line up the art), plus the printable PDF and assembly instructions.</p><button class="btn primary" id="xSvg" type="button">Download .zip</button></div>
         <div class="xrow"><p><b>Printable art + assembly guide</b>Same layout as the cut sheets. Glue on and cut, or cut out and paste onto parts.</p><button class="btn primary" id="xPdf" type="button">Download .pdf</button></div>
-        <div class="xrow js3d-only"><p><b>Add to my JumpStart 3D design</b>Every part, put together as the finished diorama, as objects you can move, change, colour and export in Beginner or Advanced mode.</p><button class="btn primary" id="xDesign" type="button">Add to my design</button></div>
+        <div class="xrow js3d-only"><p><b>Add to my Partwise CAD design</b>Every part, put together as the finished diorama, as objects you can move, change, colour and export in Beginner or Advanced mode.</p><button class="btn primary" id="xDesign" type="button">Add to my design</button></div>
         <div class="xrow"><p><b>3D print kit</b>A .zip with one .3mf holding every part on a single plate, separate STLs, the printable PDF and assembly instructions.</p><button class="btn primary" id="xStl" type="button">Download .zip</button></div>
       </div>
       <p class="status" id="status" role="status"></p>
@@ -362,7 +362,7 @@ html.in-js3d .xrow.js3d-only { display: flex; }
     <div class="exports">
       <div class="xrow"><p><b>Laser cut kit</b>A .zip with one SVG per sheet (red lines cut), the printable picture pages and how to put it together.</p><button class="btn primary" id="pzXSvg" type="button">Download .zip</button></div>
       <div class="xrow"><p><b>Printable pages + guide</b>The sheets with the picture on, to glue on and cut, and the steps.</p><button class="btn primary" id="pzXPdf" type="button">Download .pdf</button></div>
-      <div class="xrow js3d-only"><p><b>Add to my JumpStart 3D design</b>Every puzzle piece, put together, as objects you can change, colour and export.</p><button class="btn primary" id="pzXDesign" type="button">Add to my design</button></div>
+      <div class="xrow js3d-only"><p><b>Add to my Partwise CAD design</b>Every puzzle piece, put together, as objects you can change, colour and export.</p><button class="btn primary" id="pzXDesign" type="button">Add to my design</button></div>
       <div class="xrow"><p><b>3D print kit</b>A .zip with one .3mf holding every piece, separate STLs and the steps.</p><button class="btn primary" id="pzXStl" type="button">Download .zip</button></div>
     </div>
     <h2 style="margin-top:10px">Cut sheets</h2>
@@ -1920,7 +1920,7 @@ ${items}</build>
     { name: "[Content_Types].xml", data: '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>' },
     { name: "_rels/.rels", data: '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>' },
     { name: "3D/3dmodel.model", data: model3 },
-    // for JumpStart 3D: where every part goes in the finished diorama
+    // for Partwise CAD: where every part goes in the finished diorama
     { name: "Metadata/layerscape.json", data: JSON.stringify({ app: "layerscape", version: 1, title: projectName, parts: parts.map((p, i) => ({ name: p.name, color: partColor(p), m: placed[i] })) }) },
   ]);
   return new Uint8Array(await zip.arrayBuffer());
@@ -2254,7 +2254,7 @@ const SCENES = [
       { name: "Photographer", flatBase: false, draw: (g) => { G.person(g, 840, 722, 145, "#2e86ab", "#3a3f4a", "#e8b58f", "#f2a541"); g.fillStyle = "#1d1f24"; g.fillRect(808, 584, 26, 16); } },
     ] },
 ];
-// ---- more example scenes (JumpStart 3D v2.9.8.9.6): holidays and all sorts. Each is a background
+// ---- more example scenes (Partwise CAD v2.9.8.9.6): holidays and all sorts. Each is a background
 // and pieces drawn with the helpers below; they also make good jigsaw pictures.
 Object.assign(G, {
   star(g, x, y, r, c, n = 5, k = 0.45) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const rr = i % 2 ? r * k : r, a = -Math.PI / 2 + (i * Math.PI) / n; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); },
@@ -2708,27 +2708,27 @@ async function saveProject(asNew, quiet) {
     if (session !== imgSession) return; // a different picture was opened while this one was saving
     projectId = id; dirty = false; setSaveState("saved", now);
     try { localStorage.setItem("ls-last-project", id); } catch (e) {}
-    if (!quiet) { const toHost = hostStore() !== false; status(`Saved "${projectName}". Changes now save automatically.${HOST && toHost ? " It's kept with your JumpStart 3D design too." : ""}`); } // jumpstart-3d: not when the design kept a diorama that couldn't be opened
+    if (!quiet) { const toHost = hostStore() !== false; status(`Saved "${projectName}". Changes now save automatically.${HOST && toHost ? " It's kept with your Partwise CAD design too." : ""}`); } // not when the design kept a diorama that couldn't be opened
     if (!$("#projModal").hidden) renderProjList();
   } catch (e) {
     console.error(e); setSaveState("error");
-    if (HOST && !quiet && hostStore() !== false) { setSaveState("saved", Date.now()); status(`Saved "${projectName}" with your JumpStart 3D design.`); return; } // jumpstart-3d: (same)
+    if (HOST && !quiet && hostStore() !== false) { setSaveState("saved", Date.now()); status(`Saved "${projectName}" with your Partwise CAD design.`); return; } // (same)
     status("This browser won't let the app store projects here, for example in a private window. Use My projects > Download project file to keep your work.");
   }
 }
 function loadImage(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
 async function loadProjectData(d, id) {
-  d = HOST && HOST.clean ? HOST.clean(d) : null; // jumpstart-3d: pictures that are embedded data only, safe ids and colours (lsguard.js); outside the app (helpers/layerscape.html opened on its own) no project opens
+  d = HOST && HOST.clean ? HOST.clean(d) : null; // pictures that are embedded data only, safe ids and colours (lsguard.js); outside the app (helpers/layerscape.html opened on its own) no project opens
   if (!d || d.app !== "layerscape" || !d.image || !d.owner) throw new Error("That file isn't a Layerscape project.");
   const im = await loadImage(d.image);
-  if (!fitsIn(im, 4000, 4000)) throw new Error("Its photo is bigger than Layerscape can open."); // jumpstart-3d: every picture is read and checked before anything changes, so a bad one leaves the open project as it was
-  const pics = await readLayers(d.layers, d.W, d.H); // jumpstart-3d: (same)
+  if (!fitsIn(im, 4000, 4000)) throw new Error("Its photo is bigger than Layerscape can open."); // every picture is read and checked before anything changes, so a bad one leaves the open project as it was
+  const pics = await readLayers(d.layers, d.W, d.H); // (same)
   const c = document.createElement("canvas"); c.width = d.W; c.height = d.H; c.getContext("2d").drawImage(im, 0, 0, d.W, d.H);
   suppressDirty++;
-  try { // jumpstart-3d: restore tracking if opening fails
+  try { // restore tracking if opening fails
   setImage(c, d.name);
   imgURL = d.image; owner = decodeOwner(d.owner, W * H);
-  restoreLayers(pics); // jumpstart-3d: read above; full-size canvases are made when first used
+  restoreLayers(pics); // read above; full-size canvases are made when first used
   pieces = (d.pieces || []).map((p) => ({ ...p })); nextId = Math.max(d.nextId || 1, ...pieces.map((p) => p.id + 1));
   horizon = d.horizon ?? 0.6; Object.assign(S, d.settings || {}); syncSettingsInputs();
   if (d.view) Object.assign(view, d.view);
@@ -2736,7 +2736,7 @@ async function loadProjectData(d, id) {
   currentScene = -1; markGallery();
   projectId = id; setProjectName(d.name); dirty = false;
   setTool("brush"); redrawOverlay(); drawEditor(); renderPieceList(); runBuild();
-  } finally { suppressDirty--; } // jumpstart-3d: unsaved-changes tracking comes back on even if opening fails part way
+  } finally { suppressDirty--; } // unsaved-changes tracking comes back on even if opening fails part way
   if (id) { setSaveState("saved", d.updated); try { localStorage.setItem("ls-last-project", id); } catch (e) {} } else setSaveState("unsaved");
 }
 function syncSettingsInputs() { for (const key of Object.keys(S)) { const el = document.getElementById("s_" + key); if (el) el.value = S[key]; } syncShapeFields(); }
@@ -2749,7 +2749,7 @@ async function renderProjList() {
   for (const m of list) {
     const li = document.createElement("li"); li.className = "proj-card" + (m.id === projectId ? " current" : "");
     const when = new Date(m.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    li.innerHTML = `<img alt="" src="${/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(m.thumb) ? m.thumb : ""}"><div class="pc-body"><b title="${esc(m.name)}">${esc(m.name)}</b><small>${m.id === projectId ? "Open now · " : ""}Edited ${when}</small><div class="pc-btns"><button class="btn primary" type="button" data-open>Open</button><button class="btn" type="button" data-del>Delete</button></div></div>`; // jumpstart-3d: a thumbnail is only ever a picture's own data
+    li.innerHTML = `<img alt="" src="${/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(m.thumb) ? m.thumb : ""}"><div class="pc-body"><b title="${esc(m.name)}">${esc(m.name)}</b><small>${m.id === projectId ? "Open now · " : ""}Edited ${when}</small><div class="pc-btns"><button class="btn primary" type="button" data-open>Open</button><button class="btn" type="button" data-del>Delete</button></div></div>`; // a thumbnail is only ever a picture's own data
     li.querySelector("[data-open]").addEventListener("click", async () => {
       try { if (dirty && projectId) await saveProject(false, true); const d = await getProject(m.id); await loadProjectData(d, m.id); closeProjects(); status(`Opened "${m.name}".`); }
       catch (e) { status("Couldn't open that project: " + e.message); }
@@ -2778,7 +2778,7 @@ $("#projExport").addEventListener("click", async () => {
 $("#projFile").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try { const d = JSON.parse(await f.text()); await loadProjectData(d, null); closeProjects(); status(`Opened "${d.name}" from a project file. Press Save to keep it in this browser.`); }
-  catch (err) { status(err && typeof err.message === "string" && err.message && err.name !== "SyntaxError" ? "That file couldn't be opened. " + err.message : "That file couldn't be opened. Choose a .layerscape.json file saved from this app."); } // jumpstart-3d: say why, when the app knows (too many layers, a picture that can't be read); the guard's errors come from the app's window, so no instanceof
+  catch (err) { status(err && typeof err.message === "string" && err.message && err.name !== "SyntaxError" ? "That file couldn't be opened. " + err.message : "That file couldn't be opened. Choose a .layerscape.json file saved from this app."); } // say why, when the app knows (too many layers, a picture that can't be read); the guard's errors come from the app's window, so no instanceof
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#projModal").hidden) closeProjects(); if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveProject(false); } });
 
@@ -2938,16 +2938,16 @@ async function parsePSD(buf) {
     const liLen = len(), liEnd = o + liLen;
     if (liLen > 0) {
       const count = Math.abs(i16());
-      if (count > 1000) throw new Error("That file has more layers than Layerscape can open."); // jumpstart-3d: a crafted file must not freeze the page
+      if (count > 1000) throw new Error("That file has more layers than Layerscape can open."); // a crafted file must not freeze the page
       for (let n = 0; n < count; n++) {
         const r = { top: i32(), left: i32(), bottom: i32(), right: i32(), ch: [] };
-        if (r.right - r.left > 30000 || r.bottom - r.top > 30000 || (r.right - r.left) * (r.bottom - r.top) > 1e8) throw new Error("That file has a layer bigger than Layerscape can open."); // jumpstart-3d: a crafted file must not freeze the page
+        if (r.right - r.left > 30000 || r.bottom - r.top > 30000 || (r.right - r.left) * (r.bottom - r.top) > 1e8) throw new Error("That file has a layer bigger than Layerscape can open."); // a crafted file must not freeze the page
         const nc = u16(); for (let c = 0; c < nc; c++) r.ch.push({ id: i16(), len: len() });
         o += 4; o += 4; r.opacity = u8[o++]; r.clip = u8[o++]; r.flags = u8[o++]; o++;
         const exLen = u32(), exEnd = o + exLen;
         const mLen = u32();
         if (mLen >= 18) { const m0 = o; r.mask = { top: i32(), left: i32(), bottom: i32(), right: i32(), def: u8[o], flags: u8[o + 1] }; o = m0; }
-        if (r.mask && (r.mask.right - r.mask.left > 30000 || r.mask.bottom - r.mask.top > 30000 || (r.mask.right - r.mask.left) * (r.mask.bottom - r.mask.top) > 1e8)) throw new Error("That file has a layer bigger than Layerscape can open."); // jumpstart-3d: a crafted file must not freeze the page
+        if (r.mask && (r.mask.right - r.mask.left > 30000 || r.mask.bottom - r.mask.top > 30000 || (r.mask.right - r.mask.left) * (r.mask.bottom - r.mask.top) > 1e8)) throw new Error("That file has a layer bigger than Layerscape can open."); // a crafted file must not freeze the page
         o += mLen; skip(); // blending ranges
         const nl = u8[o]; r.name = ""; for (let i = 0; i < nl; i++) r.name += String.fromCharCode(u8[o + 1 + i]); o += (nl + 1 + 3) & ~3;
         while (o + 12 <= exEnd) {
@@ -3153,7 +3153,7 @@ function serializeLayers() {
     }),
   };
 }
-// jumpstart-3d: the layer pictures are read and size-checked before the open project changes (readLayers), and each
+// the layer pictures are read and size-checked before the open project changes (readLayers), and each
 // layer gets its full-size canvas only when something first uses it, so layers no piece uses cost nothing (lsguard.js caps the rest)
 const fitsIn = (im, w, h) => im.naturalWidth <= w && im.naturalHeight <= h;
 async function readLayers(d, w, h) {
@@ -3177,16 +3177,16 @@ function restoreLayers(r) {
   }
   if (r.bg) { const c = blankCanvas(W, H), g = c.getContext("2d"); g.drawImage(r.bg, 0, 0, W, H); layerBg = c; layerBgData = g.getImageData(0, 0, W, H); }
 }
-// end jumpstart-3d
+// end
 
-/* ---------------- JumpStart 3D ---------------- */
-// When Layerscape runs inside JumpStart 3D: files are saved by JumpStart 3D, the diorama is kept
+/* ---------------- Partwise CAD ---------------- */
+// When Layerscape runs inside Partwise CAD: files are saved by Partwise CAD, the diorama is kept
 // with the design, and the finished model can be added to the design as objects.
 const HOST = (() => { try { return (window.parent !== window && window.parent.__JS3D_LS__) || null; } catch (e) { return null; } })();
 const HOST_SAVE = (() => { try { return (HOST && window.parent.__JS3D_SAVE__) || null; } catch (e) { return null; } })();
 function hostStore() {
   if (!HOST || !img) return;
-  try { return HOST.store({ ...serializeProject(), updated: Date.now() }); } catch (e) { console.error(e); } // jumpstart-3d: false means the design kept its own diorama
+  try { return HOST.store({ ...serializeProject(), updated: Date.now() }); } catch (e) { console.error(e); } // false means the design kept its own diorama
 }
 // the average colour of a part's art (plain parts are birch ply)
 function partColor(p) {
@@ -3226,24 +3226,24 @@ function designParts(M = model, list = null) {
   }
   return out;
 }
-function backToJumpStart() { hostStore(); try { HOST.close(); } catch (e) {} }
+function backToPartwise() { hostStore(); try { HOST.close(); } catch (e) {} }
 if (HOST) {
-  $("#lsBack").addEventListener("click", backToJumpStart);
+  $("#lsBack").addEventListener("click", backToPartwise);
   $("#xDesign").addEventListener("click", (e) => withBusy(e.currentTarget, async () => {
     if (!model) { status("Open a photo or pick an example scene first."); return; }
     const parts = designParts();
     if (!parts.length) { status("There are no parts to add yet."); return; }
     hostStore();
     const n = HOST.addParts(parts, projectName);
-    status(`Added ${n} part${n === 1 ? "" : "s"} to your JumpStart 3D design.`);
+    status(`Added ${n} part${n === 1 ? "" : "s"} to your Partwise CAD design.`);
   }));
 }
-/* ================= Puzzle maker (JumpStart 3D v2.9.8.9.6; building kits and low-poly papercraft
+/* ================= Puzzle maker (Partwise CAD v2.9.8.9.6; building kits and low-poly papercraft
    in v2.9.8.9.7, further down) =================
    Three kinds of puzzle, cut on a laser or 3D printed, sharing Layerscape's sheets and exports:
    - Jigsaw: the picture cut into classic tab-and-blank pieces (rectangle, circle, heart, star,
      egg or rounded), with a frame tray and base.
-   - 3D slot-together: a 3D model (your JumpStart 3D design, an STL / OBJ file, or a template)
+   - 3D slot-together: a 3D model (your Partwise CAD design, an STL / OBJ file, or a template)
      cut into upright ribs both ways that slot together like a wooden dinosaur kit.
    - 3D stacked layers: the model cut into flat layers that stack, lined up by pegs.
    A picture can go on the pieces of any of them. The model is read as a solid "field" (negative
@@ -3757,10 +3757,10 @@ function renderPzSheets() {
     host.appendChild(d);
   });
 }
-// the 3D preview with JumpStart 3D's three.js (when Layerscape runs inside it)
+// the 3D preview with Partwise CAD's three.js (when Layerscape runs inside it)
 const pz3 = { r: null, scene: null, cam: null, group: null, yaw: -0.6, pitch: 0.5, zoom: 1 };
 function pzThree() { try { return HOST && HOST.THREE ? HOST.THREE : null; } catch (e) { return null; } }
-// a copy of a picture made in JumpStart 3D's window, so its three.js takes it as a picture
+// a copy of a picture made in Partwise CAD's window, so its three.js takes it as a picture
 const pzCanvasCache = new WeakMap();
 function pzHostCanvas(c) {
   let doc = null; try { doc = window.parent.document; } catch (e) {}
@@ -3784,7 +3784,7 @@ function pzMakeScene() {
   const list = pzModel.kind === "jigsaw" ? pzModel.parts : [...pzModel.parts, ...(pzModel.pegs || [])];
   const cx = pzModel.kind === "jigsaw" ? pzModel.W / 2 : 0, cy = pzModel.kind === "jigsaw" ? pzModel.D / 2 : 0;
   list.forEach((p, idx) => {
-    // three.js lives in JumpStart 3D's window: its arrays must come from there too
+    // three.js lives in Partwise CAD's window: its arrays must come from there too
     const F32 = (() => { try { return window.parent.Float32Array || Float32Array; } catch (e) { return Float32Array; } })();
     const tris = partMesh(p), pos = new F32(tris.length * 9), uv = new F32(tris.length * 6);
     let q = 0, r = 0;
@@ -3809,7 +3809,7 @@ function pzDraw() {
   if (!T) {
     // no three.js: a flat picture of the sheets instead
     const g = cv.getContext("2d"); cv.width = w * dpr; cv.height = h * dpr; g.fillStyle = cssVar("--stage") || "#ddd"; g.fillRect(0, 0, cv.width, cv.height);
-    g.fillStyle = cssVar("--muted") || "#666"; g.font = `${14 * dpr}px system-ui`; g.textAlign = "center"; g.fillText(pzModel ? "The 3D preview needs JumpStart 3D: see the sheets below." : "", cv.width / 2, cv.height / 2); return;
+    g.fillStyle = cssVar("--muted") || "#666"; g.font = `${14 * dpr}px system-ui`; g.textAlign = "center"; g.fillText(pzModel ? "The 3D preview needs Partwise CAD: see the sheets below." : "", cv.width / 2, cv.height / 2); return;
   }
   pz3.r.setPixelRatio(dpr); pz3.r.setSize(w, h, false);
   // explode: pieces move apart from the middle
@@ -3863,9 +3863,9 @@ function pzRender() {
   } else {
     const groups = {};
     for (const [k, T] of Object.entries(PZ_TEMPLATES)) (groups[T.group] = groups[T.group] || []).push([k, T.name]);
-    h += `<p class="hint">Pick a template, or use your own model: your JumpStart 3D design, or an STL / OBJ file.</p>`;
+    h += `<p class="hint">Pick a template, or use your own model: your Partwise CAD design, or an STL / OBJ file.</p>`;
     h += `<div class="pz-src"><select id="pz_tpl" aria-label="Template">${Object.entries(groups).map(([g, l]) => `<optgroup label="${g}">${l.map(([k, n]) => `<option value="${k}" ${pzSrc && pzSrc.kind === "template" && PZ.tpl === k ? "selected" : ""}>${n}</option>`).join("")}</optgroup>`).join("")}${pzSrc && pzSrc.kind !== "template" ? `<option selected value="">${esc(pzSrc.name)}</option>` : ""}</select>
-      <button class="btn js3d-only-inline" id="pz_design" type="button" title="The objects in your JumpStart 3D design (the selected ones, or all that are shown)">From my design</button>
+      <button class="btn js3d-only-inline" id="pz_design" type="button" title="The objects in your Partwise CAD design (the selected ones, or all that are shown)">From my design</button>
       <label class="btn file-btn">Model file…<input id="pz_file" type="file" accept=".stl,.obj" hidden></label></div>`;
     h += `<div class="settings">` + pzField("Size (longest side)", "pz_size", PZ.size, 30, 800, 5, "mm");
     if (PZ.kind === "slot") h += pzField("Ribs across", "pz_nA", PZ.nA, 1, 20, 1, "") + pzField("Ribs lengthwise", "pz_nB", PZ.nB, 1, 20, 1, "") + pzField("Slot fit", "pz_fit", PZ.fit, -0.5, 1, 0.05, "mm");
@@ -3910,7 +3910,7 @@ async function pzLoadFile(f) {
 function pzKitFromDesign() {
   if (!HOST || !HOST.designBlocks) return;
   const d = HOST.designBlocks();
-  if (!d || !d.items.length) { status("Your JumpStart 3D design has no objects to use yet."); return; }
+  if (!d || !d.items.length) { status("Your Partwise CAD design has no objects to use yet."); return; }
   pzKitSrc = d; PZ.bsrc = "design";
   pzRender(); pzBuild();
   const shapes = d.items.filter((it) => it.kind !== "mesh").length, other = d.items.length - shapes;
@@ -3919,7 +3919,7 @@ function pzKitFromDesign() {
 function pzFromDesign() {
   if (!HOST || !HOST.designMesh) return;
   const d = HOST.designMesh();
-  if (!d || !d.I || !d.I.length) { status("Your JumpStart 3D design has no objects to use yet."); return; }
+  if (!d || !d.I || !d.I.length) { status("Your Partwise CAD design has no objects to use yet."); return; }
   pzSrc = { kind: "mesh", raw: d, ...meshSource(d.V, d.I, PZ.size, d.name || "My design") };
   pzRender(); pzBuild(); status(`${d.count} object${d.count === 1 ? "" : "s"} from your design ${d.count === 1 ? "is" : "are"} ready as a puzzle.`);
 }
@@ -4013,7 +4013,7 @@ async function pzExport(kind, btn) {
       await offerFile(`${name}-3d-print.zip`, makeZip(files));
     } else if (kind === "design" && HOST && pzModel.meshes) {
       const n = HOST.addParts(pzModel.meshes.map((m) => ({ name: m.name, color: m.color, V: m.V, I: m.I })), (pzModel.name || modelName) + " model");
-      status(`Added ${n} part${n === 1 ? "" : "s"} to your JumpStart 3D design.`);
+      status(`Added ${n} part${n === 1 ? "" : "s"} to your Partwise CAD design.`);
     } else if (kind === "3d") {
       const parts = pzParts3D(), M = { ...pzCenter() };
       const files = [{ name: `${name}.3mf`, data: await make3MF(parts, M) }];
@@ -4023,7 +4023,7 @@ async function pzExport(kind, btn) {
     } else if (kind === "design" && HOST) {
       const parts = designParts({ W: pzCenter().W, D: pzCenter().D }, pzParts3D());
       const n = HOST.addParts(parts, modelName + " puzzle");
-      status(`Added ${n} puzzle part${n === 1 ? "" : "s"} to your JumpStart 3D design.`);
+      status(`Added ${n} puzzle part${n === 1 ? "" : "s"} to your Partwise CAD design.`);
     }
   } catch (e) { console.error(e); status("Something went wrong building that file: " + e.message); }
   modelName = keepName; btn.disabled = false;
@@ -4043,7 +4043,7 @@ function initPuzzle() {
   for (const [id, k] of [["pzXSvg", "laser"], ["pzXPdf", "pdf"], ["pzXStl", "3d"], ["pzXDesign", "design"]]) $("#" + id).addEventListener("click", (e) => pzExport(k, e.currentTarget));
 }
 
-/* ================= 3D model kits (JumpStart 3D v2.9.8.9.7) =================
+/* ================= 3D model kits (Partwise CAD v2.9.8.9.7) =================
    Two more kinds of 3D puzzle, like the printed foam, card and wooden kits in toy shops:
    - 3D building kit: castles, a stadium, a lighthouse, a cathedral, a city block... built from
      boxes, towers, spires, stands and flat pieces on a base, every face printed (stone, brick,
@@ -4928,7 +4928,7 @@ function kitMeshFaces(b, z0, k) {
     return f;
   });
 }
-// ---------- a building kit from your own JumpStart 3D design
+// ---------- a building kit from your own Partwise CAD design
 // boxes become walls with a roof, cylinders and prisms become towers, a cone or pyramid on top becomes a
 // spire and a roof shape on top a pitched roof; anything else is cut as stacked layers (wood) or folded
 // as a low-poly shell (card)
@@ -4944,15 +4944,15 @@ function kitFromDesign(d) {
   const ngonL = (n, rx, ry, rot) => Array.from({ length: n }, (_, i) => [Math.cos(rot + (i / n) * Math.PI * 2) * rx, Math.sin(rot + (i / n) * Math.PI * 2) * ry]);
   const darker = (c) => toHex(hexRGB(c).map((v) => v * 0.62));
   const blocks = [], roofs = [];
-  for (const it of d.items.slice(0, 1000)) { // jumpstart-3d: at most 1,000 blocks from a design
+  for (const it of d.items.slice(0, 1000)) { // at most 1,000 blocks from a design
     if (it.kind === "mesh") { blocks.push({ t: "mesh", V: it.V, I: it.I, color: it.color, name: it.name, z: it.z }); continue; }
     const m = it.m, p = it.p || {}, w = p.w || 10, dd = p.d || w, h = p.h || 10;
     let fp, t = "box";
     if (it.kind === "box") fp = [[-w / 2, -dd / 2], [w / 2, -dd / 2], [w / 2, dd / 2], [-w / 2, dd / 2]];
     else if (it.kind === "cylinder" || it.kind === "tube") { fp = ngonL(16, w / 2, dd / 2, 0); t = "prism"; }
-    else if (it.kind === "prism") { fp = ngonL(Math.min(64, Math.max(3, Math.round(p.sides || 6))), w / 2, dd / 2, Math.PI / 2); t = "prism"; } // jumpstart-3d: at most 64 sides from a design
+    else if (it.kind === "prism") { fp = ngonL(Math.min(64, Math.max(3, Math.round(p.sides || 6))), w / 2, dd / 2, Math.PI / 2); t = "prism"; } // at most 64 sides from a design
     else if (it.kind === "cone") { fp = ngonL(16, w / 2, dd / 2, 0); t = "spire"; }
-    else if (it.kind === "pyramid") { const n = Math.min(64, Math.max(3, Math.round(p.sides || 4))); /* jumpstart-3d: at most 64 sides from a design */ fp = n === 4 ? [[-w / 2, -dd / 2], [w / 2, -dd / 2], [w / 2, dd / 2], [-w / 2, dd / 2]] : ngonL(n, w / 2, dd / 2, Math.PI / 2); t = "spire"; }
+    else if (it.kind === "pyramid") { const n = Math.min(64, Math.max(3, Math.round(p.sides || 4))); /* at most 64 sides from a design */ fp = n === 4 ? [[-w / 2, -dd / 2], [w / 2, -dd / 2], [w / 2, dd / 2], [-w / 2, dd / 2]] : ngonL(n, w / 2, dd / 2, Math.PI / 2); t = "spire"; }
     else if (it.kind === "roof") { fp = [[w / 2, -dd / 2], [w / 2, dd / 2], [-w / 2, dd / 2], [-w / 2, -dd / 2]]; t = "roof"; }
     else continue;
     fp = fp.map(([x, y]) => [m[0] * x + m[4] * y + m[12], m[1] * x + m[5] * y + m[13]]);
@@ -5106,7 +5106,7 @@ function buildLowPoly(src) {
     info: `${faces.length} panels in ${nets.length} net${nets.length === 1 ? "" : "s"}, ${src.dims.map((v) => v.toFixed(0)).join(" × ")} mm` };
 }
 
-// for JumpStart 3D and its tests
+// for Partwise CAD and its tests
 window.__layerscape = { puzzle: { PZ, build: () => pzBuild(), get model() { return pzModel; }, get sheets() { return pzSheets; }, mode: (m) => setLsMode(m), templates: PZ_TEMPLATES, loadMesh: (V, I, name) => { pzSrc = { kind: "mesh", raw: { V, I }, ...meshSource(V, I, PZ.size, name || "model") }; pzRender(); pzBuild(); }, fromDesign: () => pzFromDesign(), kitFromDesign: () => pzKitFromDesign(), render: () => pzRender(), get seq() { return pzSeq; }, get prof() { return pzProf; } }, serialize: () => (img ? serializeProject() : null), load: (d) => loadProjectData(d, null), designParts, store: hostStore, get model() { return model; }, get sheets() { return sheets; }, loadScene: (i) => loadScene(i) };
 async function init() {
   setTool("brush"); buildGallery(); setPvHint(null); initPuzzle();
@@ -5114,7 +5114,7 @@ async function init() {
     document.documentElement.classList.add("in-js3d");
     try { const t = HOST.theme(); if (t === "dark") document.documentElement.dataset.theme = "dark"; else document.documentElement.dataset.theme = "light"; } catch (e) {}
     let d = null; try { d = HOST.project(); } catch (e) {}
-    if (d) { try { await loadProjectData(d, null); setSaveState("saved", d.updated || Date.now()); status(`"${d.name}" is open from your JumpStart 3D design.`); window.__layerscapeReady = true; return; } catch (e) { try { HOST.couldNotOpen(e); } catch (e2) {} } } // jumpstart-3d: keep a diorama that cannot be read (layerscape.js)
+    if (d) { try { await loadProjectData(d, null); setSaveState("saved", d.updated || Date.now()); status(`"${d.name}" is open from your Partwise CAD design.`); window.__layerscapeReady = true; return; } catch (e) { try { HOST.couldNotOpen(e); } catch (e2) {} } } // keep a diorama that cannot be read (layerscape.js)
   }
   let last = null; try { last = localStorage.getItem("ls-last-project"); } catch (e) {}
   if (last) {
@@ -5123,7 +5123,7 @@ async function init() {
   loadScene(0);
   window.__layerscapeReady = true;
 }
-init().then(() => { window.__layerscapeReady = true; try { const n = HOST && HOST.heldNote(); if (n) status(n); } catch (e) {} }); // jumpstart-3d: ready after every way of opening (a saved project didn't say so), and say why the design's diorama didn't open
+init().then(() => { window.__layerscapeReady = true; try { const n = HOST && HOST.heldNote(); if (n) status(n); } catch (e) {} }); // ready after every way of opening (a saved project didn't say so), and say why the design's diorama didn't open
 </script>
 </body>
 </html>

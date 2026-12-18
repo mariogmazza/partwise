@@ -1,4 +1,4 @@
-// jumpstart-3d: inspect and check calls on window.JS3D (IMPROVEMENT_PLAN 9.2). Read-only. BRIDGE.md "Inspecting and checking".
+// inspect and check calls on window.JS3D (IMPROVEMENT_PLAN 9.2). Read-only. BRIDGE.md "Inspecting and checking".
 import { Matrix4 } from 'three';
 import { translateMeshMatrix } from './fullmeshview.js';
 import { store, resolveNode } from './store.js';

@@ -1,4 +1,4 @@
-// jumpstart-3d: read-only part specification checks.
+// read-only part specification checks.
 import { store, resolveNode } from './store.js';
 import { M4 } from './ops.js';
 import { topology, selectFaces } from './bridgecad.js';

@@ -28,11 +28,11 @@ export function facePatCells(m, box, accept = () => true) {
   const g = Math.max(kind === "diamond" ? 0 : 0.1, Math.min(s * 0.9, +m.gap || 0));
   const [x0, y0, x1, y1] = box;
   const out = [];
-  // jumpstart-3d: bound retained cells after the kernel's face/border filter.
+  // bound retained cells after the kernel's face/border filter.
   const tooMany = () => { throw new Error("Pattern: that would be more than 2500 shapes. Make the pattern size bigger (or pick a smaller face)."); };
   const room = () => { if (out.length >= 2500) tooMany(); };
   const add = (cell) => { if (accept(cell)) { room(); out.push(cell); } };
-  // jumpstart-3d: reject only grid indices whose next increment cannot advance.
+  // reject only grid indices whose next increment cannot advance.
   const next = (v) => { const n = v + 1; if (n === v) throw new Error("Pattern: the grid coordinates are too large."); return n; };
   const poly = (cx, cy, pts) => add({ c: [cx, cy], pts: pts.map(([x, y]) => [cx + x, cy + y]) });
   const rotP = (pts, a) => { const c = Math.cos(a), sn = Math.sin(a); return pts.map(([x, y]) => [x * c - y * sn, x * sn + y * c]); };
@@ -48,7 +48,7 @@ export function facePatCells(m, box, accept = () => true) {
     const bar = [[-L / 2, 0], [-L / 2 + W / 2, W / 2], [L / 2 - W / 2, W / 2], [L / 2, 0], [L / 2 - W / 2, -W / 2], [-L / 2 + W / 2, -W / 2]];
     const H = bar, V = rotP(bar, Math.PI / 2), c45 = Math.SQRT1_2;
     const Rr = Math.hypot(Math.max(Math.abs(x0), Math.abs(x1)), Math.max(Math.abs(y0), Math.abs(y1))) + s * 2, n = Math.ceil(Rr / s);
-    // jumpstart-3d: clip before looping, padding for roundoff; distant faces must not scan from the origin.
+    // clip before looping, padding for roundoff; distant faces must not scan from the origin.
     const pitch = s * c45;
     const j0 = Math.max(-n, Math.ceil((y0 - x1 - 2 * s) / (2 * pitch)) - 1);
     const j1 = Math.min(n, Math.floor((y1 - x0 + 2 * s) / (2 * pitch)) + 1);

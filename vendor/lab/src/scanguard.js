@@ -1,4 +1,4 @@
-// jumpstart-3d: Scan Studio guard (the JumpStart original 3.0.8.62 port). Scan files and Scan Studio projects (.jsscan)
+// Scan Studio guard (the JumpStart original 3.0.8.62 port). Scan files and Scan Studio projects (.jsscan)
 // are untrusted data: a number in a header or in the project's description sizes allocations, loops and voxel grids, and
 // the triangles go into the design. So before they are used, this rebuilds them from known fields only: counts bounded by
 // the bytes really present, typed arrays of allowed types whose lengths add up, triangles whose corners are whole numbers
@@ -149,7 +149,7 @@ const INDICES = new Map([["Uint32Array", Uint32Array], ["Int32Array", Int32Array
 const BYTES = new Map([["Uint8Array", Uint8Array]]);
 export function parseScanProject(buf, opts = {}) {
   const maxPics = opts.maxPics || PROJECT_LIMITS.pics, maxScans = opts.maxScans || PROJECT_LIMITS.scans;
-  const maxPoints = opts.maxPoints || SCAN_POINT_LIMIT; // jumpstart-3d: the most points one scan may have on this device
+  const maxPoints = opts.maxPoints || SCAN_POINT_LIMIT; // the most points one scan may have on this device
   const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   if (u8.length < 14 || new TextDecoder().decode(u8.subarray(0, 10)) !== "JS3DSCAN1\n") throw new Error("That isn't a Scan Studio project (.jsscan).");
   const hl = new DataView(u8.buffer, u8.byteOffset + 10, 4).getUint32(0, true);
@@ -162,7 +162,7 @@ export function parseScanProject(buf, opts = {}) {
     if (!isObj(r) || !Number.isInteger(r.off) || !Number.isInteger(r.len) || r.off < 0 || r.len < 0 || r.off + r.len > size) throw damaged(what + " is outside the file");
     return [base + r.off, base + r.off + r.len];
   };
-  // jumpstart-3d: two passes. The first checks every record (the ones past the limits too) and adds up the bytes the kept
+  // two passes. The first checks every record (the ones past the limits too) and adds up the bytes the kept
   // ones will copy, without copying anything; the second copies. So a file whose records point many scans or pictures at
   // one big range (each copied again) is refused before anything is allocated, and so is a scan past the point limit.
   const spec = (r, types, what) => {
@@ -202,7 +202,7 @@ export function parseScanProject(buf, opts = {}) {
       if (!out.I || out.I.n % 3) throw damaged("a scan's triangles are broken");
     } else {
       out = { P: coordSpec(s2.P, "a scan's points"), C: spec(s2.C, BYTES, "a scan's colors"), N: coordSpec(s2.N, "a scan's normals") };
-      if (!out.P) throw damaged("a scan has no points"); // jumpstart-3d: rf5-scan: a point list with nothing in it is dropped below
+      if (!out.P) throw damaged("a scan has no points"); // rf5-scan: a point list with nothing in it is dropped below
     }
     if (i < maxScans) for (const s of Object.values(out)) if (s) bytes += s.b - s.a;
     return out;
@@ -215,31 +215,31 @@ export function parseScanProject(buf, opts = {}) {
     return { img: u8.subarray(a, b), W: f.W, H: f.H, ang: cleanAngle(f.ang), photo: f.photo === true, name: cleanName(f.name) };
   });
   const scans = [];
-  let empty = 0; // jumpstart-3d: rf5-scan: scans with no usable triangles or points (cut down to nothing), left out
+  let empty = 0; // rf5-scan: scans with no usable triangles or points (cut down to nothing), left out
   for (const [i, s2] of scansIn.slice(0, maxScans).entries()) {
     const sp = scanSpecs[i];
     const sc = { name: cleanName(s2.name), source: typeof s2.source === "string" && /^[a-z]{1,20}$/.test(s2.source) ? s2.source : null, unitNow: oneOf(s2.unitNow, UNITS), visible: s2.visible !== false };
     if (sp.V) {
       const m = cleanMesh({ V: coords(sp.V), I: copy(sp.I), C: copy(sp.MC) });
-      if (!m) { empty++; continue; } // jumpstart-3d: rf5-scan: was "damaged", which refused the scans that were fine too
+      if (!m) { empty++; continue; } // rf5-scan: was "damaged", which refused the scans that were fine too
       sc.mesh = m;
     } else {
       const s = cleanScan({ P: coords(sp.P), I: null, C: copy(sp.C), N: coords(sp.N) });
-      if (s.P.length < 3) { empty++; continue; } // jumpstart-3d: rf5-scan
+      if (s.P.length < 3) { empty++; continue; } // rf5-scan
       sc.P = s.P; sc.C = s.C; sc.N = s.N;
     }
     scans.push(sc);
   }
-  if (!frames.length && !scans.length) throw new Error("That Scan Studio project's scans have no points or triangles left, so it wasn't opened. What you had open is still here."); // jumpstart-3d: rf5-scan
+  if (!frames.length && !scans.length) throw new Error("That Scan Studio project's scans have no points or triangles left, so it wasn't opened. What you had open is still here."); // rf5-scan
   return {
     level: oneOf(meta.level, LEVELS), quality: oneOf(meta.quality, QUALITIES), color: meta.color !== false,
     params: isObj(meta.params) ? cleanParams(meta.params, opts.params || DEFAULT_PARAMS) : null,
     device: oneOf(meta.device, DEVICES), frames, scans,
-    dropped: { frames: Math.max(0, framesIn.length - maxPics), scans: Math.max(0, scansIn.length - maxScans), empty }, // jumpstart-3d: rf5-scan: empty
+    dropped: { frames: Math.max(0, framesIn.length - maxPics), scans: Math.max(0, scansIn.length - maxScans), empty }, // rf5-scan: empty
   };
 }
 
-// jumpstart-3d: what Scan Studio would lose on closing (rf3-scan: one rule, no special cases). projectState(ui, prefs) is
+// what Scan Studio would lose on closing (rf3-scan: one rule, no special cases). projectState(ui, prefs) is
 // everything Save project writes, laid out as the .jsscan header (pictures as their blobs, numbers as their arrays);
 // saveProject builds the file from it. workSnapshot(ui, prefs) splits it into parts, each with its own key: the settings,
 // then each picture and each scan (its leaves in the file, arrays and blobs by identity, plus the scan's own edit counter
@@ -277,7 +277,7 @@ export function workSnapshot(ui, prefs, state = projectState(ui, prefs)) {
 export function sameWork(ui, prefs, snap) {
   return !!ui && !!snap && same(workSnapshot(ui, prefs).key, snap.key);
 }
-// jumpstart-3d: rf5-scan: what Save project writes always opens. savableScan(rec) is true when parseScanProject keeps that
+// rf5-scan: what Save project writes always opens. savableScan(rec) is true when parseScanProject keeps that
 // projectState scan record: a surface with at least one usable triangle, or at least one finite point. A scan cut down to
 // nothing fails it; Save project leaves it out (and says so), and opening drops one with a note.
 export function savableScan(s) {
@@ -285,7 +285,7 @@ export function savableScan(s) {
   if (s.V) return !!s.I && cleanMesh({ V: s.V, I: s.I, C: null }) !== null;
   return !!s.P && cleanScan({ P: s.P, I: null, C: null, N: null }).P.length >= 3;
 }
-// jumpstart-3d: rf5-scan: a later decision wins. Every close request and every Keep working (or Escape on the prompt)
+// rf5-scan: a later decision wins. Every close request and every Keep working (or Escape on the prompt)
 // takes a new turn; Save project on the prompt keeps the turn it was clicked in, and when the save ends it closes the
 // studio only while that turn is still the latest, the session is the same one, and the work is still what it saved.
 export function closeTurn(ui) {

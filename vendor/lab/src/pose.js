@@ -5,7 +5,7 @@
 // gives 17 keypoints { x, y, s } (0..1 across / down the picture, s = confidence), in MoveNet's
 // order: nose, eyes L/R, ears L/R, shoulders L/R, elbows L/R, wrists L/R, hips L/R, knees L/R, ankles L/R
 // ("L" is the person's own left).
-import { helperAsset } from "./helperpages.js"; // jumpstart-3d: the pose model (4.6 MB gzipped) and TensorFlow.js load on first use (tools/helper-files.mjs "on-use"); the single file keeps them inline
+import { helperAsset } from "./helperpages.js"; // the pose model (4.6 MB gzipped) and TensorFlow.js load on first use (tools/helper-files.mjs "on-use"); the single file keeps them inline
 
 export const KP = ["nose", "eyeL", "eyeR", "earL", "earR", "shoulderL", "shoulderR", "elbowL", "elbowR", "wristL", "wristR", "hipL", "hipR", "kneeL", "kneeR", "ankleL", "ankleR"];
 let loading = null, tf = null, model = null, backend = "";
@@ -22,7 +22,7 @@ export function loadPose(onStatus) {
     onStatus && onStatus("Loading the pose model…");
     // the published web page keeps these two next to it (a size limit); the downloaded app has them inside
     const ext = (t, f) => (t.startsWith("@external") ? fetch(f).then((r) => { if (!r.ok) throw new Error("pose model missing"); return r.text(); }) : Promise.resolve(t));
-    const [TFJS, MODEL] = await Promise.all([helperAsset("tfjs_esm.txt"), helperAsset("pose_model.txt")]); // jumpstart-3d: on-use helper files, as the import above
+    const [TFJS, MODEL] = await Promise.all([helperAsset("tfjs_esm.txt"), helperAsset("pose_model.txt")]); // on-use helper files, as the import above
     const [tfText, modelText] = await Promise.all([ext(TFJS, "tfjs_esm.js"), ext(MODEL, "pose_model.json")]);
     const url = URL.createObjectURL(new Blob([tfText], { type: "text/javascript" }));
     tf = await import(/* @vite-ignore */ url);

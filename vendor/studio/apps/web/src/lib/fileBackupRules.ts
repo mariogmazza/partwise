@@ -156,10 +156,10 @@ export function folderBackupsToRemove(fileNames: readonly string[], name: string
 
 /** The copy of all designs in the backup folder: "layerling backup 2026-11-11 20-31-05.zip". */
 export function fullBackupFolderName(date: Date) {
-  return `layerling backup ${backupStamp(date)}.zip`;
+  return `Partwise backup ${backupStamp(date)}.zip`;
 }
 
-const FULL_BACKUP_NAME = /^layerling backup (\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2})\.zip$/;
+const FULL_BACKUP_NAME = /^(?:layerling|Partwise) backup (\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2})\.zip$/;
 
 /** Whether a file in the backup folder is one of the full backups this page makes. */
 export function isFullBackupFolderName(fileName: string) {

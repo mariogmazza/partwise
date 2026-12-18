@@ -1,8 +1,8 @@
 // Game Studio exports: a web game (one HTML file that plays anywhere, offline too) and a desktop
 // package ready for Steam (an Electron app around the same HTML, with a step-by-step README).
-import { helperAsset } from "./helperpages.js"; // jumpstart-3d: the game player (210 KB gzipped) loads the first time a game is exported (tools/helper-files.mjs "on-use"); the single file keeps it inline
+import { helperAsset } from "./helperpages.js"; // the game player (210 KB gzipped) loads the first time a game is exported (tools/helper-files.mjs "on-use"); the single file keeps it inline
 let PLAYER = "";
-export const loadPlayer = async () => { PLAYER = PLAYER || await helperAsset("gameplayer.bundle.txt"); }; // jumpstart-3d: call before gameHTML
+export const loadPlayer = async () => { PLAYER = PLAYER || await helperAsset("gameplayer.bundle.txt"); }; // call before gameHTML
 import { makeZip } from "./util.js";
 
 const safe = (s) => String(s || "game").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "game";
@@ -10,13 +10,13 @@ const escH = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&
 
 export function gameHTML(game) {
   const title = game.settings.title || game.name || "My game";
-  // jumpstart-3d: escape less-than signs so JSON stays valid inside an inline script.
+  // escape less-than signs so JSON stays valid inside an inline script.
   const data = JSON.stringify(game).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="generator" content="JumpStart 3D Game Studio">
+<meta name="generator" content="Partwise CAD Game Studio">
 <title>${escH(title)}</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}#game{position:fixed;inset:0}</style>
 </head><body><div id="game"></div>
@@ -28,11 +28,11 @@ export function gameHTML(game) {
 }
 
 export async function steamZip(game) {
-  await loadPlayer(); // jumpstart-3d: the player loads on first use
+  await loadPlayer(); // the player loads on first use
   const name = safe(game.settings.title || game.name), title = game.settings.title || game.name || "My game";
   const enc = new TextEncoder(), f = (n, s) => ({ name: name + "/" + n, data: enc.encode(s) });
   const pkg = {
-    name: name.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "") || "my-game", productName: title, version: "1.0.0", description: title + ", made with JumpStart 3D Game Studio", main: "main.js",
+    name: name.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "") || "my-game", productName: title, version: "1.0.0", description: title + ", made with Partwise CAD Game Studio", main: "main.js",
     scripts: { start: "electron .", dist: "electron-builder", "dist:win": "electron-builder --win", "dist:mac": "electron-builder --mac", "dist:linux": "electron-builder --linux" },
     devDependencies: { electron: "^33.0.0", "electron-builder": "^25.0.0" },
     build: { appId: "com.example." + (name.toLowerCase().replace(/[^a-z0-9]/g, "") || "mygame"), productName: title, files: ["main.js", "game/**", "steam_appid.txt"], directories: { output: "release" },
@@ -56,7 +56,7 @@ app.on("window-all-closed", () => app.quit());
 `;
   const readme = `# ${title}: desktop and Steam package
 
-Made with JumpStart 3D Game Studio. This folder turns your game into a desktop app
+Made with Partwise CAD Game Studio. This folder turns your game into a desktop app
 (Windows, macOS, Linux) that you can sell on Steam. The game itself is \`game/index.html\`:
 it already runs in any browser, so you can test it by opening that file.
 

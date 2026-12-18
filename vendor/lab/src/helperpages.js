@@ -1,4 +1,4 @@
-// jumpstart-3d: helper pages load on demand. The pages of Chisel, FlexiGen and Mesh to STEP (and the shared three.js they run on) are
+// helper pages load on demand. The pages of Chisel, FlexiGen and Mesh to STEP (and the shared three.js they run on) are
 // big, so the site does not put them in app.js: build.mjs writes them to helpers/ and this module fetches one the first time it is
 // needed (the service worker has already saved them for offline). The single file keeps them inline, so nothing is fetched there.
 // To add a page or a data file: list it in tools/helper-files.mjs (mode "precache" or "on-use"), import it below and add it to INLINE.

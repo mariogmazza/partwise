@@ -15,7 +15,7 @@
 import { el, uid, nextColor } from "./util.js";
 import { store, nextSeq, IDENTITY } from "./store.js";
 import { PRINCIPLES, PRACTICE, LEVELS, byId, freshState, gearShape, spinArrow, COLORS, FAMILIES, MOTION_TYPES } from "./mechlab_lessons.js";
-import { GEAR_DEFAULTS, spurGear, rack as rackNode, gearSet, flatPart, circleLoop, polyLoop } from "./gearlib.js"; // jumpstart-3d: his gears.js is gearlib.js here (our gears.js is the Gear dialog)
+import { GEAR_DEFAULTS, spurGear, rack as rackNode, gearSet, flatPart, circleLoop, polyLoop } from "./gearlib.js"; // his gears.js is gearlib.js here (our gears.js is the Gear dialog)
 
 const KEY = "jumpstart3d.mechlab";
 // text with subscripts for the page: "F_E" -> F<sub>E</sub>; keeps <b> from our own strings
@@ -23,7 +23,7 @@ export function subHtml(t) {
   return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;(\/?)b&gt;/g, "<$1b>").replace(/([A-Za-zτωΣ])_([A-Za-z0-9]+)/g, "$1<sub>$2</sub>");
 }
 const M = 2; // gear module on the bench (mm): a gear's pitch radius in mm = its teeth
-const LAYER_Z = 7; // mm between gear layers when brought into JumpStart
+const LAYER_Z = 7; // mm between gear layers when brought into Partwise
 
 // ------------------------------------------------------------------ the Build bench (a model)
 // parts: { id, type, x, y (mm, y up), layer, z (teeth) | r (mm), rpm, torque, force, len, load, drum }
@@ -421,7 +421,7 @@ export function initMechLab(app) {
       tab("learn", "Principles"), tab("tutorials", "Tutorials"), tab("build", "Build"), tab("formulas", "Formulas"),
       el("span", { class: "ml-sp" }),
       el("button", { class: "ml-prog", id: "ml-xphead", title: "Your XP, rank, trophies and lessons mastered (open the trophy case)", onclick: () => go("tutorials", { trophies: true }) }),
-      el("button", { class: "btn", id: "ml-close", onclick: close, title: "Back to JumpStart (Esc)" }, "Back to JumpStart")));
+      el("button", { class: "btn", id: "ml-close", onclick: close, title: "Back to Partwise (Esc)" }, "Back to Partwise")));
     const body = el("div", { class: "ml-body" });
     root.append(body);
     if (where === "home" || where === "learn") renderLibrary(body);
@@ -561,7 +561,7 @@ export function initMechLab(app) {
           el("button", { class: "btn", id: "ml-play", onclick: (e) => { playing = !playing; e.currentTarget.textContent = playing ? "❚❚ Pause" : "▶ Play"; } }, "❚❚ Pause"),
           el("button", { class: "btn", onclick: () => { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, freshState(p), p.set || {}); renderSide(); } }, "Reset"),
           ...(p.build && preset(p.build, S) ? [el("button", { class: "btn", id: "ml-buildit", title: "Open this set-up on the Build bench, to change and extend it", onclick: () => go("build", { preset: p.build, S: { ...S } }) }, "Build it")] : []),
-          bringable ? el("button", { class: "btn primary", id: "ml-bring", title: "Put a model of this machine in your JumpStart design", onclick: () => bringPrinciple(p, S) }, "Bring into JumpStart") : null),
+          bringable ? el("button", { class: "btn primary", id: "ml-bring", title: "Put a model of this machine in your Partwise design", onclick: () => bringPrinciple(p, S) }, "Bring into Partwise") : null),
         cv,
         el("div", { class: "ml-nav" },
           at > 0 ? el("button", { class: "btn", onclick: () => go("lesson", { id: order[at - 1], from: arg.from }) }, "← " + lessonOf(order[at - 1]).title) : el("span"),
@@ -658,7 +658,7 @@ export function initMechLab(app) {
       el("span", { class: "ml-sp" }),
       el("button", { class: "btn", onclick: () => { bench.parts = []; bench.belts = []; sel = null; renderSideB(); } }, "Clear"),
       el("button", { class: "btn", id: "ml-bplay", onclick: (e) => { playing = !playing; e.currentTarget.textContent = playing ? "❚❚ Pause" : "▶ Run"; } }, "❚❚ Pause"),
-      el("button", { class: "btn primary", id: "ml-bring-bench", title: "Put this machine in your JumpStart design: gears, pulleys, axles, a base plate, and joints for a motion study", onclick: () => bringBench() }, "Bring into JumpStart"));
+      el("button", { class: "btn primary", id: "ml-bring-bench", title: "Put this machine in your Partwise design: gears, pulleys, axles, a base plate, and joints for a motion study", onclick: () => bringBench() }, "Bring into Partwise"));
     const status = el("div", { class: "ml-status", id: "ml-status" });
     body.append(el("div", { class: "ml-lesson" }, el("div", { class: "ml-stagecol" }, ch ? el("div", { class: "ml-chal" }, el("b", {}, ch.title + ": "), ch.idea, el("span", { class: "ml-chal-ok", id: "ml-chal-ok" }, mastered(ch.id) ? " ★ Done" : "")) : null, tools, cv, status), side));
     function hint(t) { status.dataset.hint = t; }

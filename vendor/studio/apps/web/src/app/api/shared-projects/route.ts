@@ -1189,7 +1189,7 @@ async function saveExportFile(root: string, folder: string, requestedName: strin
   const bytes = await limitedBody(request, limit, tooLarge);
   if (bytes.byteLength === 0) throw new RequestFailure("The file was empty", 400);
   if (!exportBytesAcceptable(extension, bytes)) {
-    throw new RequestFailure(`That is not a ${extension.toUpperCase()} file layerling would write`, 400);
+    throw new RequestFailure(`That is not a ${extension.toUpperCase()} file Partwise would write`, 400);
   }
 
   const filePath = path.join(folder, fileName);

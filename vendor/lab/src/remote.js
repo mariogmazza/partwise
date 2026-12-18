@@ -1,4 +1,4 @@
-// jumpstart-3d: designs on your own server. Your designs gets a second tab, "Your server": the designs in a folder on a
+// designs on your own server. Your designs gets a second tab, "Your server": the designs in a folder on a
 // WebDAV server (Nextcloud, a NAS, Apache, nginx), listed, opened, saved and deleted by hand as the same project files
 // the folder copies use (<name>-<id>.json holding { app, version, doc }). Nothing runs by itself.
 // A matching .json.thumb holds the browser's JPEG data URI so listing never needs the full design.
@@ -7,7 +7,7 @@
 // and sum a fingerprint of the content both sides held at the last Open or Save.
 // The rule: a design is replaced only when its side has not changed since then; if both sides changed, nothing is
 // overwritten (Open makes a copy, Save asks). Nothing here throws into the app or writes to the console.
-import { isSafeThumb } from "./safeurl.js"; // jumpstart-3d: guard cached thumbnail sources
+import { isSafeThumb } from "./safeurl.js"; // guard cached thumbnail sources
 import { el, uid } from "./util.js";
 import { store } from "./store.js";
 import { meshRefs, prepareMeshAssets, pruneAssets } from "./meshstore.js";
@@ -17,7 +17,7 @@ const plural = (n) => `${n} design${n === 1 ? "" : "s"}`;
 const PROPFIND = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getlastmodified/><d:getetag/></d:prop></d:propfind>';
 const T = {
   intro: "Keep designs in a folder on your own WebDAV server (Nextcloud, a NAS, Apache or nginx) and open them on any device.",
-  bad: "That isn't a folder address. It starts with https:// and ends with the folder, for example https://cloud.example.com/remote.php/dav/files/you/JumpStart/",
+  bad: "That isn't a folder address. It starts with https:// and ends with the folder, for example https://cloud.example.com/remote.php/dav/files/you/Partwise/",
   creds: "Leave the user name and password out of the address and type them in the fields below.",
   mixed: "This page is on https, so the browser won't let it reach an http:// server. Use the server's https:// address, or put this page on the server next to the folder (see “Setting up your server” in the README).",
   moved: "The server sent this address somewhere else (a redirect). Type the address it moves to.",
@@ -265,7 +265,7 @@ export function initRemote({ ps, toast, fileSafe, open, thumbnail }) {
     let j = null;
     try { j = JSON.parse(g.text); } catch (e) {}
     const raw = j && j.app === "jumpstart-3d" && !j.backup && j.doc, id = raw && (raw.id || item.id);
-    if (!raw || !Array.isArray(raw.bodies) || !Array.isArray(raw.sketches) || !id || meshRefs(raw).size) throw new Err(`“${item.file}” isn't a JumpStart 3D design file.`);
+    if (!raw || !Array.isArray(raw.bodies) || !Array.isArray(raw.sketches) || !id || meshRefs(raw).size) throw new Err(`“${item.file}” isn't a Partwise CAD design file.`);
     const doc = { ...raw, id }, nm = doc.name || "Untitled", t = item.mtime || Date.now(), ssum = sum(doc), had = rec.files[id];
     // the base of the put is the stamp read here, not the page-wide one that another read in this tab may have moved on
     // only "no entry and nothing stored" means no local copy; a copy that can't be read must not be replaced
@@ -370,7 +370,7 @@ export function initRemote({ ps, toast, fileSafe, open, thumbnail }) {
     if (!auth) {
       const field = (id, label, attrs) => el("label", {}, label, el("input", { class: "num", id: "remote-" + id, spellcheck: "false", autocomplete: "off", ...attrs }));
       panel.replaceChildren(lead(), el("div", { class: "remote-form", id: "remote-form" },
-        field("url", "Server folder address (WebDAV)", { type: "url", placeholder: "https://cloud.example.com/remote.php/dav/files/you/JumpStart/", value: rec ? rec.url : dflt }),
+        field("url", "Server folder address (WebDAV)", { type: "url", placeholder: "https://cloud.example.com/remote.php/dav/files/you/Partwise/", value: rec ? rec.url : dflt }),
         field("user", "User name", { value: rec ? rec.user : "" }),
         field("pass", "Password or app password", { type: "password" }),
         el("label", { class: "chk" }, el("input", { type: "checkbox", id: "remote-remember", checked: !!(rec && rec.remember) }), "Remember the password in this browser"),

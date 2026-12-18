@@ -1,25 +1,25 @@
 // 3D Print Sim: lays the design on a printer's plate and slices it, like Orca Slicer: layers
 // with walls, infill and top/bottom skins, overhangs, normal or tree supports, a strength /
 // weak-point map and print estimates, then saves G-code for the printer (gcode.js).
-import { packPaint, unpackPaint, MAX_SLOTS } from "./paint3mf.js"; // jumpstart-3d: painted 3MF
+import { packPaint, unpackPaint, MAX_SLOTS } from "./paint3mf.js"; // painted 3MF
 import * as THREE from "three";
 import { store, findBody } from "./store.js";
 import { el, fmt } from "./util.js";
 import { M4 } from "./ops.js";
 import { FILAMENTS } from "./fea.js";
 import { readSimFiles } from "./simimport.js";
-import { cleanSimMetadata, canAddFilament } from "./simguard.js"; // jumpstart-3d: guard imported sim metadata
+import { cleanSimMetadata, canAddFilament } from "./simguard.js"; // guard imported sim metadata
 import { make3MF, makeSTL, encodePaint, orcaSettings, fromOrca } from "./simexport.js";
 import { makeGcode, KINDS as GK, FIL_TEMPS, FLAVORS, flavorFor, SPEED_PRESETS, motionFor } from "./gcode.js";
 import { machineFor, genericMachine, THUMB_SIZES, MACHINES } from "./machines.js";
 
-import { registerPrinters, getPlatePref, setPlatePref } from "./printerpresets.js"; // jumpstart-3d: the Printer plate choice and the evidence labels on these rows
-import { leansOut } from "./overhang.js"; // jumpstart-3d: one overhang rule for the design view and the sim
+import { registerPrinters, getPlatePref, setPlatePref } from "./printerpresets.js"; // the Printer plate choice and the evidence labels on these rows
+import { leansOut } from "./overhang.js"; // one overhang rule for the design view and the sim
 
 import { PRINTERS } from "./printers.js";
 export { PRINTERS };
 
-registerPrinters(PRINTERS); // jumpstart-3d: adds dimensionEvidence / plateLabel to the catalog rows
+registerPrinters(PRINTERS); // adds dimensionEvidence / plateLabel to the catalog rows
 const PURGE_FLOW = 12; // mm³/s a nozzle purges at while flushing
 // Orca-style flushing volume (mm³) from one color to the next: more when going from dark to
 // light, and more the more different the colors are
@@ -313,7 +313,7 @@ export function initPrintSim(app, X) {
       nrm[t * 3] = n.x; nrm[t * 3 + 1] = n.y; nrm[t * 3 + 2] = n.z;
       const zmax = Math.max(pos[a + 2], pos[b + 2], pos[c + 2]);
       if (zmax < 0.05 && n.z < -0.98) { bedArea += ar; continue; }
-      if (leansOut(n.z, st.threshold) /* jumpstart-3d: limit measured from vertical (sin), see overhang.js */ && Math.min(pos[a + 2], pos[b + 2], pos[c + 2]) > st.layer * 0.5 && !(w.nParts > 1 && restsOnPart(t, a, b, c))) { over[t] = 1; overArea += ar; }
+      if (leansOut(n.z, st.threshold) /* limit measured from vertical (sin), see overhang.js */ && Math.min(pos[a + 2], pos[b + 2], pos[c + 2]) > st.layer * 0.5 && !(w.nParts > 1 && restsOnPart(t, a, b, c))) { over[t] = 1; overArea += ar; }
     }
     // support columns: under every overhang, from the plate (or the part below) up to it
     const sp = st.supports === "tree" ? 3 : 2, zgap = st.layer;
@@ -399,7 +399,7 @@ export function initPrintSim(app, X) {
       const ar = e1.cross(e2).length() / 2;
       const hi = Math.max(zs[a], zs[b], zs[c]) - zmin;
       if (hi < 0.05 && nn.z < -0.98) bed += ar;
-      else if (leansOut(nn.z, st.threshold) /* jumpstart-3d: limit measured from vertical (sin), see overhang.js */ && Math.min(zs[a], zs[b], zs[c]) - zmin > st.layer * 0.5) over += ar;
+      else if (leansOut(nn.z, st.threshold) /* limit measured from vertical (sin), see overhang.js */ && Math.min(zs[a], zs[b], zs[c]) - zmin > st.layer * 0.5) over += ar;
     }
     const size = bb.getSize(new THREE.Vector3());
     return { dn, Rm, over, bed, h: size.z, w: Math.max(size.x, size.y), d: Math.min(size.x, size.y) };
@@ -595,7 +595,7 @@ export function initPrintSim(app, X) {
           for (let i = 0; i < sg.length; i += 2) { y0 = Math.min(y0, sg[i + 1]); y1 = Math.max(y1, sg[i + 1]); }
           const bh = (y1 - y0) / NB || 1, B = Array.from({ length: NB }, () => []);
           const firstBucket = new Uint8Array(n);
-          // jumpstart-3d: sweep each Y bucket by left endpoint. Allow for the collinearity
+          // sweep each Y bucket by left endpoint. Allow for the collinearity
           // tolerance and keep sub-tolerance segments eligible for the original projection test.
           const xmin = new Float64Array(n), xmax = new Float64Array(n);
           for (let i = 0; i < n; i++) {
@@ -617,9 +617,9 @@ export function initPrintSim(app, X) {
             const L = B[q].sort((i, j) => xmin[i] - xmin[j]);
             for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
               if (xmin[L[b]] > xmax[L[a]]) break;
-              // jumpstart-3d: retain the original operand order for intersection arithmetic.
+              // retain the original operand order for intersection arithmetic.
               const i = Math.min(L[a], L[b]), j = Math.max(L[a], L[b]);
-              // jumpstart-3d: bucket ranges are contiguous, so the later start is the pair's first shared bucket.
+              // bucket ranges are contiguous, so the later start is the pair's first shared bucket.
               if (q !== Math.max(firstBucket[i], firstBucket[j])) continue;
               const ax = sg[i * 4], ay = sg[i * 4 + 1], rx = sg[i * 4 + 2] - ax, ry = sg[i * 4 + 3] - ay;
               const bx = sg[j * 4], by = sg[j * 4 + 1], sx = sg[j * 4 + 2] - bx, sy = sg[j * 4 + 3] - by;
@@ -641,7 +641,7 @@ export function initPrintSim(app, X) {
           }
           const sg2 = [], so2 = [], st2 = [], seen = new Set();
           for (let i = 0; i < n; i++) {
-            // jumpstart-3d: break ties in the original bucket and partner order.
+            // break ties in the original bucket and partner order.
             const pts = [[0, [sg[i * 4], sg[i * 4 + 1]]], ...cuts[i].sort((p, q) => p[0] - q[0] || p[2] - q[2]), [1, [sg[i * 4 + 2], sg[i * 4 + 3]]]];
             for (let m = 0; m + 1 < pts.length; m++) {
               const [ax, ay] = pts[m][1], [bx, by] = pts[m + 1][1], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy);
@@ -655,7 +655,7 @@ export function initPrintSim(app, X) {
               sg2.push(ax, ay, bx, by); so2.push(so[i]); st2.push(stri[i]);
             }
           }
-          // jumpstart-3d: a dense outline exceeds the engine's argument limit for a single push.
+          // a dense outline exceeds the engine's argument limit for a single push.
           sg.length = 0; so.length = 0; stri.length = 0;
           for (const coord of sg2) sg.push(coord);
           for (const owner of so2) so.push(owner);
@@ -1646,9 +1646,9 @@ export function initPrintSim(app, X) {
     buildPaint();
   }
   // a filament, paint or printer change: plate area, plan, legend, panel
-  // jumpstart-3d: painted 3MF. The filaments and paint live in the design (doc.printPaint, see paint3mf.js), so the 3MF export and a reopened design have them
+  // painted 3MF. The filaments and paint live in the design (doc.printPaint, see paint3mf.js), so the 3MF export and a reopened design have them
   const mirrorPaint = () => {
-    if (EXT.size) return false; // jumpstart-3d: painted 3MF. The colour lithophane plate is not the design: its filaments never replace the design's
+    if (EXT.size) return false; // painted 3MF. The colour lithophane plate is not the design: its filaments never replace the design's
     const ids = store.doc.bodies.filter((b) => !b.hole && st.slotOf.has(b.id)).map((b) => b.id);
     const pp = packPaint(st, ids, (id) => scene.views.get(id)?.data?.faceGroups?.length ?? 0);
     const same = JSON.stringify(pp) === JSON.stringify(store.doc.printPaint ?? null);
@@ -1919,13 +1919,13 @@ export function initPrintSim(app, X) {
       tempTris(R.world, col);
       return true;
     }
-    dropStalePaint(); // jumpstart-3d: painted 3MF
+    dropStalePaint(); // painted 3MF
     const region = tool === "smart" ? (st.smartSeed ? smartSeedRegion(t, h.n) : smartRegion(t)) : faceRegion(t);
     const key = id + ":" + tool + ":" + (W.tface[t] >= 0 && tool !== "smart" ? W.tface[t] : t);
     if (st.lastFace === key) return false;
     st.lastFace = key;
     pushOp(id, { k: "tris", t: local(region), s });
-    if ((tool === "paint" || er) && W.tface[t] >= 0) { // jumpstart-3d: painted 3MF
+    if ((tool === "paint" || er) && W.tface[t] >= 0) { // painted 3MF
       const f = W.tface[t], m = st.paint.get(id) || new Map();
       if (er || st.brush === st.slotOf.get(id)) m.delete(f); else m.set(f, st.brush);
       if (m.size) st.paint.set(id, m); else st.paint.delete(id);
@@ -2144,7 +2144,7 @@ export function initPrintSim(app, X) {
     if (st.view === "layers" && S && byFilament()) {
       const T = toolsOf();
       const plan = lastPlan;
-      legendEl = el("div", { class: "pslegend" }, el("div", { class: "t" }, "Filament"), ...usedSlots().map((sl) => el("div", { class: "it" }, el("i", { style: { backgroundColor: st.slots[sl].color, outline: "1px solid rgba(0,0,0,.25)" } }), "F" + (sl + 1) + (st.slots[sl].name ? " " + st.slots[sl].name : "") + (T.kind === "heads" ? " · nozzle " + headName(headOf(sl)) : "") + (plan && plan.slotGrams && plan.slotGrams.get(sl) ? ` · ${fmt(plan.slotGrams.get(sl), 1)} g` : ""))), // jumpstart-3d: backgroundColor (a colour can never be a picture address)
+      legendEl = el("div", { class: "pslegend" }, el("div", { class: "t" }, "Filament"), ...usedSlots().map((sl) => el("div", { class: "it" }, el("i", { style: { backgroundColor: st.slots[sl].color, outline: "1px solid rgba(0,0,0,.25)" } }), "F" + (sl + 1) + (st.slots[sl].name ? " " + st.slots[sl].name : "") + (T.kind === "heads" ? " · nozzle " + headName(headOf(sl)) : "") + (plan && plan.slotGrams && plan.slotGrams.get(sl) ? ` · ${fmt(plan.slotGrams.get(sl), 1)} g` : ""))), // backgroundColor (a colour can never be a picture address)
         plan && plan.changes ? el("div", { class: "it" }, `${plan.changes} filament changes`) : null);
     } else if (st.view === "layers" && S) {
       const L = S.len || {}, tm = {}, mo = motionFor(st.printer, PRINTERS[st.printer]) || {}, v = mo.v || SPEEDS;
@@ -2227,17 +2227,17 @@ export function initPrintSim(app, X) {
       for (const i of mixSlots()) removeMix(i);
       // v2.9.9.9.11: and so do the plate turn and the objects' places (they turned the next design too)
       st.R = new THREE.Matrix4(); st.inst = []; st.osel.clear(); st.copyN = 0; st.undo = []; st.pickFace = false; st.refit = true;
-      if (!EXT.size) unpackPaint(store.doc.printPaint, st); // jumpstart-3d: painted 3MF. The design's own filaments and face paint (doc.printPaint) belong to it: a reopened design keeps them
+      if (!EXT.size) unpackPaint(store.doc.printPaint, st); // painted 3MF. The design's own filaments and face paint (doc.printPaint) belong to it: a reopened design keeps them
     }
     st.ids = targetIds();
-    dropStalePaint(); // jumpstart-3d: painted 3MF
-    { const pp = getPlatePref(); if (pp.printer !== "generic" && pp.printer !== "none") st.printer = pp.printer; } // jumpstart-3d: open on the printer chosen under Printer plate…
+    dropStalePaint(); // painted 3MF
+    { const pp = getPlatePref(); if (pp.printer !== "generic" && pp.printer !== "none") st.printer = pp.printer; } // open on the printer chosen under Printer plate…
     document.body.classList.add("ps-orca");
     root.visible = true;
     vp.grid.visible = false;
     buildPlate();
     buildDocks();
-    X.onOpen && X.onOpen(); // jumpstart-3d: the design view's overhang overlay steps aside
+    X.onOpen && X.onOpen(); // the design view's overhang overlay steps aside
     def = {
       title: "3D Print Sim",
       okLabel: "Done",
@@ -2278,7 +2278,7 @@ export function initPrintSim(app, X) {
               const cur = st.slotOf.get(b.id) ?? 0;
               const fs = el("select", { class: "num psfil", id: "ps-slot-" + b.id, "aria-label": "Filament for " + b.name, title: "Which filament prints this body" },
                 ...st.slots.map((q, i) => q.dead ? null : el("option", { value: i, selected: i === cur, style: { backgroundColor: q.color, color: lightText(q.color) } }, "F" + (i + 1) + (q.mix ? " (mix)" : ""))).filter(Boolean),
-                ...(st.slots.length < MAX_SLOTS ? [el("option", { value: "new" }, "+ New")] : [])); // jumpstart-3d: painted 3MF
+                ...(st.slots.length < MAX_SLOTS ? [el("option", { value: "new" }, "+ New")] : [])); // painted 3MF
               fs.style.backgroundColor = st.slots[cur]?.color || "";
               fs.style.color = lightText(st.slots[cur]?.color);
               fs.onclick = (e) => e.stopPropagation();
@@ -2302,7 +2302,7 @@ export function initPrintSim(app, X) {
           for (const [k, p] of list) g.append(el("option", { value: k, selected: k === st.printer }, `${p.name.replace(brand + " ", "")} (${p.round ? "Ø" + p.w : p.w + "×" + p.d}×${p.h})`));
           return g;
         }));
-        psel.onchange = () => { st.printer = psel.value; setPlatePref({ printer: psel.value }); buildPlate(); filamentsChanged(); }; // jumpstart-3d: the same choice as Printer plate…
+        psel.onchange = () => { st.printer = psel.value; setPlatePref({ printer: psel.value }); buildPlate(); filamentsChanged(); }; // the same choice as Printer plate…
         body.append(row("Printer", psel, "ps-printer"));
         body.append(el("div", { class: "hint pstools", id: "ps-tools", style: { padding: 0 } }, toolText(P)));
         body = card("filament", "Filament");
@@ -2331,7 +2331,7 @@ export function initPrintSim(app, X) {
               ci, el("b", {}, "F" + (sl + 1)), el("span", {}, q.ink || q.name ? `${q.name} · ${where}` : where), el("i", {}, g ? fmt(g, 1) + " g" : used.includes(sl) ? "" : "not used"));
             fl.append(rowEl);
           }
-          const canAdd = canAddFilament(st.slots, litho(), cmykOn(), physSlots().length, T.kind === "single" ? 8 : Math.min(T.slots, MAX_SLOTS), MAX_SLOTS); // jumpstart-3d: painted 3MF (the file codes 15 filaments)
+          const canAdd = canAddFilament(st.slots, litho(), cmykOn(), physSlots().length, T.kind === "single" ? 8 : Math.min(T.slots, MAX_SLOTS), MAX_SLOTS); // painted 3MF (the file codes 15 filaments)
           body.append(el("div", { class: "subhead" }, `Filaments (${used.length} used)`), fl);
           if (canAdd) fl.append(el("button", { class: "btn psadd", id: "ps-addfil", onclick: () => { const dead = st.slots.findIndex((q) => q.dead); if (dead >= 0) { st.slots[dead] = { color: nextFilColor() }; st.brush = dead; } else { st.slots.push({ color: nextFilColor() }); st.brush = st.slots.length - 1; } renderPanel(); } }, "+ Add filament"));
           // ---- color mixing (Orca Slicer 2.5)
@@ -2971,7 +2971,7 @@ export function initPrintSim(app, X) {
         const ar = new THREE.Vector3(pos[b3] - pos[a3], pos[b3 + 1] - pos[a3 + 1], pos[b3 + 2] - pos[a3 + 2]).cross(new THREE.Vector3(pos[c3] - pos[a3], pos[c3 + 1] - pos[a3 + 1], pos[c3 + 2] - pos[a3 + 2])).length() / 2;
         const lo = Math.max(zs[a], zs[b], zs[c]) - zmin;
         if (lo < 0.05 && nn.z < -0.98) bed += ar;
-        else if (leansOut(nn.z, st.threshold)) over += ar; // jumpstart-3d: limit measured from vertical (sin), see overhang.js
+        else if (leansOut(nn.z, st.threshold)) over += ar; // limit measured from vertical (sin), see overhang.js
       }
       const score = over - 0.5 * bed + 0.02 * (zmax - zmin) * Math.sqrt(Math.max(1, bed));
       if (!best || score < best.score - 1e-6) best = { score, Rm };
@@ -3145,7 +3145,7 @@ export function initPrintSim(app, X) {
     const bytes = new TextEncoder().encode(r.text);
     if (app.projects && app.projects.saveModel) await app.projects.saveModel(base + ".gcode", bytes);
     renderPanel();
-    app.onExport && app.onExport("gcode"); // jumpstart-3d: a lesson ticks its G-code step on this export, not on an earlier one (tutorials batch 5)
+    app.onExport && app.onExport("gcode"); // a lesson ticks its G-code step on this export, not on an earlier one (tutorials batch 5)
     app.toast(`Saved ${base}.gcode: ${Math.round(r.secs / 60)} min, ${r.grams.toFixed(1)} g of filament. Copy it to the printer's SD card or USB stick, or send it with the printer's app.`);
     return r;
   }
@@ -3249,7 +3249,7 @@ export function initPrintSim(app, X) {
     const P = PRINTERS[st.printer], bed = { w: P.round ? 0 : P.w, d: P.round ? 0 : P.d };
     const parts = plateParts(true);
     const sim = {
-      app: "JumpStart 3D", v: 1, settings: Object.fromEntries(SIM_KEYS.map((k) => [k, st[k]])),
+      app: "Partwise CAD", v: 1, settings: Object.fromEntries(SIM_KEYS.map((k) => [k, st[k]])),
       slots: JSON.parse(JSON.stringify(st.slots)), cmyk: { on: st.cmyk.on, n: st.cmyk.n, surf: st.cmyk.surf, inks: st.cmyk.inks },
       parts: parts.map((p) => ({ name: p.name, slot: p.ext - 1, ops: opsFor(p.k, bed) })),
     };
@@ -3273,7 +3273,7 @@ export function initPrintSim(app, X) {
   }
   // settings from a slicer project (Orca / Bambu names) or a JumpStart 3MF (the sim's own)
   function applySettings(o) {
-    o = cleanSimMetadata({ settings: o, slots: st.slots, parts: [] }, [], { printer: Object.keys(PRINTERS), filament: Object.keys(FILAMENTS) }).settings; // jumpstart-3d: validate all imported settings
+    o = cleanSimMetadata({ settings: o, slots: st.slots, parts: [] }, [], { printer: Object.keys(PRINTERS), filament: Object.keys(FILAMENTS) }).settings; // validate all imported settings
     for (const [k, v] of Object.entries(o || {})) {
       if (!SIM_KEYS.includes(k) || v === undefined) continue;
       if (k === "printer" && !PRINTERS[v]) continue;
@@ -3349,10 +3349,10 @@ export function initPrintSim(app, X) {
     const nm = files.length === 1 ? files[0].name.replace(/\.(stl|3mf)$/i, "") : files.length + " files";
     loadExternal(r.parts.map((p) => ({ name: p.name, V: p.V, I: p.I, color: p.color, slot: p.slot })), { kind: "import", name: nm, slots: r.slots });
     // settings from the project (Orca / Bambu names), then the sim's own if it's a JumpStart 3MF
-    const js = r.sim && r.sim.app === "JumpStart 3D" && Array.isArray(r.sim.parts) && r.sim.parts.length === r.parts.length ? r.sim : null;
+    const js = r.sim && (r.sim.app === "Partwise CAD" || r.sim.app === "JumpStart 3D") && Array.isArray(r.sim.parts) && r.sim.parts.length === r.parts.length ? r.sim : null;
     if (r.orca) applySettings(fromOrca(r.orca));
     if (js) {
-      cleanSimMetadata(js, r.parts.map((p) => p.I.length / 3), { printer: Object.keys(PRINTERS), filament: Object.keys(FILAMENTS) }); // jumpstart-3d: validate imported settings and paint before use
+      cleanSimMetadata(js, r.parts.map((p) => p.I.length / 3), { printer: Object.keys(PRINTERS), filament: Object.keys(FILAMENTS) }); // validate imported settings and paint before use
       if (Array.isArray(js.slots) && js.slots.length) st.slots = js.slots;
       applySettings(js.settings);
       if (js.cmyk) Object.assign(st.cmyk, js.cmyk);
@@ -3391,7 +3391,7 @@ export function initPrintSim(app, X) {
   }, true);
   function clearExternal() {
     EXT.clear(); st.extName = ""; st.inst = []; st.osel.clear(); st.slotOf = new Map(); st.slots = []; st.ops.clear(); st.paint.clear();
-    unpackPaint(store.doc.printPaint, st); // jumpstart-3d: painted 3MF. Back to my design gives the design its own filaments and paint again
+    unpackPaint(store.doc.printPaint, st); // painted 3MF. Back to my design gives the design its own filaments and paint again
     stopAnim(); st.ids = targetIds(); st.refit = true; buildPlate(); rebuild(); renderPanel();
   }
   return { _S: () => S, _plan: () => lastPlan, importFiles, _dbg: { fillRegion: (...a) => fillRegion(...a), slotAtW: (...a) => slotAtW(...a), buildPaint: () => buildPaint(), paintAt: (t, x, y, z) => { const T0 = performance.now(); const r = paintAt({ t, p: new THREE.Vector3(x, y, z), n: triNormal(t) }); return [r, performance.now() - T0]; }, changed: () => { const T0 = performance.now(); filamentsChanged(); return performance.now() - T0; } }, _lineSlots: () => (S && S.base ? lineSlots() : null), open, teardown, st, loadExternal, clearExternal, hasExternal: () => EXT.size > 0, autoOrient, turnObj, scaleObj, dupObj, delObj, arrange, resetAll, selectKey: (k, add) => { selectKey(k, add); drawSel(); renderPanel(); }, world: () => W, setView, layFace, rotate, togglePlay, exportGcode, gcodeOptions, saveProject, exportSTL, project3MF, orcaConfig, rebuild: () => rebuild(), setIds: (ids) => { st.ids = ids; stopAnim(); st.refit = true; rebuild(); } };

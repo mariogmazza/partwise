@@ -1,4 +1,4 @@
-// jumpstart-3d: shared, outlined pull arrow for Extrude and Offset face.
+// shared, outlined pull arrow for Extrude and Offset face.
 import * as THREE from "three";
 import { thickLines } from "./thickline.js";
 import { theme } from "./theme.js";

@@ -168,7 +168,7 @@ export function planPDF(sheets, paper, scale) {
   let len = parts[0].length;
   objs.forEach((o, i) => { const b = enc.encode(`${i + 1} 0 obj\n${o}\nendobj\n`); offs.push(len); parts.push(b); len += b.length; });
   void body;
-  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Producer (JumpStart 3D) /Title ${ps(pages[0].title)} >> >>\nstartxref\n${len}\n%%EOF\n`;
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Producer (Partwise CAD) /Title ${ps(pages[0].title)} >> >>\nstartxref\n${len}\n%%EOF\n`;
   parts.push(enc.encode(xref));
   const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;

@@ -38,7 +38,7 @@ export function make3MF({ parts, filaments, settings, sim, bed, title }) {
   xml.push('<?xml version="1.0" encoding="UTF-8"?>');
   xml.push('<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">');
   xml.push(`<metadata name="Title">${esc(title || "Plate")}</metadata>`);
-  xml.push('<metadata name="Application">JumpStart 3D (3D Print Sim)</metadata>');
+  xml.push('<metadata name="Application">Partwise CAD (3D Print Sim)</metadata>');
   xml.push("<resources>");
   xml.push('<basematerials id="1">' + filaments.map((f, i) => `<base name="F${i + 1} ${esc(f.type || "PLA")}" displaycolor="${esc((f.color || "#cccccc").toUpperCase())}FF"/>`).join("") + "</basematerials>");
   const items = [];
@@ -81,7 +81,7 @@ export function make3MF({ parts, filaments, settings, sim, bed, title }) {
 export function makeSTL(parts, bed) {
   const nT = parts.reduce((a, p) => a + p.I.length / 3, 0);
   const buf = new ArrayBuffer(84 + nT * 50), dv = new DataView(buf);
-  const head = new TextEncoder().encode("JumpStart 3D plate");
+  const head = new TextEncoder().encode("Partwise CAD plate");
   new Uint8Array(buf, 0, 80).set(head.subarray(0, 80));
   dv.setUint32(80, nT, true);
   let o = 84;
@@ -131,13 +131,13 @@ export const ORCA_KEYS = [
 
 // st: the sim's settings; o: { printer: {name, w, d, h}, filaments: [{color, type, temp:[nozzle, bed, fan]}], flavor, supportsType }
 export function orcaSettings(st, o) {
-  const j = { from: "project", name: "project_settings", print_settings_id: `${st.layer.toFixed(2)}mm Standard @JumpStart`, printer_settings_id: (o.model || o.printer.name) + " 0.4 nozzle", printer_model: o.model || o.printer.name };
+  const j = { from: "project", name: "project_settings", print_settings_id: `${st.layer.toFixed(2)}mm Standard @Partwise`, printer_settings_id: (o.model || o.printer.name) + " 0.4 nozzle", printer_model: o.model || o.printer.name };
   for (const [k, ok, to] of ORCA_KEYS) { const v = k === "flavor" ? o.flavor : st[k]; if (v != null) j[ok] = to(v); }
   if (st.supports !== "none") j.support_type = st.supports === "tree" ? "tree(auto)" : "normal(auto)";
   const F = o.filaments, n = Math.max(1, F.length), arr = (f) => F.map(f);
   j.filament_colour = arr((f) => (f.color || "#cccccc").toUpperCase());
   j.filament_type = arr((f) => f.type || "PLA");
-  j.filament_settings_id = arr((f) => `${f.name || f.type || "PLA"} @JumpStart`);
+  j.filament_settings_id = arr((f) => `${f.name || f.type || "PLA"} @Partwise`);
   j.nozzle_temperature = arr((f) => str(f.temp[0])); j.nozzle_temperature_initial_layer = arr((f) => str(f.temp[0] + 5));
   j.hot_plate_temp = arr((f) => str(f.temp[1])); j.hot_plate_temp_initial_layer = arr((f) => str(f.temp[1]));
   j.textured_plate_temp = j.hot_plate_temp; j.textured_plate_temp_initial_layer = j.hot_plate_temp;

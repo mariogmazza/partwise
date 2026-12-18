@@ -2,14 +2,14 @@
 import opencascade from "replicad-opencascadejs";
 import { gunzip } from "./inflate.js";
 import { initKernel, buildBodies, exportMeshes, contactPairs, exportStep, clearCache, setAsset, dropAsset, errorText, fontsReady, puzzleInfo } from "./kernel.js";
-import { runCodeCad } from "./codecad-worker.js"; // jumpstart-3d: Code CAD
-import { isDirectMeshNode } from "./fullmesh.js"; // jumpstart-3d: direct builds can finish independently of Manifold
-import { startManifold, manifoldReady } from "./meshbool.js"; // jumpstart-3d: Manifold mesh booleans
-import { drawingViews } from "./kernel.js"; // jumpstart-3d: body drawing
+import { runCodeCad } from "./codecad-worker.js"; // Code CAD
+import { isDirectMeshNode } from "./fullmesh.js"; // direct builds can finish independently of Manifold
+import { startManifold, manifoldReady } from "./meshbool.js"; // Manifold mesh booleans
+import { drawingViews } from "./kernel.js"; // body drawing
 
 let ready = null;
 
-// jumpstart-3d: buffers in a result batch are transferable exactly once.
+// buffers in a result batch are transferable exactly once.
 function sendMeshes(type, req, results) {
   const buffers = new Set();
   for (const { ok, mesh } of results) if (ok) {
@@ -79,55 +79,55 @@ self.onmessage = async (ev) => {
       self.postMessage({ type: "ready" });
     } else if (msg.type === "build") {
       await ready;
-      if (msg.bodies.some(b => !isDirectMeshNode(b.node))) await manifoldReady(); // jumpstart-3d: direct meshes never wait for Manifold
+      if (msg.bodies.some(b => !isDirectMeshNode(b.node))) await manifoldReady(); // direct meshes never wait for Manifold
       await fontsReady();
-      // jumpstart-3d: scoped stage messages are independent of engine loading.
-      const res = buildBodies(msg.bodies, msg.quality || 1, { perf: msg.perf, onProgress: (event) => self.postMessage({ type: "progress", req: msg.req, ...event }) }); // jumpstart-3d: perf panel
+      // scoped stage messages are independent of engine loading.
+      const res = buildBodies(msg.bodies, msg.quality || 1, { perf: msg.perf, onProgress: (event) => self.postMessage({ type: "progress", req: msg.req, ...event }) }); // perf panel
       sendMeshes("built", msg.req, res);
-    // jumpstart-3d: body drawing
+    // body drawing
     } else if (msg.type === "drawing") {
       await ready; await manifoldReady(); await fontsReady();
       const data = drawingViews(msg.bodies, msg.views, (view, i, n) => self.postMessage({ type: "drawingView", req: msg.req, view, i, n }));
       self.postMessage({ type: "drawing", req: msg.req, data });
-    // jumpstart-3d: body drawing
+    // body drawing
     } else if (msg.type === "step") {
       await ready;
-      await manifoldReady(); // jumpstart-3d: Manifold
-      const buf = exportStep(msg.bodies).buffer; // jumpstart-3d: the engine's file bytes (a fresh buffer of exactly the file), not a Blob, which Safari cannot read here in the single file
+      await manifoldReady(); // Manifold
+      const buf = exportStep(msg.bodies).buffer; // the engine's file bytes (a fresh buffer of exactly the file), not a Blob, which Safari cannot read here in the single file
       self.postMessage({ type: "step", req: msg.req, data: buf }, [buf]);
-    } else if (msg.type === "code") { // jumpstart-3d: Code CAD. only the temporary worker that codecadclient.js starts is sent this
+    } else if (msg.type === "code") { // Code CAD. only the temporary worker that codecadclient.js starts is sent this
       await ready;
-      await manifoldReady(); // jumpstart-3d: Manifold
+      await manifoldReady(); // Manifold
       const r = await runCodeCad(msg);
       self.postMessage({ type: "coded", req: msg.req, bytes: r.bytes }, [r.bytes]);
-    } else if (msg.type === "dropasset") { // jumpstart-3d: Code CAD. frees the bytes of a file the design no longer has
+    } else if (msg.type === "dropasset") { // Code CAD. frees the bytes of a file the design no longer has
       dropAsset(msg.id);
     } else if (msg.type === "exportMesh") {
       // STL / 3MF: CAD bodies are meshed at export quality. Indexed bodies keep their triangles.
       await ready;
       await fontsReady();
-      if (msg.bodies.some(b => !isDirectMeshNode(b.node))) await manifoldReady(); // jumpstart-3d: direct meshes never wait for Manifold
+      if (msg.bodies.some(b => !isDirectMeshNode(b.node))) await manifoldReady(); // direct meshes never wait for Manifold
       sendMeshes("exportMesh", msg.req, exportMeshes(msg.bodies, msg.level, msg.quality));
     } else if (msg.type === "contacts") {
       // Clearance: bodies that touch or overlap
       await ready;
       await fontsReady();
-      await manifoldReady(); // jumpstart-3d: Manifold
+      await manifoldReady(); // Manifold
       self.postMessage({ type: "contacts", req: msg.req, results: contactPairs(msg.bodies, msg.gap) });
     } else if (msg.type === "puzzleInfo") {
       // Puzzlefier: cut the shape into pieces (kept for the piece bodies) and say how many
       await ready;
       await fontsReady();
-      await manifoldReady(); // jumpstart-3d: Manifold, as the other geometry requests
+      await manifoldReady(); // Manifold, as the other geometry requests
       self.postMessage({ type: "puzzleInfo", req: msg.req, results: puzzleInfo(msg.node) });
     } else if (msg.type === "asset") {
       setAsset(msg.id, msg.kind, new Uint8Array(msg.bytes));
-      if (msg.kind === "mesh") startManifold(); // jumpstart-3d: start asynchronously as the bytes arrive
+      if (msg.kind === "mesh") startManifold(); // start asynchronously as the bytes arrive
     } else if (msg.type === "clear") {
       clearCache();
     }
   } catch (e) {
-    const detail = errorText(e); // jumpstart-3d: errorText reads engine exceptions
+    const detail = errorText(e); // errorText reads engine exceptions
     self.postMessage({ type: "error", req: msg.req, error: detail === "Standard_Failure" || /^\[object /.test(detail) ? errText(e) : detail });
   }
 };

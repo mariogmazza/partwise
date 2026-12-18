@@ -3564,7 +3564,7 @@ export function LayerlingEditor({
   onProjectNameChange,
   onCreateProjectFromState,
   projectId,
-  projectName = "Layerling design",
+  projectName = "Partwise design",
   projectCreatedAt = Date.now(),
   projectModifiedAt = Date.now(),
   projectRevision = 0,
@@ -3793,7 +3793,8 @@ export function LayerlingEditor({
   useEffect(() => {
     // Shift+F1 from anywhere in the editor, also while a field has the focus.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "F1" || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || editorKeysHeld()) return;
+      // Partwise ships without the separate guide the interactive help reads from.
+      if ((true as boolean) || event.key !== "F1" || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || editorKeysHeld()) return;
       event.preventDefault();
       toggleInteractiveHelp();
     };
@@ -10741,14 +10742,14 @@ export function LayerlingEditor({
     }
     // A body revolved before the exact revolve is a mesh; hollowing or rounding it fails in confusing ways.
     if (partInputs.some((part) => !part.brep && part.shape.sketchOperation === "revolve" && part.shape.sketchProfile)) {
-      throw new Error("This revolved body is a mesh from an older layerling; open Edit sketch and finish it again to make it exact");
+      throw new Error("This revolved body is a mesh from an older version; open Edit sketch and finish it again to make it exact");
     }
     const meshPart = options.faces ? partInputs.find((part) => part.mesh) : undefined;
     if (meshPart) {
       // A body with an exact B-Rep and its frame that went as a mesh was resized while keeping its edge size.
       throw new Error(meshPart.shape.cadBrep && meshPart.shape.cadBrepFrame
         ? "This body was resized with Keep edge size when resizing on and has no exact faces at this size; undo the resize, delete the faces, then resize it again"
-        : "This body has no exact faces to delete: layerling keeps it as a mesh, as it does an imported STL, OBJ or 3MF, a split, wrapped or simplified body, or a very detailed shape such as a long text. A part imported as STEP has exact faces.");
+        : "This body has no exact faces to delete: Partwise keeps it as a mesh, as it does an imported STL, OBJ or 3MF, a split, wrapped or simplified body, or a very detailed shape such as a long text. A part imported as STEP has exact faces.");
     }
     if (options.exact && triangleCount > MAKE_EXACT_TRIANGLE_LIMIT) {
       throw new Error(t("makeExact.tooLarge", { count: formatTriangleCount(triangleCount), limit: formatTriangleCount(MAKE_EXACT_TRIANGLE_LIMIT) }));
@@ -25381,7 +25382,7 @@ export function LayerlingEditor({
         // The same clean picture the PNG export saves: only the bodies, the camera already turned to `face`.
         if (clean) image = window.layerlingCaptureImage?.({ plate: params.plate !== false, transparent: params.transparent === true }) ?? "";
         if (!image || image.length < 100) {
-          throw new Error("The Layerling viewport did not return an image");
+          throw new Error("The viewport did not return an image");
         }
         return { face, clean, dataUrl: image, bytesApprox: Math.floor(image.length * 0.75) };
       }
@@ -25553,7 +25554,7 @@ export function LayerlingEditor({
             body: JSON.stringify({ type: "poll", editorId: identity.editorId }),
             signal: pollAbortController.signal,
           });
-          if (!response.ok) throw new Error(`Layerling MCP poll returned HTTP ${response.status}`);
+          if (!response.ok) throw new Error(`Partwise MCP poll returned HTTP ${response.status}`);
           const payload = (await response.json().catch(() => null)) as { command?: LayerlingMcpCommand | null } | null;
           const command = payload?.command;
           if (command) {
@@ -27141,8 +27142,6 @@ export function LayerlingEditor({
     const largeTriangles = largeMeshWarningTriangles(importedShapes, designAfter);
     const warning = largeTriangles === null ? undefined : t("status.largeMeshes", { count: formatTriangleCount(largeTriangles) });
     if (warning) {
-      const href = guideHref(getLanguage(), undefined, "largeMeshes");
-      const guide = { label: t("status.largeMeshesGuide"), run: () => window.open(href, "_blank", "noopener") };
       // "Simplify now" opens Simplify mesh on the heaviest body the tool takes; the way to the guide stays beside it.
       const heaviest = largestMeshToSimplify(designAfter, (shape) => offersMeshSimplify(shape) && !bodyLocked(shape));
       setNotice(`${importMessage} ${warning}`, "stay", heaviest
@@ -27156,9 +27155,8 @@ export function LayerlingEditor({
             setSelectedIds([heaviest.id]);
             setSimplifyToolId(heaviest.id);
           },
-          also: guide,
         }
-        : guide);
+        : undefined);
     } else if (importedShapes.length === 1 && !failures.length) {
       const committed = shapesRef.current.find((shape) => shape.id === importedShapes[0].id);
       if (committed) void offerExactAfterImport(committed);

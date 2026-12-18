@@ -1,4 +1,4 @@
-// jumpstart-3d: chat providers. One small adapter per model server: Ollama, LM Studio, OpenAI, Anthropic.
+// chat providers. One small adapter per model server: Ollama, LM Studio, OpenAI, Anthropic.
 // Each one turns the chat's own transcript into that server's request and the reply back into { text, toolCalls, raw }.
 //   transcript: { role: "user", text } | { role: "assistant", text, toolCalls, raw } | { role: "tool", id, name, text, image?, isError? }
 // Three rules, all learned from the servers' own docs (.claude/phase2d-scout.md):

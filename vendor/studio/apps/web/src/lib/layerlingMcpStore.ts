@@ -140,7 +140,7 @@ function prune(current = Date.now()) {
       pending.resolve({
         commandId,
         ok: false,
-        error: `Layerling editor ${editor.editorNumber} is no longer open`,
+        error: `Partwise editor ${editor.editorNumber} is no longer open`,
         completedAt: current,
       });
     }
@@ -259,7 +259,7 @@ export function dispatchLayerlingMcpCommand({
     return Promise.resolve({
       commandId: "",
       ok: false,
-      error: typeof editorNumber === "number" ? `No open Layerling editor ${editorNumber}` : "No matching open Layerling editor",
+      error: typeof editorNumber === "number" ? `No open Partwise editor ${editorNumber}` : "No matching open Layerling editor",
       completedAt: Date.now(),
     } satisfies LayerlingMcpCommandResult);
   }
@@ -292,7 +292,7 @@ export function dispatchLayerlingMcpCommand({
       resolve({
         commandId: command.id,
         ok: false,
-        error: `Timed out waiting for Layerling editor ${editor.editorNumber}`,
+        error: `Timed out waiting for Partwise editor ${editor.editorNumber}`,
         completedAt: Date.now(),
       });
       schedulePrune(state);

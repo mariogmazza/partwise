@@ -14,7 +14,7 @@ import { MARBLES, MARBLE_COLORS, PIECES, TRACK_COLORS, POLE_COLORS, defaultRun, 
 import { CATS, DROPS, toGeometry, transformMesh, meshBox, fitsBed, supportMeshes, joinMeshes, pieceGeom, isWatertight, meshVolume, signParts, standParts, podiumParts } from "./marbleparts.js";
 import { traceImage, simplifyRing } from "./trace.js";
 import { layout, createSim } from "./marblesim.js";
-import { cleanMarbleRun as cleanRun, RUN_LIMITS } from "./marbleguard.js"; // jumpstart-3d: designs are untrusted
+import { cleanMarbleRun as cleanRun, RUN_LIMITS } from "./marbleguard.js"; // designs are untrusted
 export { defaultRun } from "./marbleconfig.js";
 
 const MARBLE_NAMES = { "#e53935": "Red", "#1e88e5": "Blue", "#43a047": "Green", "#fdd835": "Yellow", "#8e24aa": "Purple", "#fb8c00": "Orange", "#00acc1": "Teal", "#ec407a": "Pink", "#f5f5f5": "White", "#37474f": "Black", "#c0ca33": "Lime", "#6d4c41": "Brown" };
@@ -60,7 +60,7 @@ export function initMarble(app) {
     if (app.command && app.advanced && app.advanced.cancel) { try { app.advanced.cancel(); } catch (e) {} }
     const hasSavedRun = Object.hasOwn(store.doc, "marbleRun");
     const run = hasSavedRun ? cleanRun(store.doc.marbleRun) : null;
-    // jumpstart-3d: initialise the renderer before mounting the studio, and clean up on a layout failure.
+    // initialise the renderer before mounting the studio, and clean up on a layout failure.
     try {
       buildUI(run || defaultRun());
       relayout(true);
@@ -99,7 +99,7 @@ export function initMarble(app) {
   }
   function onStore(kind) {
     if (!ui || ui.selfEdit || (kind !== "change" && kind !== "load")) return;
-    cancelDrag(); // jumpstart-3d: the held sign's preview belongs to the run that just changed
+    cancelDrag(); // the held sign's preview belongs to the run that just changed
     const r = cleanRun(store.doc.marbleRun) || defaultRun();
     if (JSON.stringify(r) === JSON.stringify(ui.run)) return;
     ui.run = r;
@@ -141,12 +141,12 @@ export function initMarble(app) {
       const inField = e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
       if (inField && e.key !== "Escape") return;
       const mod = e.ctrlKey || e.metaKey;
-      if (e.key === "Escape") { if (cancelDrag()) { /* jumpstart-3d: Escape puts a dragged sign back first */ } else { const m = ui.root.querySelector(".s3d-modal-back"); if (m) m.remove(); else close(); } }
+      if (e.key === "Escape") { if (cancelDrag()) { /* Escape puts a dragged sign back first */ } else { const m = ui.root.querySelector(".s3d-modal-back"); if (m) m.remove(); else close(); } }
       else if (mod && (e.key === "z" || e.key === "Z")) { if (e.shiftKey) store.redo(); else store.undo(); }
       else if (mod && (e.key === "y" || e.key === "Y")) store.redo();
       else if ((e.key === "Delete" || e.key === "Backspace") && ui.mode === "build" && ui.sel) removePiece(ui.sel);
       else if ((e.key === "Delete" || e.key === "Backspace") && ui.mode === "build" && ui.signSel) { const id = ui.signSel; edit((r) => { r.signs = r.signs.filter((g) => g.id !== id); r.decor = (r.decor || []).filter((g) => g.id !== id); }, "remove"); ui.signSel = null; renderSide(); }
-      // jumpstart-3d: the picked sign, grandstand or podium moves with the arrow keys (Shift: small steps) and turns with R (Shift+R: the other way)
+      // the picked sign, grandstand or podium moves with the arrow keys (Shift: small steps) and turns with R (Shift+R: the other way)
       else if (/^Arrow(Left|Right|Up|Down)$/.test(e.key) && ui.mode === "build" && ui.signSel && !ui.sel && !ui.drag) { const k = e.shiftKey ? 5 : 20; moveItem(ui.signSel, e.key === "ArrowLeft" ? -k : e.key === "ArrowRight" ? k : 0, e.key === "ArrowUp" ? k : e.key === "ArrowDown" ? -k : 0, 0); }
       else if ((e.key === "r" || e.key === "R") && ui.mode === "build" && ui.signSel && !ui.sel && !ui.drag) moveItem(ui.signSel, 0, 0, (e.shiftKey ? 1 : -1) * (Math.PI / 12));
       else if (e.key === " " && ui.mode === "test") { ui.sim && ui.sim.state.running ? resetSim() : play(); }
@@ -186,7 +186,7 @@ export function initMarble(app) {
     c.addEventListener("contextmenu", (e) => e.preventDefault());
     c.addEventListener("pointerdown", (e) => {
       e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {}
-      cancelDrag(true); // jumpstart-3d: a second finger means pinch, not drag
+      cancelDrag(true); // a second finger means pinch, not drag
       ui.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, b: e.button, shift: e.shiftKey });
       // press on a sign, grandstand or podium (in Build) and drag it anywhere on the floor
       if (ui.mode === "build" && e.button === 0 && ui.pointers.size === 1) {
@@ -241,13 +241,13 @@ export function initMarble(app) {
     c.addEventListener("lostpointercapture", (e) => { if (ui.drag && ui.drag.pointer === e.pointerId) { cancelDrag(); ui.pointers.delete(e.pointerId); ui.sp0 = 0; } }); // jumpstart-3d
     c.addEventListener("wheel", (e) => { e.preventDefault(); ui.view.dist = Math.max(40, Math.min(20000, ui.view.dist * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))); ui.dirty = true; }, { passive: false });
   }
-  // jumpstart-3d: one ray, floor and matrix for every pointer move instead of new ones each time
+  // one ray, floor and matrix for every pointer move instead of new ones each time
   function rayOf(e) {
     const r = ui.canvas.getBoundingClientRect();
     RAY.rc.setFromCamera(RAY.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), ui.cam);
     return RAY.rc;
   }
-  // jumpstart-3d: put a dragged ornament back where it was; the pointer that held it no longer turns the view
+  // put a dragged ornament back where it was; the pointer that held it no longer turns the view
   function cancelDrag(keepPointer) {
     const dr = ui && ui.drag; if (!dr) return false;
     ui.drag = null;
@@ -271,7 +271,7 @@ export function initMarble(app) {
     edit((r) => {
       const g = (r.signs || []).find((q) => q.id === id) || (r.decor || []).find((q) => q.id === id); if (!g) return false;
       g.x = +(at.x + dx).toFixed(1); g.y = +(at.y + dy).toFixed(1); g.h = +Math.atan2(Math.sin(at.h + dh), Math.cos(at.h + dh)).toFixed(4);
-      g.piece = null; // jumpstart-3d: it stands on its own now, so removing its old piece keeps it
+      g.piece = null; // it stands on its own now, so removing its old piece keeps it
     }, dh ? "turn" : "move");
     ui.moved.add(id);
     ui.signSel = id; ui.sel = null;
@@ -530,7 +530,7 @@ export function initMarble(app) {
     const keep = new Map(ui.run.pieces.filter((p) => p.parent === id).map((p) => [p.id, worldPlace(p.id)]));
     edit((r) => {
       r.pieces = r.pieces.filter((p) => p.id !== id);
-      r.signs = (r.signs || []).filter((g) => g.piece !== id || g.x != null); // jumpstart-3d: keep ones moved to their own spot
+      r.signs = (r.signs || []).filter((g) => g.piece !== id || g.x != null); // keep ones moved to their own spot
       r.decor = (r.decor || []).filter((g) => g.piece !== id || g.x != null);
       for (const ch of r.pieces.filter((p) => p.parent === id)) {
         if ((ch.port || 0) === 0 && pc.parent) { ch.parent = pc.parent; ch.port = pc.port; }
@@ -555,7 +555,7 @@ export function initMarble(app) {
     const lowR = dz ? lowestRoot() : null;
     edit((r) => {
       const p = r.pieces.find((q) => q.id === r0.id); p.x = (p.x || 0) + dx; p.y = (p.y || 0) + dy;
-      if (dz && lowR && lowR.id === r0.id) { const v = Math.min(400, Math.max(0, (r.lift || 0) + dz)); if (v === (r.lift || 0)) return false; r.lift = v; } // jumpstart-3d: the same 0..400 as setLift and marbleguard.js, so a raise past the top is no undo step
+      if (dz && lowR && lowR.id === r0.id) { const v = Math.min(400, Math.max(0, (r.lift || 0) + dz)); if (v === (r.lift || 0)) return false; r.lift = v; } // the same 0..400 as setLift and marbleguard.js, so a raise past the top is no undo step
       else p.z = (p.z || 0) + dz;
     }, dz ? (dz > 0 ? "raise" : "lower") : "move");
     if (dz && lowR && lowR.id === r0.id && (ui.run.lift || 0) === 0 && dz < 0) app.toast("That's as low as it goes: the lowest track sits just above the poles' feet.");
@@ -631,7 +631,7 @@ export function initMarble(app) {
         el("div", { class: "mr-step" },
           el("button", { class: "btn", id: "mr-lift-down", "aria-label": "Shorter poles", title: "Shorter poles (10 mm)", disabled: !(run.lift > 0), onclick: () => setLift((run.lift || 0) - 10) }, "▼"),
           el("span", {}, low + " mm up"),
-          el("button", { class: "btn", id: "mr-lift-up", "aria-label": "Taller poles", title: "Taller poles (10 mm)", disabled: (run.lift || 0) >= 400, onclick: () => setLift((run.lift || 0) + 10) }, "▲"))), // jumpstart-3d: 400 mm is the most marbleguard.js keeps
+          el("button", { class: "btn", id: "mr-lift-up", "aria-label": "Taller poles", title: "Taller poles (10 mm)", disabled: (run.lift || 0) >= 400, onclick: () => setLift((run.lift || 0) + 10) }, "▲"))), // 400 mm is the most marbleguard.js keeps
       el("p", { class: "hint", style: { padding: 0 } }, "Taller poles lift the whole run. To make one part higher than another, change the slopes, or add a Drop tower or Drop step where you want the track to go lower."));
     // decorations: always here (beside the picked piece, or on the floor in front of the run)
     const pickedId = ui.sel && lay.byId.has(ui.sel) ? ui.sel : null;
@@ -950,7 +950,7 @@ export function initMarble(app) {
   const num = (x) => { const r = Math.round(x * 1e4) / 1e4; return Object.is(r, -0) ? "0" : String(r); };
   function stlBytes(m, name) {
     const n = m.I.length / 3, dv = new DataView(new ArrayBuffer(84 + n * 50));
-    const head = new TextEncoder().encode(("JumpStart 3D " + name).slice(0, 79));
+    const head = new TextEncoder().encode(("Partwise CAD " + name).slice(0, 79));
     new Uint8Array(dv.buffer, 0, head.length).set(head);
     dv.setUint32(80, n, true);
     let o = 84; const V = m.V;
@@ -966,7 +966,7 @@ export function initMarble(app) {
   async function threeMF(objs, title) {
     const esc = (t) => String(t).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
     const cols = [...new Set(objs.map((o) => o.color))];
-    const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">JumpStart 3D</metadata>', ' <metadata name="Title">' + esc(title) + "</metadata>", ' <resources>\n  <basematerials id="1">'];
+    const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">Partwise CAD</metadata>', ' <metadata name="Title">' + esc(title) + "</metadata>", ' <resources>\n  <basematerials id="1">'];
     cols.forEach((c) => out.push('   <base name="' + esc(c) + '" displaycolor="' + c.toUpperCase() + 'FF"/>'));
     out.push("  </basematerials>");
     objs.forEach((o, k) => {
@@ -1092,7 +1092,7 @@ export function initMarble(app) {
       for (const m of items) {
         const bytes = packMesh({ V: m.mesh.V, I: m.mesh.I }), id = contentId(bytes);
         if (!doc.assets[id]) doc.assets[id] = { kind: "mesh", name: m.name, data: toB64(bytes) };
-        const b = { id: uid("b"), name: nextName(doc, m.name), seq: nextSeq(doc), color: m.color, hole: false, hidden: false, m: IDENTITY.slice(), node: { t: "mesh", asset: id, keepPos: true, mods: [] }, folder: fid, marble: true }; // jumpstart-3d: marks them as from the marble run (the lesson's Send check)
+        const b = { id: uid("b"), name: nextName(doc, m.name), seq: nextSeq(doc), color: m.color, hole: false, hidden: false, m: IDENTITY.slice(), node: { t: "mesh", asset: id, keepPos: true, mods: [] }, folder: fid, marble: true }; // marks them as from the marble run (the lesson's Send check)
         doc.bodies.push(b); ids.push(b.id);
       }
     }, "Marble run: add to design");

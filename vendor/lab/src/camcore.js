@@ -522,10 +522,10 @@ export function toGcode(prog, job, mach, opts = {}) {
   const n = (v) => { let s = (v * k).toFixed(dp); if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, ""); return s === "-0" ? "0" : s; };
   const ind = post === "fanuc" || post === "haas", rol = post === "roland", tc = ind || rol || post === "linuxcnc" || post === "mach3";
   const L = [], c = (t) => L.push(post === "marlin" ? "; " + t : "(" + (ind ? t.toUpperCase() : t).replace(/[()]/g, "") + ")");
-  if (ind) L.push("O" + String(opts.progNo || 1000).padStart(4, "0") + " (" + String(opts.title || "JumpStart 3D job").toUpperCase().replace(/[()]/g, "").slice(0, 40) + ")");
+  if (ind) L.push("O" + String(opts.progNo || 1000).padStart(4, "0") + " (" + String(opts.title || "Partwise CAD job").toUpperCase().replace(/[()]/g, "").slice(0, 40) + ")");
   const laserMach = mach.kind === "laser";
-  c(`${opts.title || "JumpStart 3D job"}`);
-  c(`Made with JumpStart 3D CAM for ${POSTS[post].name}, ${inch ? "inches" : "millimetres"}`);
+  c(`${opts.title || "Partwise CAD job"}`);
+  c(`Made with Partwise CAD CAM for ${POSTS[post].name}, ${inch ? "inches" : "millimetres"}`);
   if (!rot) c(`Stock ${n(job.stock.x1 - job.stock.x0)} x ${n(job.stock.y1 - job.stock.y0)} x ${n(job.stock.zTop - job.stock.zBot)}; zero at the ${job.origin === "c-top" ? "center of the stock top" : job.origin === "fl-bottom" ? "front-left corner, bottom" : "front-left corner of the stock top"}`);
   if (rot) {
     c(`4th axis: the stock turns around X (A axis, degrees). X0 at the ${job.origin === "r-mid" ? "middle" : "left end"} of the stock; Y0 and Z0 on the rotary axis centerline`);

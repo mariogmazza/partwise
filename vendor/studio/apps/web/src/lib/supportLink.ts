@@ -1,7 +1,7 @@
 import type { Language } from "@/lib/i18n";
 
 /** Where the project asks for support when the operator names no address of their own. */
-export const DEFAULT_SUPPORT_URL = "https://layerling.com/support.html";
+export const DEFAULT_SUPPORT_URL = "";
 
 export type SupportSettings = {
   /** NEXT_PUBLIC_SPONSOR_URL: the operator's own address. */

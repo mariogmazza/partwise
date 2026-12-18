@@ -1,4 +1,4 @@
-// jumpstart-3d: advanced CAD calls (IMPROVEMENT_PLAN 9.1). AGPL-3.0-only.
+// advanced CAD calls (IMPROVEMENT_PLAN 9.1). AGPL-3.0-only.
 import { show } from "./teach.js";
 
 const types = { face: ["plane", "cylinder", "cone", "sphere", "torus", "other", "hole"], edge: ["line", "circle", "ellipse", "other"] };

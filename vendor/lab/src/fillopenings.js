@@ -1,4 +1,4 @@
-// jumpstart-3d: fill openings. The panel for the Fill openings feature: click a flat face, see every opening in it outlined, click an
+// fill openings. The panel for the Fill openings feature: click a flat face, see every opening in it outlined, click an
 // opening to keep it open, press Fill. The result is ONE `fillopen` feature on the body (src/fillopen.js builds it: it rebuilds the
 // part's faces without the openings, no boolean), so it shows in the timeline, edits in this same panel and undoes in one step.
 // The panel never measures anything itself: after each preview build it reads the kernel's report from the built mesh

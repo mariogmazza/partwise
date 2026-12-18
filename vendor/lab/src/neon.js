@@ -1,7 +1,7 @@
 // Neon Sign Builder: glowing LED signs to 3D print (shells for LED strips that snap onto a backing).
 // It runs in its own window over the app; the design is never changed.
 import * as THREE from "three";
-import { helperPage, helperLoadingNote, helperFailText } from "./helperpages.js"; // jumpstart-3d: the builder's page loads the first time it is opened, like the Floor Planner
+import { helperPage, helperLoadingNote, helperFailText } from "./helperpages.js"; // the builder's page loads the first time it is opened, like the Floor Planner
 import { store } from "./store.js";
 import { fontBytes } from "./fonts.js";
 import { PRINTERS } from "./printsim.js";
@@ -23,7 +23,7 @@ export function initNeon(app) {
     return out;
   };
   window.__JS3D_NEON_READY__ = async () => {
-    // jumpstart-3d: 11 of its 12 fonts are the extra fonts, which load on first use here (morefonts.js); without them it would get Rounded sans
+    // 11 of its 12 fonts are the extra fonts, which load on first use here (morefonts.js); without them it would get Rounded sans
     if (app.moreFonts) await app.moreFonts.load();
     const w = frame && frame.querySelector("iframe").contentWindow;
     if (!w || !w.__neon) return;
@@ -40,7 +40,7 @@ export function initNeon(app) {
     ifr.title = "Neon Sign Builder";
     // keys go to the builder (undo, copy, paste…) as soon as it opens
     ifr.addEventListener("load", () => { try { ifr.contentWindow.focus(); } catch (e) {} });
-    // jumpstart-3d: the page (and the shared three.js) arrive on first use, with Loading and Close until then; a failed download closes it with a toast and is tried again next time
+    // the page (and the shared three.js) arrive on first use, with Loading and Close until then; a failed download closes it with a toast and is tried again next time
     const note = helperLoadingNote(() => close());
     note.style.color = "#fff";
     ifr.style.visibility = "hidden";

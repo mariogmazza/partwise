@@ -454,7 +454,7 @@ function weld(pos) {
 }
 export function objFile(parts, k, off, title) {
   parts = xform(parts, k, off);
-  const L = [`# ${title} - made with JumpStart 3D (Architect)`, "# units: millimetres; vertex colours after the coordinates"];
+  const L = [`# ${title} - made with Partwise CAD (Architect)`, "# units: millimetres; vertex colours after the coordinates"];
   let base = 1;
   for (const p of parts) {
     const c = new THREE.Color(p.color), { V, I } = weld(p.pos);
@@ -475,7 +475,7 @@ export async function threeMFFile(parts, k, off, title, groups) {
   parts = xform(parts, k, off);
   const esc = (t) => String(t).replace(/[<>&"']/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[ch]);
   const colors = [...new Set([...parts.map((p) => p.color.toUpperCase()), ...parts.flatMap((p) => (p.tcol ? [...new Set(p.tcol)].map((c) => c.toUpperCase()) : []))])];
-  const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">JumpStart 3D</metadata>', ` <metadata name="Title">${esc(title)}</metadata>`, " <resources>", '  <basematerials id="1">'];
+  const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">Partwise CAD</metadata>', ` <metadata name="Title">${esc(title)}</metadata>`, " <resources>", '  <basematerials id="1">'];
   colors.forEach((c) => out.push(`   <base name="${esc(c)}" displaycolor="${c}FF"/>`));
   out.push("  </basematerials>");
   parts.forEach((p, n) => {

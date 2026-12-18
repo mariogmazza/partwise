@@ -1,4 +1,4 @@
-// jumpstart-3d: community lessons. Keep the author's data and shared bookends intact.
+// community lessons. Keep the author's data and shared bookends intact.
 // Tool actions without a durable design check are ticked by hand, like the base lessons.
 import { nameStep, saveStep, exportStep, FIELDS, TABS } from "./tutorial_data.js";
 
@@ -171,7 +171,7 @@ export const COMMUNITY_TUTORIALS = [
       { title: "Use a ready-made cutter", tool: "Holes", icon: "holeToggle", show: { sel: "#dock-holes" },
         how: ["Click <b>Holes</b>, then <b>Cylinder</b>.", "Set Width 10, Depth 10, Height 12 mm and Position X 0, Y 0, Z (bottom) -2.", "Press Ctrl+A, then click Group to cut the hole.", "Look from the top: you should see the grid through the hole."],
         when: "The Holes tab adds shapes that are already set to cut.",
-        // jumpstart-3d: the lesson only ticks when the cutter really removed material from the box (browser test F7)
+        // the lesson only ticks when the cutter really removed material from the box (browser test F7)
         check: (t) => t.groups().some((g) => t.cuts(g)),
         strict: "The cutter does not cut the box yet: undo, set the box to X 0, Y 0 and group again." },
       { title: "Bring everything into view", tool: "Fit all", icon: "select", show: { sel: "#nav-fit" },
@@ -618,7 +618,7 @@ export const COMMUNITY_TUTORIALS = [
         how: ["Keep only the bar selected. Click the <b>Simulate</b> tab, then <b>FlexiGen</b>.", "Inside FlexiGen, set Body runs along to <b>X axis</b>, Number of segments to <b>4</b>, then click <b>Place evenly</b>."],
         when: "FlexiGen works on a copy of one object; the original bar stays in your design." },
       { title: "Build and download the hinged copy", tool: "FlexiGen → Build flexi model", icon: "flexigen", show: { sel: "#sim-flexigen, #ws-simulate" }, anim: false,
-        how: ["In FlexiGen, choose <b>Overlapping</b> joints and click <b>Fit size to model</b>.", "Click <b>Build flexi model</b> and wait. Inspect the result with the Bend slider, then click <b>Export STL</b> and keep the downloaded file.", "Click <b>Back to JumpStart 3D</b>."],
+        how: ["In FlexiGen, choose <b>Overlapping</b> joints and click <b>Fit size to model</b>.", "Click <b>Build flexi model</b> and wait. Inspect the result with the Bend slider, then click <b>Export STL</b> and keep the downloaded file.", "Click <b>Back to Partwise CAD</b>."],
         when: "Build the joints before downloading; the main design still holds the plain bar.",
         tip: "Show me points at the launcher. Joint fit in a real print depends on your printer and clearance settings." },
       { title: "Return to the design", tool: "Design", icon: "box", show: { sel: "#ws-design" }, anim: false,
@@ -648,7 +648,7 @@ export const COMMUNITY_TUTORIALS = [
         when: "Mesh to STEP finds surfaces in a triangle mesh so CAD tools can work with them.",
         tip: "Show me points at the launcher. The file and conversion controls are inside the helper." },
       { title: "Bring the solid back", tool: "Design", icon: "box", show: { sel: "#ws-design" }, anim: false,
-        how: ["In the helper, click <b>Open in JumpStart 3D for CAD editing</b> once conversion succeeds.", "Wait for the import, then click <b>Design</b> and press F to see the block."],
+        how: ["In the helper, click <b>Open in Partwise CAD for CAD editing</b> once conversion succeeds.", "Wait for the import, then click <b>Design</b> and press F to see the block."],
         when: "Opening the result brings the converted solid into the design for saving." },
       saveStep(), exportStep(),
     ],
@@ -706,7 +706,7 @@ export const COMMUNITY_TUTORIALS = [
     ],
   },
   {
-    // jumpstart-3d: 2.9.6 took the Lathe off the Beginner ribbon (it is in Advanced → Workshop), so this lesson moved to Advanced like his Spinning top
+    // 2.9.6 took the Lathe off the Beginner ribbon (it is in Advanced → Workshop), so this lesson moved to Advanced like his Spinning top
     id: "c3-turned-bead", mode: "advanced", level: "Easy", minutes: "6-8", item: "Turned Bead",
     title: "Turn a grooved bead shape",
     blurb: "Use a round blank and cut a shallow ring around its middle.",
@@ -1164,7 +1164,7 @@ export const COMMUNITY_TUTORIALS = [
           "Click <b>Layerscape</b> in the toolbar (in Simple it is under <b>More</b>, in Parts and makers). The first time it takes a moment.",
           "Click <b>Puzzle maker</b> at the top right, then <b>3D slot-together</b>, then <b>From my design</b>. Your ball appears cut into flat ribs.",
           "Set <b>Size (longest side)</b> to <b>100</b>.",
-          "Scroll down to <b>Add to my JumpStart 3D design</b> and click <b>Add to my design</b>. Layerscape closes and the pieces stand on the plate, slotted together."],
+          "Scroll down to <b>Add to my Partwise CAD design</b> and click <b>Add to my design</b>. Layerscape closes and the pieces stand on the plate, slotted together."],
         when: "Each rib is a flat piece with slots cut half way, so the ribs across and the ribs along push into each other. Each one is its own part you can colour, move or export.",
         check: (t) => meshParts(t) >= 4 },
       { title: "Keep only the puzzle", tool: "Delete", icon: "select", show: { sel: "#bb-del" },
@@ -1186,11 +1186,11 @@ export const COMMUNITY_TUTORIALS = [
         when: "The Box Maker builds bins, drawers and whole cabinets from a few numbers. Double-click the bin later to change it.",
         check: (t) => t.bodies().some((b) => b.bin) },
       { title: "Layerscape", tool: "Simulate → Layerscape", icon: "layerscape", show: { sel: "#sim-layerscape, #ws-simulate" },
-        how: ["Click <b>Layerscape</b>. It turns a photo into a layered diorama, or a shape into a puzzle, to laser cut or 3D print.", "It opens over this lesson. Look at the example scenes at the top, then click <b>← JumpStart 3D</b> at the top left to come back."],
+        how: ["Click <b>Layerscape</b>. It turns a photo into a layered diorama, or a shape into a puzzle, to laser cut or 3D print.", "It opens over this lesson. Look at the example scenes at the top, then click <b>← Partwise CAD</b> at the top left to come back."],
         when: "Layerscape keeps its work with your design, so it is still there when you open it again.",
         check: () => !!document.getElementById("layerscape") },
       { title: "The Helmet Maker", tool: "Simulate → Helmet Maker", icon: "helmet", show: { sel: "#sim-helmet, #ws-simulate" },
-        how: ["Click <b>Helmet Maker</b>. It builds a sci-fi helmet sized to a real head, with a visor, details and finishes.", "It opens in its own window. Look round it (drag this lesson aside if it is in the way), then click <b>← Back to JumpStart 3D</b>."],
+        how: ["Click <b>Helmet Maker</b>. It builds a sci-fi helmet sized to a real head, with a visor, details and finishes.", "It opens in its own window. Look round it (drag this lesson aside if it is in the way), then click <b>← Back to Partwise CAD</b>."],
         when: "When a helmet is ready, the Helmet Maker cuts it into pieces that fit on a printer.",
         check: () => !!document.getElementById("cosforge") },
       { title: "A colour lithophane", tool: "3D Print Sim → Color lithophane", icon: "image", show: { sel: "#ps-r-litho, #ws-print" },

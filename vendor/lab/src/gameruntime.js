@@ -631,7 +631,7 @@ export function createGame(THREE, el, gameIn, opts = {}) {
   function drawHud() {
     hud.querySelector(".score").textContent = "★ " + st.score + (S.win === "score" ? " / " + S.winScore : "");
     hud.querySelector(".lives").textContent = playerR ? "❤️".repeat(Math.max(0, Math.min(st.lives, 8))) + (st.lives > 8 ? "×" + st.lives : "") : "";
-    // jumpstart-3d: never put an unknown key colour into a style
+    // never put an unknown key colour into a style
     hud.querySelector(".keys").innerHTML = [...st.keys].map((k) => `<span style="background:${KEYCOL[k] || "#ffcc33"}"></span>`).join("");
     const tt = hud.querySelector(".time");
     tt.textContent = (S.time > 0 ? "⏱ " + Math.max(0, Math.ceil(st.left)) : st.total ? "🪙 " + st.collected + "/" + st.total : "") + (usesCounter ? "  🔢 " + st.counter : "");
@@ -653,7 +653,7 @@ export function createGame(THREE, el, gameIn, opts = {}) {
   }
   function winText() {
     const w = S.win;
-    // jumpstart-3d: only numbers can enter the start screen
+    // only numbers can enter the start screen
     return w === "goal" ? "Reach the goal!" : w === "collect" ? `Collect all ${st.total} things${R.some((r) => r.b.goal) ? ", then reach the goal" : ""}!` : w === "score" ? `Score ${Number(S.winScore) || 0} points!` : w === "survive" ? `Survive for ${Number(S.time) || 60} seconds!` : w === "enemies" ? "Defeat every enemy!" : "";
   }
   function go(what) {

@@ -1,77 +1,20 @@
 "use client";
 
-import { Heart, Sparkles } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { guideHref } from "@/lib/guideLinks";
-import { LANGUAGE_INFO, t, type Language } from "@/lib/i18n";
-import { useLanguage } from "@/lib/useLanguage";
+import type { ReactNode } from "react";
 import { useSimpleMode } from "@/lib/useSimpleMode";
-import { SOURCE_CODE_URL, releaseNotesUrl, runsOnThisComputer, type AppUpdateInfo } from "@/lib/appUpdate";
-import { useAppUpdate } from "@/lib/useAppUpdate";
-import { SHOW_WHATS_NEW_EVENT } from "@/lib/useWhatsNew";
+import { SOURCE_CODE_URL, type AppUpdateInfo } from "@/lib/appUpdate";
 import { InstallAppHint } from "@/components/InstallAppHint";
-import { TabletHint } from "@/components/TabletHint";
 import { PenHoverTips } from "@/components/PenHoverTips";
-import { SupportNudge } from "@/components/SupportNudge";
-import { supportCardEnabled, supportLink, type SupportSettings } from "@/lib/supportLink";
 
 export { SOURCE_CODE_URL };
 
-/** Der Verweis in der Fußzeile zeigt auf die Anleitung in der gewählten Sprache. */
-function readmeUrl(language: Language) {
-  return `${SOURCE_CODE_URL.replace(/\/+$/, "")}/blob/main/${LANGUAGE_INFO[language].readme}`;
-}
+/**
+ * Partwise's own page with the licenses, the copyright notices, the warranty
+ * disclaimer and the download of the corresponding source. It is part of the
+ * same site, so the footer leads to nothing outside Partwise.
+ */
+export const LICENSES_URL = "/licenses.html";
 
-// German readers are already gathered in the drucktipps3d forum this project
-// grew out of; everyone else is pointed at GitHub Discussions instead, since
-// a German forum means nothing to them. Which is which sits with the language
-// (languages.ts).
-function communityUrl(language: Language) {
-  return LANGUAGE_INFO[language].communityUrl;
-}
-
-/** The Layerling User Group on Facebook, for every language: many users meet there, not everyone is on GitHub. */
-export const FACEBOOK_GROUP_URL = "https://www.facebook.com/groups/1652302960025098/";
-
-// Whoever operates a layerling installation may be required to publish a legal
-// notice - in Germany every business site needs an Impressum. The pages differ
-// per operator and are not part of this project, so they are linked through
-// build-time variables and the links disappear when nothing is configured. An
-// operator-supplied label wins outright, in whichever language they wrote it;
-// only the built-in fallback follows the reader's own language.
-const LEGAL_LINK_SOURCES = [
-  {
-    url: process.env.NEXT_PUBLIC_IMPRINT_URL,
-    label: process.env.NEXT_PUBLIC_IMPRINT_LABEL,
-    fallbackLabel: "imprint",
-  },
-  {
-    url: process.env.NEXT_PUBLIC_PRIVACY_URL,
-    label: process.env.NEXT_PUBLIC_PRIVACY_LABEL,
-    fallbackLabel: "privacy",
-  },
-] as const;
-
-function legalLinks(language: Language) {
-  return LEGAL_LINK_SOURCES.map((link) => ({
-    href: link.url?.trim() ?? "",
-    label: link.label?.trim() || LANGUAGE_INFO[language].legal[link.fallbackLabel],
-  })).filter((link) => link.href.length > 0);
-}
-
-// Everyone sees the way to support the project. Whoever runs an installation
-// may name an address of their own through build-time variables, just like the
-// legal pages, or switch the built-in link and the reminder card off.
-const SUPPORT_SETTINGS: SupportSettings = {
-  url: process.env.NEXT_PUBLIC_SPONSOR_URL,
-  label: process.env.NEXT_PUBLIC_SPONSOR_LABEL,
-  hint: process.env.NEXT_PUBLIC_SUPPORT_HINT,
-};
-
-// The footer reads as two halves: what this installation is on the left, where
-// the project lives on the right. Middle dots separate the parts and sit in
-// their own spans, so they are neither clickable nor read aloud. Entries that
-// are not configured drop out without leaving a stray dot behind.
 function joinWithDots(items: ReactNode[]) {
   return items
     .filter(Boolean)
@@ -87,192 +30,43 @@ function joinWithDots(items: ReactNode[]) {
     );
 }
 
-
 /**
- * Dieselbe Zeile auf der Startseite und unter dem Arbeitsbereich. Im Editor
- * liegt sie als schmales Band am unteren Rand, deshalb bekommt sie dort eine
- * zweite Klasse statt einer eigenen Kopie des Markups.
+ * The same line on the start page and under the work area. In the editor it
+ * sits as a narrow band at the bottom edge, so it gets a second class there.
  */
 export function AppFooter({
   variant = "dashboard",
-  version,
   showHoverHints,
   hoverHintsSkip,
-  updateInfo,
-  onBugReport,
-  onShowWelcome,
-  onShowAnnouncement,
 }: {
   variant?: "dashboard" | "editor";
   version: string;
-  /** Off keeps the hover bubble of the installed app and the pen away too (Discussion #2400). */
   showHoverHints?: boolean;
-  /** Controls that get no hover bubble while the hints are off only on the workplane (Discussion #2459). */
   hoverHintsSkip?: (element: Element) => boolean;
   updateInfo?: AppUpdateInfo | null;
-  /** Im Editor: den Entwurf als Fehlerbericht speichern. */
   onBugReport?: () => void;
-  /** On the start page once the welcome guide was closed: the way to bring it back. */
   onShowWelcome?: () => void;
-  /** On the start page while an announcement runs that was closed here: the way to read it again. */
   onShowAnnouncement?: () => void;
 }) {
-  const language = useLanguage();
   const simpleMode = useSimpleMode();
-  const sponsor = supportLink(SUPPORT_SETTINGS, language);
-  const { update: hookUpdate } = useAppUpdate(version, updateInfo === undefined && !simpleMode);
-  const update = updateInfo !== undefined ? updateInfo : hookUpdate;
-  // On someone's own computer the release page does not say how to update,
-  // so the notice points at the steps instead. Decided after mount: the
-  // exported page cannot know where it will be opened.
-  const [runsLocally, setRunsLocally] = useState(false);
-  useEffect(() => {
-    setRunsLocally(runsOnThisComputer());
-  }, []);
-
-  // The footer is all links out of the program: the project, the forum, the release notes, the support page (#695).
   if (simpleMode) return null;
 
   return (
     <>
-    {variant === "editor" ? <InstallAppHint variant="editor" /> : null}
-    {variant === "editor" ? <TabletHint variant="editor" /> : null}
-    {variant === "editor" && showHoverHints !== false ? <PenHoverTips skip={hoverHintsSkip} /> : null}
-    {sponsor && supportCardEnabled(SUPPORT_SETTINGS) ? <SupportNudge href={sponsor.href} /> : null}
-    <footer className={variant === "editor" ? "dashboard-legal editor-legal" : "dashboard-legal"}>
-      <div className="dashboard-legal-group">
-        {joinWithDots([
-          sponsor ? (
-            <a
-              className="dashboard-legal-sponsor"
-              href={sponsor.href}
-              target="_blank"
-              rel="noreferrer"
-              key="sponsor"
-            >
-              <Heart size={13} aria-hidden="true" />
-              {sponsor.label || t("dashboard.sponsor")}
-            </a>
-          ) : null,
-          onShowAnnouncement ? (
-            <a
-              href="#announcement"
-              key="announcement"
-              onClick={(event) => {
-                event.preventDefault();
-                onShowAnnouncement();
-              }}
-            >
-              {t("announcement.footerLink")}
-            </a>
-          ) : null,
-          onShowWelcome ? (
-            <a
-              href="#welcome"
-              key="welcome"
-              onClick={(event) => {
-                event.preventDefault();
-                onShowWelcome();
-              }}
-            >
-              {t("dashboard.welcomeLink")}
-            </a>
-          ) : null,
-          <a href={t("welcome.guideUrl")} target="_blank" rel="noreferrer" key="guide">
-            {t("dashboard.userGuide")}
-          </a>,
-          // The frequent questions, between the guide and the places to ask: most of what is asked there is answered here.
-          // The keys, on the start page, where no design is open to show them (Discussion #2450).
-          variant === "dashboard" ? (
-            <a href={guideHref(language, "shortcuts")} target="_blank" rel="noreferrer" key="shortcuts">
-              {t("dashboard.shortcutsLink")}
-            </a>
-          ) : null,
-          <a href={guideHref(language, "faq")} target="_blank" rel="noreferrer" key="faq">
-            {t("dashboard.faq")}
-          </a>,
-          <a href={communityUrl(language)} target="_blank" rel="noreferrer" key="community">
-            {t("dashboard.forum")}
-          </a>,
-          // Short names keep both halves of the footer on one line: the longer wording is the tooltip.
-          <a href={FACEBOOK_GROUP_URL} target="_blank" rel="noreferrer" key="facebook" title={t("dashboard.facebookGroup")}>
-            Facebook
-          </a>,
-          // Ein Link in Knopfrolle: so traegt er die Farben der Fusszeile in
-          // jedem Thema, und die Werkzeugleiste wird nicht breiter.
-          onBugReport ? (
-            <a
-              href="#"
-              role="button"
-              key="bug-report"
-              title={t("editor.bugReportHint")}
-              onClick={(event) => {
-                event.preventDefault();
-                onBugReport();
-              }}
-            >
-              {t("editor.bugReport")}
-            </a>
-          ) : null,
-          // On the start page the legal pages go to the line below, beside the trademark note, so the links above fit on
-          // one line (Discussion #2450).
-          ...(variant === "dashboard" ? [] : legalLinks(language).map((link) => (
-            <a key={link.href} href={link.href}>{link.label}</a>
-          ))),
-        ])}
-      </div>
-      <div className="dashboard-legal-group">
-        {joinWithDots([
-          <a href={readmeUrl(language)} target="_blank" rel="noreferrer" key="readme" title={t("dashboard.projectOnGitHub")}>
-            GitHub
-          </a>,
-          // Only on the start page, where the list is shown.
-          variant === "dashboard" ? (
-            <a
-              href="#"
-              role="button"
-              key="whats-new"
-              onClick={(event) => {
-                event.preventDefault();
-                window.dispatchEvent(new Event(SHOW_WHATS_NEW_EVENT));
-              }}
-            >
-              {t("whatsNew.footerLink")}
-            </a>
-          ) : null,
-          // Only the version: the words are the tooltip, which keeps the line short in every language (Discussion #2450).
-          <a href={releaseNotesUrl()} target="_blank" rel="noreferrer" key="releases" title={t("dashboard.releaseNotesTitle")} data-help={t("dashboard.footerHelp")}>
-            {t("dashboard.releaseNotes", { version })}
-          </a>,
-          update ? (
-            <a
-              className="dashboard-legal-update"
-              href={runsLocally ? guideHref(language, undefined, "faqOwnCopyUpdates") : update.releaseUrl}
-              target="_blank"
-              rel="noreferrer"
-              key="update-available"
-              title={runsLocally ? t("dashboard.updateLocalHint") : t("dashboard.updateAvailable", { version: update.latestVersion })}
-            >
-              <Sparkles size={13} aria-hidden="true" />
-              <span>{t("dashboard.updateAvailable", { version: update.latestVersion })}</span>
-            </a>
-          ) : null,
-        ])}
-      </div>
-      {variant === "dashboard" ? (
-        <p className="dashboard-trademark">
+      {variant === "editor" ? <InstallAppHint variant="editor" /> : null}
+      {variant === "editor" && showHoverHints !== false ? <PenHoverTips skip={hoverHintsSkip} /> : null}
+      <footer className={variant === "editor" ? "dashboard-legal editor-legal" : "dashboard-legal"}>
+        <div className="dashboard-legal-group">
+          {joinWithDots([<span key="name">Partwise Design studio</span>])}
+        </div>
+        <div className="dashboard-legal-group">
           {joinWithDots([
-            ...legalLinks(language).map((link) => (
-              <a key={link.href} href={link.href}>{link.label}</a>
-            )),
-            <a key="logos" href={`/logos.html?lang=${encodeURIComponent(language)}`}>
-              Logos
+            <a href={LICENSES_URL} target="_blank" rel="noreferrer" key="licenses" title="Licenses, copyright notices and source code">
+              Licenses &amp; source
             </a>,
-            <span key="trademark">{t("footer.trademark")}</span>,
           ])}
-        </p>
-      ) : null}
-    </footer>
+        </div>
+      </footer>
     </>
   );
 }

@@ -99,7 +99,7 @@ function hasMesh(root) {
   return false;
 }
 
-// jumpstart-3d: share the drawing work between the dialog and JS3D.drawing.
+// share the drawing work between the dialog and JS3D.drawing.
 async function drawingPreflight(bodies) {
   const { resolveNode, store } = await import("./store.js");
   const list = bodies.map((b) => ({ id: b.id, node: resolveNode(b.node, store.doc), m: b.m }));
@@ -172,7 +172,7 @@ export function openBodyDrawing(app, { bodies, name }) {
     try { localStorage.setItem("jumpstart.bodyDrawing", JSON.stringify({ ...Object.fromEntries(names.map((n) => [n, checks[n].checked])), ...options, scale: scale.value })); } catch (e) {}
     submit.disabled = true; state.textContent = "Preparing the views…";
     try {
-      // jumpstart-3d: the dialog keeps its progress and cancellation UI.
+      // the dialog keeps its progress and cancellation UI.
       const { text, skipped } = await drawBodies(app, bodies, { views, ...options }, {
         onFonts: () => { state.textContent = "Loading fonts…"; },
         onStart: () => { state.textContent = "Starting the geometry engine…"; },

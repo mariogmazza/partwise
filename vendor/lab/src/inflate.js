@@ -62,7 +62,7 @@ export function inflateRaw(src, sizeHint, max = Infinity) {
       bit = 0; nb = 0;
       if (pos + 4 > src.length) throw new Error("Compressed data ended early.");
       const len = src[pos] | (src[pos + 1] << 8);
-      if ((len ^ 0xffff) !== (src[pos + 2] | (src[pos + 3] << 8))) throw new Error("Bad compressed data."); // jumpstart-3d: share link. LEN and its complement must agree
+      if ((len ^ 0xffff) !== (src[pos + 2] | (src[pos + 3] << 8))) throw new Error("Bad compressed data."); // share link. LEN and its complement must agree
       pos += 4;
       if (pos + len > src.length) throw new Error("Compressed data ended early.");
       need(len); out.set(src.subarray(pos, pos + len), op); op += len; pos += len;
@@ -83,7 +83,7 @@ export function inflateRaw(src, sizeHint, max = Infinity) {
           if (s === 16) { if (!i) throw new Error("Bad compressed data."); v = lens[i - 1]; rep = 3 + bits(2); }
           else if (s === 17) rep = 3 + bits(3);
           else rep = 11 + bits(7);
-          if (i + rep > hl + hd) throw new Error("Bad compressed data."); // jumpstart-3d: share link. a repeat past the last length
+          if (i + rep > hl + hd) throw new Error("Bad compressed data."); // share link. a repeat past the last length
           while (rep--) lens[i++] = v;
         }
       }
@@ -95,10 +95,10 @@ export function inflateRaw(src, sizeHint, max = Infinity) {
       else if (s === 256) break;
       else {
         const k = s - 257;
-        if (k >= LBASE.length) throw new Error("Bad compressed data."); // jumpstart-3d: share link. length codes 286 and 287 do not exist
+        if (k >= LBASE.length) throw new Error("Bad compressed data."); // share link. length codes 286 and 287 do not exist
         const len = LBASE[k] + bits(LEXT[k]);
         const d = decode(D);
-        if (d >= DBASE.length) throw new Error("Bad compressed data."); // jumpstart-3d: share link. distance codes 30 and 31 do not exist
+        if (d >= DBASE.length) throw new Error("Bad compressed data."); // share link. distance codes 30 and 31 do not exist
         const dist = DBASE[d] + bits(DEXT[d]);
         if (dist > op) throw new Error("Bad compressed data.");
         need(len);

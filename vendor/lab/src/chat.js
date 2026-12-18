@@ -1,4 +1,4 @@
-// jumpstart-3d: chat inside the app. The "AI" button opens a side panel: pick a model (a local server
+// chat inside the app. The "AI" button opens a side panel: pick a model (a local server
 // or a hosted API), type what you want, and this module runs the tool-calling loop in the page. The
 // model acts only through the tools in chattools.js, which call JS3D (see BRIDGE.md). The wire formats
 // live in chatproviders.js. Nothing runs at load but reading the saved settings; nothing is sent
@@ -12,7 +12,7 @@ const KEY = "jumpstart.chat";
 const MAX_CALLS = 30; // tool calls per Send; the person can send another message to go on
 const TEST_SECONDS = 10; // Test connection gives up after this long
 
-const SYSTEM = `You are an assistant inside JumpStart 3D, a CAD app that runs in the browser. You change the open design only through your tools; the person watches it update.
+const SYSTEM = `You are an assistant inside Partwise CAD, a CAD app that runs in the browser. You change the open design only through your tools; the person watches it update.
 Lengths are millimetres, angles degrees, positions [x, y, z] with z up.
 
 How to work:

@@ -1,7 +1,7 @@
 // Floor Planner: the Blueprint Floorplanner, opened from Architect in its own window over the app.
 // It keeps running while hidden, so a plan is still there when it's opened again (until the page
 // closes). Saving goes through JumpStart 3D, and the tutorials read its state through __fp.
-// jumpstart-3d: the Floor Planner page (1 MB) loads the first time it is opened (helperpages.js), with a Loading note and Close until then
+// the Floor Planner page (1 MB) loads the first time it is opened (helperpages.js), with a Loading note and Close until then
 import { helperAsset, helperLoadingNote, helperFailText } from "./helperpages.js";
 let FP_HTML = "";
 
@@ -35,7 +35,7 @@ export function initFloorPlan(app) {
       ifr.title = "Floor Planner";
       ifr.id = "floorplan-frame";
       ready = false;
-      // jumpstart-3d: the page arrives on first use; a failed download closes the planner with a toast and is tried again next time
+      // the page arrives on first use; a failed download closes the planner with a toast and is tried again next time
       const note = helperLoadingNote(() => close());
       note.style.color = "#fff";
       ifr.style.visibility = "hidden";

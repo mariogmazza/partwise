@@ -483,7 +483,7 @@ export async function pickBackupFromFolder(): Promise<File | null | "unavailable
     const [handle] = await picker.call(window, {
       startIn: folder,
       multiple: false,
-      types: [{ description: "layerling backup", accept: { "application/zip": [".zip"], [LYL_MEDIA_TYPE]: [".lyl"] } }],
+      types: [{ description: "Partwise backup", accept: { "application/zip": [".zip"], [LYL_MEDIA_TYPE]: [".lyl"] } }],
     });
     return handle ? await handle.getFile() : null;
   } catch (error) {

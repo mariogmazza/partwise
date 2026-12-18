@@ -21,11 +21,11 @@ import { readScanFile, writePLY, writeOBJ, writeSTL } from "./scanio.js";
 import { autoAlign, alignByPoints, applyM, applyR, pointNormals, dropStrays, thin } from "./scanalign.js";
 import { dab, eraseAt, fillHoles, smoothAll, keepBiggest, simplifyColored, transferColors, meshInfo, openEdges, neighbours, pointBins, compact } from "./scanedit.js";
 import { printSheets } from "./scanprint.js";
-import { angDiff, adoptStream, cleanMesh, cleanParams, parseScanProject, trimUndo, voxelSize, unsavedWork, projectState, leaveLoss, workSnapshot, sameWork, savableScan, closeTurn, mayCloseAfterSave, PROJECT_LIMITS } from "./scanguard.js"; // jumpstart-3d: Scan Studio guard; asking before closing; project limits
+import { angDiff, adoptStream, cleanMesh, cleanParams, parseScanProject, trimUndo, voxelSize, unsavedWork, projectState, leaveLoss, workSnapshot, sameWork, savableScan, closeTurn, mayCloseAfterSave, PROJECT_LIMITS } from "./scanguard.js"; // Scan Studio guard; asking before closing; project limits
 
 const PREF = "jumpstart3d.scanstudio";
 const MAX_PICS = 100; // pictures for one model (they are read one at a time, so memory stays small)
-const MAX_SCANS = PROJECT_LIMITS.scans; // jumpstart-3d: the most scans in one project, held when adding and saving (a 33rd reopened as 32)
+const MAX_SCANS = PROJECT_LIMITS.scans; // the most scans in one project, held when adding and saving (a 33rd reopened as 32)
 const LEVELS = [["basic", "Basic", "Step by step, with the fewest choices"], ["normal", "Normal", "Merge scans, more repair tools, quality choices"], ["high", "High", "Every setting: voxel size, carving, lens, alignment by points"]];
 const QUALITY = { fast: { h: 1.4, tris: 60000, label: "Fast" }, good: { h: 0.9, tris: 150000, label: "Good" }, fine: { h: 0.6, tris: 300000, label: "Fine" } };
 const DEVICES = [
@@ -73,14 +73,14 @@ export function initScanStudio(app) {
     const world = new THREE.Group(), marks = new THREE.Group();
     scene.add(world, marks);
     ui = { root, bar, side, canvas, live, lab, view3, renderer, scene, cam, world, marks, grid, view: { az: -Math.PI * 0.6, el: 0.55, dist: 260, target: new THREE.Vector3(0, 0, 25) }, dirty: true, raf: 0, pointers: new Map(),
-      tab: "capture", device: "webcam", scans: [], sel: null, tool: "view", brush: { size: 6, strength: 0.5, color: "#e4572e" }, undo: [], redo: [], frames: [], capture: null, picks: null, params: { votes: 2, tol: 0.5, focal: 0, cells: 0 }, saved: null }; // jumpstart-3d: saved: the snapshot last saved or opened (rf3-scan)
+      tab: "capture", device: "webcam", scans: [], sel: null, tool: "view", brush: { size: 6, strength: 0.5, color: "#e4572e" }, undo: [], redo: [], frames: [], capture: null, picks: null, params: { votes: 2, tol: 0.5, focal: 0, cells: 0 }, saved: null }; // saved: the snapshot last saved or opened (rf3-scan)
     const ro = new ResizeObserver(() => resize()); ro.observe(view3); ui.ro = ro;
     ui.onKey = (e) => {
       if (!ui) return;
       const typing = e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName); // jumpstart-3d
       if (typing && e.key !== "Escape") return;
       const mod = e.ctrlKey || e.metaKey;
-      // jumpstart-3d: Escape in a field only leaves the field; Escape while working does nothing (it took the progress box
+      // Escape in a field only leaves the field; Escape while working does nothing (it took the progress box
       // away); closing asks first when there are scans or pictures not saved (they live only in memory)
       if (e.key === "Escape" && typing) { e.target.blur(); }
       else if (e.key === "Escape" && ui.root.querySelector("#sc-busy")) { /* working: wait for it */ }
@@ -97,42 +97,42 @@ export function initScanStudio(app) {
     renderBar(); renderSide();
     loop();
   }
-  // jumpstart-3d: Close and Escape come here: scans and pictures not saved since the last Save project or Open project
+  // Close and Escape come here: scans and pictures not saved since the last Save project or Open project
   // are only in memory, so they get a choice first (save, keep working, or close and lose them)
-  // jumpstart-3d: rf2-scan: `added` is the scan Add to my design just put in the design (it isn't lost, so it alone
+  // rf2-scan: `added` is the scan Add to my design just put in the design (it isn't lost, so it alone
   // doesn't ask), and `then` runs once the studio has closed (select the new body, open the 3D Print Sim)
   function requestClose(added = null, then = null) { // jumpstart-3d
     if (!ui) return;
-    closeTurn(ui); // jumpstart-3d: rf5-scan: a later close request wins over an earlier Save-then-close still saving
+    closeTurn(ui); // rf5-scan: a later close request wins over an earlier Save-then-close still saving
     const loss = leaveLoss(ui, prefs, added);
-    if (loss) askClose(loss, added, then); else { close(); if (then) then(); } // jumpstart-3d: rf2-scan
+    if (loss) askClose(loss, added, then); else { close(); if (then) then(); } // rf2-scan
   }
-  function askClose({ scans: nS, frames: nF, other }, added, then) { // jumpstart-3d: rf2-scan: counts from leaveLoss; rf3-scan: other
+  function askClose({ scans: nS, frames: nF, other }, added, then) { // rf2-scan: counts from leaveLoss; rf3-scan: other
     if (ui.root.querySelector("#sc-leave")) return;
     if (ui.capture) stopCapture();
     const old = ui.root.querySelector(".s3d-modal-back"); if (old) old.remove();
-    const mine = ui; // jumpstart-3d: rf2-scan: this session; a save that ends after it closed must not close a newer one
-    const items = [nS ? `${nS}${added ? " other" : ""} scan${nS === 1 ? "" : "s"}` : "", nF ? `${nF} picture${nF === 1 ? "" : "s"}` : ""].filter(Boolean); // jumpstart-3d: rf2-scan
-    if (other) items.push(items.length ? "other changes" : "changes to the project"); // jumpstart-3d: rf3-scan: saved settings changed, or saved scans or pictures removed
-    const what = items.join(" and "), one = nS + nF === 1 && !other; // jumpstart-3d: rf3-scan
-    const leave = () => { if (ui !== mine) return; close(); if (then) then(); }; // jumpstart-3d: rf2-scan
+    const mine = ui; // rf2-scan: this session; a save that ends after it closed must not close a newer one
+    const items = [nS ? `${nS}${added ? " other" : ""} scan${nS === 1 ? "" : "s"}` : "", nF ? `${nF} picture${nF === 1 ? "" : "s"}` : ""].filter(Boolean); // rf2-scan
+    if (other) items.push(items.length ? "other changes" : "changes to the project"); // rf3-scan: saved settings changed, or saved scans or pictures removed
+    const what = items.join(" and "), one = nS + nF === 1 && !other; // rf3-scan
+    const leave = () => { if (ui !== mine) return; close(); if (then) then(); }; // rf2-scan
     const back = el("div", { class: "s3d-modal-back", id: "sc-leave" });
     const card = el("div", { class: "s3d-modal", role: "alertdialog", "aria-label": "Close Scan Studio" },
       el("h3", {}, "Close Scan Studio?"),
-      el("p", {}, (added ? `${added.name} is in your design now. ` : "") + `Your ${what} ${one ? "is" : "are"} not saved anywhere: closing throws ${one ? "it" : "them"} away. Save the project (.jsscan) to carry on another day.`), // jumpstart-3d: rf2-scan
+      el("p", {}, (added ? `${added.name} is in your design now. ` : "") + `Your ${what} ${one ? "is" : "are"} not saved anywhere: closing throws ${one ? "it" : "them"} away. Save the project (.jsscan) to carry on another day.`), // rf2-scan
       el("div", { class: "s3d-modal-btns" },
         el("button", { class: "btn primary", id: "sc-leave-save", onclick: async () => {
           back.remove();
-          const turn = ui.closeTurn; // jumpstart-3d: rf5-scan: the decision this save carries out
+          const turn = ui.closeTurn; // rf5-scan: the decision this save carries out
           let snap = null;
           try { snap = await saveProject(); } catch (e) { console.error(e); app.toast(String((e && e.message) || e), "err"); }
-          // jumpstart-3d: rf3-scan: close only when the work is still exactly what the file holds (anything added or
+          // rf3-scan: close only when the work is still exactly what the file holds (anything added or
           // changed while it saved stays open, unsaved); sameWork is false once this session has closed
-          // jumpstart-3d: rf5-scan: and only while no later Close or Keep working came after this choice (that one wins)
+          // rf5-scan: and only while no later Close or Keep working came after this choice (that one wins)
           if (mayCloseAfterSave(ui, mine, turn, prefs, snap)) leave();
           else if (snap && ui === mine && ui.closeTurn === turn) app.toast("Something changed while the project was saved, so Scan Studio stayed open: save again to keep it.");
         } }, "Save project"),
-        el("button", { class: "btn danger", id: "sc-leave-discard", onclick: () => { back.remove(); leave(); } }, "Close anyway"), // jumpstart-3d: rf2-scan
+        el("button", { class: "btn danger", id: "sc-leave-discard", onclick: () => { back.remove(); leave(); } }, "Close anyway"), // rf2-scan
         el("button", { class: "btn", id: "sc-leave-stay", onclick: () => { closeTurn(ui); back.remove(); } }, "Keep working")));
     back.append(card); ui.root.append(back);
     setTimeout(() => { const b = card.querySelector("#sc-leave-stay"); if (b) b.focus(); }, 30);
@@ -182,7 +182,7 @@ export function initScanStudio(app) {
         el("button", { class: "btn", id: "sc-save", title: "Save the project: every picture and every scan (with colors), to carry on another day (.jsscan)", onclick: () => saveProject() }, "💾 Save project"),
         el("button", { class: "btn", id: "sc-openproj", title: "Open a saved Scan Studio project (.jsscan)", onclick: () => pickFiles(".jsscan", false, (fs) => fs[0] && openProject(fs[0])) }, "📂 Open project"),
         el("button", { class: "btn", id: "sc-fit", title: "See the whole scan (F)", onclick: () => frame() }, "Fit"),
-        el("button", { class: "btn", id: "sc-close", title: "Close (Esc)", onclick: () => requestClose() }, "Close")), // jumpstart-3d: asks first when work isn't saved
+        el("button", { class: "btn", id: "sc-close", title: "Close (Esc)", onclick: () => requestClose() }, "Close")), // asks first when work isn't saved
     );
   }
   function setTab(t) { ui.tab = t; renderBar(); renderSide(); }
@@ -229,7 +229,7 @@ export function initScanStudio(app) {
     const p = ui.params;
     const num = (id, label, val, step, on, tip) => el("label", { class: "sc-field", title: tip }, el("small", {}, label), el("input", { type: "number", id, value: val, step, onchange: (e) => on(+e.target.value) }));
     return el("details", { class: "sc-det", open: true }, el("summary", {}, "Settings"),
-      // jumpstart-3d: each setting is clamped by cleanParams, the same ranges a project file gets
+      // each setting is clamped by cleanParams, the same ranges a project file gets
       num("sc-p-cells", "Voxel size (mm, 0 = by quality)", p.cells, 0.1, (v) => (p.cells = cleanParams({ ...p, cells: v }, p).cells), "Smaller is finer and slower"),
       num("sc-p-votes", "Pictures needed to cut", p.votes, 1, (v) => (p.votes = cleanParams({ ...p, votes: v }, p).votes), "How many pictures must show bare mat before a bit is cut away (more: safer for thin parts)"),
       num("sc-p-tol", "Mat color tolerance (0–1)", p.tol, 0.05, (v) => (p.tol = cleanParams({ ...p, tol: v }, p).tol), "Higher counts more pixels as mat (shadows); lower keeps more of pale objects"),
@@ -245,7 +245,7 @@ export function initScanStudio(app) {
       const info = sc.mesh ? `${(sc.mesh.I.length / 3 / 1000).toFixed(1)}k triangles` : `${Math.round(sc.P.length / 3 / 1000)}k points`;
       box.append(el("div", { class: "sc-item" + (sc.id === ui.sel ? " on" : ""), "data-id": sc.id, onclick: (e) => { if (e.target.closest("button,input")) return; ui.sel = sc.id; renderSide(); highlight(); } },
         el("input", { type: "checkbox", title: "Show or hide", checked: sc.visible, onchange: (e) => { sc.visible = e.target.checked; sc.obj && (sc.obj.visible = sc.visible); redraw(); } }),
-        el("span", { class: "sc-name" }, sc.name, el("i", {}, info + ((sc.mesh ? sc.mesh.C : sc.C) ? " · color" : ""))), // jumpstart-3d: a surface keeps its colors in sc.mesh.C
+        el("span", { class: "sc-name" }, sc.name, el("i", {}, info + ((sc.mesh ? sc.mesh.C : sc.C) ? " · color" : ""))), // a surface keeps its colors in sc.mesh.C
         full ? el("input", { type: "checkbox", class: "sc-pick", title: "Pick for lining up / merging", checked: !!sc.picked, onchange: (e) => { sc.picked = e.target.checked; } }) : null,
         el("button", { class: "btn sm", title: "Delete this scan", onclick: () => { removeScan(sc.id); } }, "✕")));
     }
@@ -310,7 +310,7 @@ export function initScanStudio(app) {
     s.append(el("div", { class: "sc-row" }, el("label", { class: "sc-field", style: { flex: 1 } }, el("small", {}, "Height (mm)"), el("input", { type: "number", id: "sc-height", value: info.size[2].toFixed(1), min: 1, step: 1 })), btn("sc-resize", "Resize", "Scale it evenly to this height", () => { const h = +ui.side.querySelector("#sc-height").value; if (h > 0 && info.size[2] > 0) transformScan(sc, new THREE.Matrix4().makeScale(h / info.size[2], h / info.size[2], h / info.size[2]), "Resize"); })));
     s.append(P(info.holes ? "⚠ It has holes: Make it printable closes them (or Fix › Make solid)." : "✓ Watertight: ready to print.", info.holes ? "sc-p warn" : "sc-p ok"));
     s.append(btn("sc-printable", "Make it printable", "Close holes, fill it, flat bottom, one piece", () => makePrintable(sc), "btn" + (info.holes ? " pri" : "")));
-    s.append(el("small", {}, "Into JumpStart"));
+    s.append(el("small", {}, "Into Partwise"));
     s.append(el("div", { class: "sc-row" }, btn("sc-add", "Add to my design", "Add the scan to your design as a shape to change, group, cut and print", () => addToDesign(sc, false), "btn pri"), btn("sc-addprint", "Add + 3D Print Sim", "Add it and open the 3D Print Sim", () => addToDesign(sc, true))));
     s.append(el("small", {}, "Save a file"));
     s.append(el("div", { class: "sc-row" }, btn("sc-stl", "STL", "For any slicer (no colors)", () => download(sc, "stl")), btn("sc-obj", "OBJ", "With colors (vertex colors)", () => download(sc, "obj")), btn("sc-ply", "PLY", "With colors", () => download(sc, "ply"))));
@@ -318,7 +318,7 @@ export function initScanStudio(app) {
 
   // ------------------------------------------------------------------ scans in the view
   const cur = () => ui && ui.scans.find((x) => x.id === ui.sel);
-  // jumpstart-3d: at most MAX_SCANS scans, so every project saved opens again whole; false (with a message) when full
+  // at most MAX_SCANS scans, so every project saved opens again whole; false (with a message) when full
   function roomForScan() {
     if (ui.scans.length < MAX_SCANS) return true;
     app.toast(`There are already ${MAX_SCANS} scans (the most in one project). Delete or merge some first.`, "err");
@@ -381,13 +381,13 @@ export function initScanStudio(app) {
   }
 
   // ------------------------------------------------------------------ edits with undo
-  // jumpstart-3d: normals are kept too (a turn or a cut changed them and undo left them out of step), and undo is held to
+  // normals are kept too (a turn or a cut changed them and undo left them out of step), and undo is held to
   // a memory budget (scanguard UNDO_BYTES: 150 MB on phones and small-memory computers, 600 MB otherwise), oldest dropped first
-  function snapshot(sc) { return { id: sc.id, mesh: sc.mesh ? { V: sc.mesh.V.slice(), I: sc.mesh.I.slice(), C: sc.mesh.C ? sc.mesh.C.slice() : null } : null, P: sc.P ? sc.P.slice() : null, C: sc.C ? sc.C.slice() : null, N: sc.N ? sc.N.slice() : null }; } // jumpstart-3d: N
-  function pushUndo(sc) { ui.undo.push(snapshot(sc)); trimUndo(ui.undo); ui.redo = []; sc.edits = (sc.edits || 0) + 1; } // jumpstart-3d: byte budget; rf3-scan: the scan's own edit counter, for Close
-  function restore(snap) { const sc = ui.scans.find((x) => x.id === snap.id); if (!sc) return null; const now = snapshot(sc); sc.edits = (sc.edits || 0) + 1; sc.mesh = snap.mesh; sc.P = snap.P; sc.C = snap.C; sc.N = snap.N || null; rebuildObj(sc); renderSide(); return now; } // jumpstart-3d: N; rf3-scan: edits
-  function undoEdit() { const s = ui.undo.pop(); if (!s) return; const now = restore(s); if (now) { ui.redo.push(now); trimUndo(ui.redo); } } // jumpstart-3d: byte budget
-  function redoEdit() { const s = ui.redo.pop(); if (!s) return; const now = restore(s); if (now) { ui.undo.push(now); trimUndo(ui.undo); } } // jumpstart-3d: byte budget
+  function snapshot(sc) { return { id: sc.id, mesh: sc.mesh ? { V: sc.mesh.V.slice(), I: sc.mesh.I.slice(), C: sc.mesh.C ? sc.mesh.C.slice() : null } : null, P: sc.P ? sc.P.slice() : null, C: sc.C ? sc.C.slice() : null, N: sc.N ? sc.N.slice() : null }; } // N
+  function pushUndo(sc) { ui.undo.push(snapshot(sc)); trimUndo(ui.undo); ui.redo = []; sc.edits = (sc.edits || 0) + 1; } // byte budget; rf3-scan: the scan's own edit counter, for Close
+  function restore(snap) { const sc = ui.scans.find((x) => x.id === snap.id); if (!sc) return null; const now = snapshot(sc); sc.edits = (sc.edits || 0) + 1; sc.mesh = snap.mesh; sc.P = snap.P; sc.C = snap.C; sc.N = snap.N || null; rebuildObj(sc); renderSide(); return now; } // N; rf3-scan: edits
+  function undoEdit() { const s = ui.undo.pop(); if (!s) return; const now = restore(s); if (now) { ui.redo.push(now); trimUndo(ui.redo); } } // byte budget
+  function redoEdit() { const s = ui.redo.pop(); if (!s) return; const now = restore(s); if (now) { ui.undo.push(now); trimUndo(ui.undo); } } // byte budget
   async function edit(label, fn) {
     const sc = cur(); if (!sc || !sc.mesh) return;
     await busy(label + "…", async () => { pushUndo(sc); const m = fn(sc.mesh); if (m) sc.mesh = m; rebuildObj(sc); });
@@ -466,7 +466,7 @@ export function initScanStudio(app) {
   }
   async function importFiles(files) {
     for (const f of files) {
-      if (!roomForScan()) break; // jumpstart-3d: before reading the file
+      if (!roomForScan()) break; // before reading the file
       await busy("Reading " + f.name + "…", async (prog) => {
         const s = await readScanFile(f.name, new Uint8Array(await f.arrayBuffer()));
         await prog(0.5);
@@ -514,20 +514,20 @@ export function initScanStudio(app) {
       el("select", { id: "sc-cam", style: { display: "none" }, onchange: (e) => { stopCapture(true); startCapture.call(null, e.target.value); } }),
       el("button", { class: "btn pri", id: "sc-done", onclick: () => { stopCapture(); setTab("capture"); } }, "Done"));
     ui.live.innerHTML = ""; ui.live.append(video, ov, hud, ctrls); ui.live.hidden = false;
-    const mine = (ui.capture = { video, ov, hud, known: matKnown(), learnt: new Map(), fs: [], flip: false, mirVotes: 0, last: 0, timer: 0 }); // jumpstart-3d: this call's capture
+    const mine = (ui.capture = { video, ov, hud, known: matKnown(), learnt: new Map(), fs: [], flip: false, mirVotes: 0, last: 0, timer: 0 }); // this call's capture
     try {
       const deviceId = arguments[0];
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } } : { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
-      // jumpstart-3d: keep the stream only if this call's capture is still the open one (Done, Esc, Close or a second
+      // keep the stream only if this call's capture is still the open one (Done, Esc, Close or a second
       // Start while the browser asked for permission): otherwise its tracks stop, so no camera stays on after Close
       if (!adoptStream(ui, mine, stream)) return;
-      mine.stream = stream; video.srcObject = stream; await video.play().catch(() => {}); // jumpstart-3d: mine, not ui.capture
-      try { const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput"); const sel = ui && ui.capture === mine && ui.live.querySelector("#sc-cam"); if (devs.length > 1 && sel) { sel.innerHTML = ""; devs.forEach((d, i) => sel.append(el("option", { value: d.deviceId }, d.label || "Camera " + (i + 1)))); sel.style.display = ""; } } catch (e) {} // jumpstart-3d: still ours
-      if (!ui || ui.capture !== mine) return; // jumpstart-3d: stopped meanwhile (stopCapture already stopped mine.stream)
+      mine.stream = stream; video.srcObject = stream; await video.play().catch(() => {}); // mine, not ui.capture
+      try { const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput"); const sel = ui && ui.capture === mine && ui.live.querySelector("#sc-cam"); if (devs.length > 1 && sel) { sel.innerHTML = ""; devs.forEach((d, i) => sel.append(el("option", { value: d.deviceId }, d.label || "Camera " + (i + 1)))); sel.style.display = ""; } } catch (e) {} // still ours
+      if (!ui || ui.capture !== mine) return; // stopped meanwhile (stopCapture already stopped mine.stream)
       renderSide();
       tick();
     } catch (e) {
-      if (!ui || ui.capture !== mine) return; // jumpstart-3d: a newer capture owns the view now
+      if (!ui || ui.capture !== mine) return; // a newer capture owns the view now
       hud.textContent = e && e.name === "NotAllowedError" ? "The camera was blocked. Allow it in the address bar, or take photos with a phone and choose them." : "No camera found. Take photos with a phone and choose them instead.";
     }
   }
@@ -581,7 +581,7 @@ export function initScanStudio(app) {
       tick();
     }, 120);
   }
-  // jumpstart-3d: angDiff comes from scanguard.js in closed form (this loop never ended for an angle like 1e19 from a .jsscan)
+  // angDiff comes from scanguard.js in closed form (this loop never ended for an angle like 1e19 from a .jsscan)
   function viewAngle(cam) { const c = camCenter(cam); return { az: (Math.atan2(c[1], c[0]) * 180) / Math.PI, el: (Math.atan2(c[2], Math.hypot(c[0], c[1])) * 180) / Math.PI }; }
   function flash() { const o = ui && ui.live.querySelector("#sc-hud"); if (o) { o.classList.add("snap"); setTimeout(() => o.classList.remove("snap"), 180); } }
   function drawOverlay(C, img, codes, sol) {
@@ -660,9 +660,9 @@ export function initScanStudio(app) {
   // ------------------------------------------------------------------ pictures → model
   async function buildFromFrames() {
     if (ui.frames.length < 6) { app.toast("Take at least 6 pictures (20 or more is best) all round the object.", "err"); return; }
-    if (!roomForScan()) return; // jumpstart-3d: before the long work, not after
+    if (!roomForScan()) return; // before the long work, not after
     const q = QUALITY[prefs.quality] || QUALITY.good;
-    const h = ui.params.cells > 0 ? voxelSize([2 * MAT.area, 2 * MAT.area, 150], ui.params.cells) : lvl() === "basic" ? QUALITY.good.h : q.h; // jumpstart-3d: a typed voxel size stays inside the memory budget
+    const h = ui.params.cells > 0 ? voxelSize([2 * MAT.area, 2 * MAT.area, 150], ui.params.cells) : lvl() === "basic" ? QUALITY.good.h : q.h; // a typed voxel size stays inside the memory budget
     // pictures are read one at a time (up to 100): codes at full detail, then only a small mask
     // of each is kept for carving, and colors are added picture by picture at the end
     const SMALL = 960;
@@ -743,58 +743,58 @@ export function initScanStudio(app) {
   // header, a description (JSON), then the pictures and the numbers one after another.
   async function saveProject() {
     if (!ui.frames.length && !ui.scans.length) { app.toast("Nothing to save yet: take pictures or open a scan first.", "err"); return; }
-    // jumpstart-3d: the same limits as opening, so a saved project always opens whole
+    // the same limits as opening, so a saved project always opens whole
     if (ui.scans.length > MAX_SCANS || ui.frames.length > MAX_PICS) { app.toast(`A project holds at most ${MAX_SCANS} scans and ${MAX_PICS} pictures (this has ${ui.scans.length} and ${ui.frames.length}). Delete or merge some, then save.`, "err"); return; }
-    // jumpstart-3d: rf2-scan: the file is projectState as it is now, taken before the pictures are read (the one source the
+    // rf2-scan: the file is projectState as it is now, taken before the pictures are read (the one source the
     // Close check also uses), and nothing below reads `ui` again: if this session closes and a new one opens while the
     // pictures are read, the file is still this session's work and the new session is left alone
-    const mine = ui, state = projectState(ui, prefs), snap = workSnapshot(ui, prefs, state); // jumpstart-3d: rf3-scan: the snapshot this save writes
-    const sel = (ui.scans.find((x) => x.id === ui.sel) || {}).name; // jumpstart-3d: rf2-scan
-    // jumpstart-3d: rf5-scan: a scan cut down to nothing is left out (opening would drop it), so what is written always opens
+    const mine = ui, state = projectState(ui, prefs), snap = workSnapshot(ui, prefs, state); // rf3-scan: the snapshot this save writes
+    const sel = (ui.scans.find((x) => x.id === ui.sel) || {}).name; // rf2-scan
+    // rf5-scan: a scan cut down to nothing is left out (opening would drop it), so what is written always opens
     const keep = state.scans.filter(savableScan), empty = state.scans.length - keep.length;
     if (!state.frames.length && !keep.length) { app.toast("Nothing to save: the scan" + (empty === 1 ? " has" : "s have") + " no points or triangles left. Undo the cut, or open a scan first.", "err"); return; }
     const parts = [], meta = { ...state, frames: [], scans: [] };
     let off = 0;
     const put = (u8) => { const r = { off, len: u8.byteLength }; parts.push(u8); off += u8.byteLength; return r; };
     const arr = (a) => (a ? { ...put(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)), type: a.constructor.name } : null);
-    for (const fr of state.frames) meta.frames.push({ ...fr, img: put(new Uint8Array(await fr.img.arrayBuffer())) }); // jumpstart-3d: rf2-scan
-    for (const sc of keep) meta.scans.push({ ...sc, V: arr(sc.V), I: arr(sc.I), MC: arr(sc.MC), P: arr(sc.P), C: arr(sc.C), N: arr(sc.N) }); // jumpstart-3d: rf2-scan
+    for (const fr of state.frames) meta.frames.push({ ...fr, img: put(new Uint8Array(await fr.img.arrayBuffer())) }); // rf2-scan
+    for (const sc of keep) meta.scans.push({ ...sc, V: arr(sc.V), I: arr(sc.I), MC: arr(sc.MC), P: arr(sc.P), C: arr(sc.C), N: arr(sc.N) }); // rf2-scan
     const head = new TextEncoder().encode(JSON.stringify(meta));
     const magic = new TextEncoder().encode("JS3DSCAN1\n"), len = new Uint8Array(4);
     new DataView(len.buffer).setUint32(0, head.length, true);
     const blob = new Blob([magic, len, head, ...parts], { type: "application/octet-stream" });
-    const name = sel || "Scan project"; // jumpstart-3d: rf2-scan: read before the awaits
+    const name = sel || "Scan project"; // rf2-scan: read before the awaits
     const a = el("a", { href: URL.createObjectURL(blob), download: name.replace(/[\\/:*?"<>|]/g, "_") + ".jsscan" });
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    mine.saved = snap; // jumpstart-3d: rf3-scan: exactly what the file holds is saved (this session's; anything added meanwhile isn't)
-    const nF = state.frames.length, nS = keep.length; // jumpstart-3d: rf2-scan: what the file holds (rf5-scan: empty scans left out)
-    app.toast(`Project saved (${nF} picture${nF === 1 ? "" : "s"}, ${nS} scan${nS === 1 ? "" : "s"}, ${(blob.size / 1048576).toFixed(1)} MB).` + (empty ? ` ${empty} empty scan${empty === 1 ? " was" : "s were"} left out.` : "") + " Open it again with 📂 Open project."); // jumpstart-3d: rf2-scan; rf5-scan
-    return snap; // jumpstart-3d: rf3-scan: for the Close prompt's sameWork check
+    mine.saved = snap; // rf3-scan: exactly what the file holds is saved (this session's; anything added meanwhile isn't)
+    const nF = state.frames.length, nS = keep.length; // rf2-scan: what the file holds (rf5-scan: empty scans left out)
+    app.toast(`Project saved (${nF} picture${nF === 1 ? "" : "s"}, ${nS} scan${nS === 1 ? "" : "s"}, ${(blob.size / 1048576).toFixed(1)} MB).` + (empty ? ` ${empty} empty scan${empty === 1 ? " was" : "s were"} left out.` : "") + " Open it again with 📂 Open project."); // rf2-scan; rf5-scan
+    return snap; // rf3-scan: for the Close prompt's sameWork check
   }
   async function openProject(file) {
     const r = await busy("Opening the project…", async () => {
-      // jumpstart-3d: the whole file is read and checked by scanguard.parseScanProject first (known fields, allowed number
+      // the whole file is read and checked by scanguard.parseScanProject first (known fields, allowed number
       // types, byte ranges inside the file, clean triangles, at most MAX_PICS pictures, settings clamped); what is open now
       // is replaced only when it all reads, so a damaged file leaves the user's scans and undo as they were
       const meta = parseScanProject(new Uint8Array(await file.arrayBuffer()), { maxPics: MAX_PICS, params: ui.params });
       // replace what is open now
       for (const sc of [...ui.scans]) removeScan(sc.id);
       ui.undo = []; ui.redo = [];
-      ui.frames = meta.frames.map((f) => ({ blob: new Blob([f.img], { type: "image/jpeg" }), W: f.W, H: f.H, ang: f.ang, photo: f.photo, name: f.name })); // jumpstart-3d: checked frames
-      Object.assign(prefs, { level: meta.level || prefs.level, quality: meta.quality || prefs.quality, color: meta.color }); savePrefs(); // jumpstart-3d: known choices only
-      if (meta.params) Object.assign(ui.params, meta.params); // jumpstart-3d: four clamped settings
+      ui.frames = meta.frames.map((f) => ({ blob: new Blob([f.img], { type: "image/jpeg" }), W: f.W, H: f.H, ang: f.ang, photo: f.photo, name: f.name })); // checked frames
+      Object.assign(prefs, { level: meta.level || prefs.level, quality: meta.quality || prefs.quality, color: meta.color }); savePrefs(); // known choices only
+      if (meta.params) Object.assign(ui.params, meta.params); // four clamped settings
       if (meta.device) ui.device = meta.device;
-      if (meta.dropped.empty) app.toast(`${meta.dropped.empty} scan${meta.dropped.empty === 1 ? " had" : "s had"} no points or triangles left, so ${meta.dropped.empty === 1 ? "it was" : "they were"} left out.`); // jumpstart-3d: rf5-scan
-      if (meta.dropped.frames || meta.dropped.scans) app.toast(`That project holds more than this app opens: only the first ${MAX_PICS} pictures and ${MAX_SCANS} scans were opened.`); // jumpstart-3d: scans too (they went without a word)
+      if (meta.dropped.empty) app.toast(`${meta.dropped.empty} scan${meta.dropped.empty === 1 ? " had" : "s had"} no points or triangles left, so ${meta.dropped.empty === 1 ? "it was" : "they were"} left out.`); // rf5-scan
+      if (meta.dropped.frames || meta.dropped.scans) app.toast(`That project holds more than this app opens: only the first ${MAX_PICS} pictures and ${MAX_SCANS} scans were opened.`); // scans too (they went without a word)
       for (const s2 of meta.scans) {
-        const sc = { name: s2.name, source: s2.source, unitNow: s2.unitNow }; // jumpstart-3d: cleaned fields
-        if (s2.mesh) sc.mesh = s2.mesh; // jumpstart-3d: arrays already read and checked
+        const sc = { name: s2.name, source: s2.source, unitNow: s2.unitNow }; // cleaned fields
+        if (s2.mesh) sc.mesh = s2.mesh; // arrays already read and checked
         else { sc.P = s2.P; sc.C = s2.C; sc.N = s2.N; }
         addScan(sc);
         const last = ui.scans[ui.scans.length - 1];
         last.visible = s2.visible !== false; if (last.obj) last.obj.visible = last.visible;
       }
-      ui.saved = workSnapshot(ui, prefs); // jumpstart-3d: just opened: nothing to lose yet (rf3-scan)
+      ui.saved = workSnapshot(ui, prefs); // just opened: nothing to lose yet (rf3-scan)
       return meta;
     });
     if (!r) return;
@@ -823,7 +823,7 @@ export function initScanStudio(app) {
   async function mergePicked() {
     const list = ui.scans.filter((x) => x.picked);
     if (list.length < 2) { app.toast("Tick two or more scans first.", "err"); return; }
-    if (!roomForScan()) return; // jumpstart-3d: before the long work, not after
+    if (!roomForScan()) return; // before the long work, not after
     const r = await busy("Merging…", async (prog) => {
       const clouds = [];
       for (const sc of list) {
@@ -880,7 +880,7 @@ export function initScanStudio(app) {
     const sc = cur(); if (!sc || !sc.mesh) return;
     await busy(o.hollow ? "Hollowing…" : "Making it solid…", async () => {
       const cells = ui.params.cells > 0 ? null : prefs.quality === "fine" ? 260 : prefs.quality === "fast" ? 140 : 200;
-      const bb = boundsOf(sc.mesh.V), pad = 2 * Math.max(0, o.gap || 0); // jumpstart-3d: a typed voxel size stays inside the memory budget
+      const bb = boundsOf(sc.mesh.V), pad = 2 * Math.max(0, o.gap || 0); // a typed voxel size stays inside the memory budget
       const r = remesh(sc.mesh, { gap: o.gap, flat: o.flat, hollow: o.hollow, drain: o.drain, cells, h: ui.params.cells > 0 ? voxelSize(bb.size.map((x) => x + pad), ui.params.cells) : undefined });
       pushUndo(sc);
       const C = transferColors(sc.mesh, r.mesh);
@@ -903,7 +903,7 @@ export function initScanStudio(app) {
   function avgColor(m) { if (!m.C) return "#c9b8a6"; let r = 0, g = 0, b = 0; const n = m.C.length / 3; for (let p = 0; p < n; p++) { r += m.C[p * 3]; g += m.C[p * 3 + 1]; b += m.C[p * 3 + 2]; } return "#" + [r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join(""); }
   function addToDesign(sc, print) {
     if (!sc || !sc.mesh) return null;
-    // jumpstart-3d: only triangles whose corners are real, finite points go into the design (a bad index or NaN made the
+    // only triangles whose corners are real, finite points go into the design (a bad index or NaN made the
     // kernel's solid fail and was saved with the design)
     let m = cleanMesh(sc.mesh);
     if (!m) { app.toast("That scan has no usable triangles to add.", "err"); return null; }
@@ -920,9 +920,9 @@ export function initScanStudio(app) {
       const body = { id: uid("b"), name: nextName(doc, sc.name), seq: nextSeq(doc), color: avgColor(m), hole: false, hidden: false, m: IDENTITY.slice(), node: { t: "mesh", asset: id, keepPos: true, mods: [] }, scan: { tris: m.I.length / 3 } };
       doc.bodies.push(body); ids.push(body.id);
     }, "Add scan");
-    // jumpstart-3d: rf2-scan: the other scans and pictures aren't in the design: when they aren't saved, the same
+    // rf2-scan: the other scans and pictures aren't in the design: when they aren't saved, the same
     // Close prompt asks first (Save project / Close anyway / Keep working); the added scan alone closes at once
-    requestClose(sc, () => { // jumpstart-3d: rf2-scan
+    requestClose(sc, () => { // rf2-scan
       app.select(ids);
       if (print && app.advanced && app.advanced.openPrintSim) setTimeout(() => app.advanced.openPrintSim(), 400);
       else app.toast(`${sc.name} is in your design: move it, resize it, group it with shapes or holes.` + (openEdges(m.I) ? " (It still has holes: printing may need Make it printable.)" : ""));
@@ -932,7 +932,7 @@ export function initScanStudio(app) {
   function download(sc, kind) {
     const m = sc.mesh;
     const bytes = kind === "stl" ? writeSTL(m.V, m.I) : kind === "obj" ? writeOBJ(m.V, m.I, m.C) : writePLY(m.V, m.I, m.C);
-    const a = el("a", { href: URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })), download: `${String(sc.name).replace(/[\\/:*?"<>|]/g, "_")}.${kind}` }); // jumpstart-3d: a safe file name, as saveProject
+    const a = el("a", { href: URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })), download: `${String(sc.name).replace(/[\\/:*?"<>|]/g, "_")}.${kind}` }); // a safe file name, as saveProject
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }
   async function quickPrint() {
@@ -1025,7 +1025,7 @@ export function initScanStudio(app) {
   return {
     open, close,
     get isOpen() { return !!ui; },
-    _requestClose: () => requestClose(), _unsaved: () => unsavedWork(ui, prefs), // jumpstart-3d: for tests
+    _requestClose: () => requestClose(), _unsaved: () => unsavedWork(ui, prefs), // for tests
     // for tests
     _ui: () => ui, _addScan: (sc) => addScan(sc), _addFrames: (list) => { ui.frames.push(...list); renderSide(); }, _build: () => buildFromFrames(), _quick: () => quickPrint(), _import: (files) => importFiles(files), _setLevel: (l) => { prefs.level = l; savePrefs(); renderBar(); renderSide(); },
     _merge: () => mergePicked(), _save: () => saveProject(), _open: (file) => openProject(file), _align: () => alignPicked(), _solid: (o) => doSolid(o), _addToDesign: (print) => addToDesign(cur(), print),

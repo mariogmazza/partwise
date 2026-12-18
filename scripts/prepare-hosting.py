@@ -38,7 +38,7 @@ document.addEventListener('click',e=>{
 })();\n''')
 for name in ['app.html','studio.html']:
  p=r/name;data=p.read_text();temp=p.with_name(p.name+'.new');temp.write_text(data.replace('</head>','<script src="/hosted-assets.js"></script></head>'));temp.replace(p)
-for name in ['index.html','analysis.html']:
+for name in ['index.html','licenses.html']:
  p=r/name;data=p.read_text();temp=p.with_name(p.name+'.new');temp.write_text(data.replace('href="/source.zip"','href="https://github.com/mariogmazza/partwise/releases/download/v1.0.0/Partwise-1.0.0-source.zip"').replace('href="./source.zip"','href="https://github.com/mariogmazza/partwise/releases/download/v1.0.0/Partwise-1.0.0-source.zip"'));temp.replace(p)
 p=r/'sw.js';data=p.read_text();temp=p.with_name(p.name+'.new');temp.write_text(data.replace("const id='partwise-'","const id='partwise-hosted2-'").replace('const app=[','const app=["./hosted-assets.js",'));temp.replace(p)
 (r/'_headers').write_text('')

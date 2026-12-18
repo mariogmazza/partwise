@@ -1,4 +1,4 @@
-// jumpstart-3d: rebuild saved Marble Run data before it can drive geometry or rendering.
+// rebuild saved Marble Run data before it can drive geometry or rendering.
 import { defaultRun, dims, MARBLES, PIECES } from "./marbleconfig.js";
 import { PRINTERS } from "./printers.js";
 

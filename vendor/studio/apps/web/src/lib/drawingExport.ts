@@ -477,7 +477,7 @@ export function drawingToSvg(drawing: GeneratedDrawing): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<svg xmlns="http://www.w3.org/2000/svg" width="${number(width)}mm" height="${number(height)}mm" viewBox="0 0 ${number(width)} ${number(height)}">`,
-    `<title>${xml(title)}</title><desc>Layerling 1:1 dimensioned first-angle drawing</desc>`,
+    `<title>${xml(title)}</title><desc>Partwise 1:1 dimensioned first-angle drawing</desc>`,
     '<rect width="100%" height="100%" fill="white"/>',
     ...primitives.map((p) => p.kind === "line"
       ? `<path d="M ${p.a.map(number).join(" ")} L ${p.b.map(number).join(" ")}" fill="none" stroke="black" stroke-width="${p.width}"${p.dash ? ` stroke-dasharray="${p.dash.join(" ")}"` : ""}/>`
@@ -583,7 +583,7 @@ export function drawingToPdf(drawing: GeneratedDrawing, language?: string): Uint
     "<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>",
     `<< /Type /Pages /Kids [${sheets.map((_, index) => `${pageId(index)} 0 R`).join(" ")}] /Count ${sheets.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    `<< /Title ${pdfInfoText(drawing.title)} /Creator (Layerling) >>`,
+    `<< /Title ${pdfInfoText(drawing.title)} /Creator (Partwise) >>`,
     ...sheets.flatMap((sheet, index) => [
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(sheet.width)} ${n(sheet.height)}] /Resources << /Font << ${fonts} >> >> /Contents ${pageId(index) + 1} 0 R >>`,
       `<< /Length ${streams[index]!.length} >>\nstream\n${streams[index]}endstream`,

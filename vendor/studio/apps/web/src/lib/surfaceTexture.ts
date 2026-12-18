@@ -661,7 +661,7 @@ export const SURFACE_TEXTURE_DEFAULTS: Readonly<SurfaceTextureSettings> = Object
   crackRecess: 0.3,
   patternPart: false,
   patternColor: "",
-  textContent: "Layerling",
+  textContent: "Partwise",
   textFont: "Multilanguage",
   textSize: 10,
   textVertical: false,

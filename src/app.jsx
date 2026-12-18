@@ -1339,13 +1339,9 @@ export default function Print() {
                 </p>
               </details>
               <p>
-                Independent AGPLv3 app with code from Layerling and bigprint.{" "}
-                <a href="./source.zip" download>
-                  Source and licenses
-                </a>{" "}
-                ·{" "}
-                <a href="./analysis.html" target="_blank" rel="noreferrer">
-                  Project analysis
+                Free software under the GNU AGPL, version 3.{" "}
+                <a href="./licenses.html" target="_blank" rel="noreferrer">
+                  Licenses & source
                 </a>
               </p>
             </>

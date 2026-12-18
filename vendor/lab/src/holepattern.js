@@ -1,4 +1,4 @@
-// jumpstart-3d: hole pattern. One dialog (and JS3D.holePattern) that cuts a grid, a staggered grid or a circle of holes into a flat
+// hole pattern. One dialog (and JS3D.holePattern) that cuts a grid, a staggered grid or a circle of holes into a flat
 // face: round holes as ONE ordinary Hole feature (a single `hole` mod with every position in `at`; edits later in the Hole dialog),
 // square, hex and slot holes as ONE sketch with an outline per hole and ONE Extrude cut (edits later in the Extrude dialog). Either
 // way it shows in the timeline and undoes in one step. Nothing here touches the geometry kernel. The hole sizes come from the Hole
@@ -525,7 +525,7 @@ export function initHolePattern(app, { openCmd, commit, row, seg, pickbox, pickB
       const out = [el("div", { id: "hp-total", style: { fontWeight: "600" } }, countText(n, st.shape) + (k > 0 ? ` (${k} left out: they would not fit inside the face and its margin)` : ""))];
       if (st.check.error) out.push(el("div", { id: "hp-warn", class: "err-msg" }, st.check.error));
       else if (st.check.warn) out.push(el("div", { id: "hp-warn", class: "hint", style: { padding: 0 } }, st.check.warn));
-      const cap = st.kind === "tapped" ? offsetSelect.note(st.clear, st.pitch, "nut") : ""; // jumpstart-3d: ISO thread profile
+      const cap = st.kind === "tapped" ? offsetSelect.note(st.clear, st.pitch, "nut") : ""; // ISO thread profile
       if (cap) out.push(el("div", { id: "hp-capnote", class: "hint", style: { padding: 0 } }, cap));
       return out;
     }

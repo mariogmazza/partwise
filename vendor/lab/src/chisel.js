@@ -5,7 +5,7 @@ import { loadPose, detectPose } from "./pose.js";
 // them. Bodies of the design can be copied (or converted) into Chisel to sculpt.
 import { openExpandable } from "./expandui.js";
 import * as THREE from "three";
-import { helperPage, helperLoadingNote, helperFailText } from "./helperpages.js"; // jumpstart-3d: helper pages load on demand
+import { helperPage, helperLoadingNote, helperFailText } from "./helperpages.js"; // helper pages load on demand
 import { store, findBody, nextSeq, IDENTITY, regionsFor } from "./store.js";
 import { uid, el, nextColor } from "./util.js";
 import { isInch } from "./units.js";
@@ -279,7 +279,7 @@ export function initChisel(app) {
     ifr = document.createElement("iframe");
     ifr.title = "Chisel sculpting";
     readyP = new Promise((r) => { readyRes = r; });
-    // jumpstart-3d: helper pages load on demand. A failed load closes Chisel again and tells the user; the next try starts afresh.
+    // helper pages load on demand. A failed load closes Chisel again and tells the user; the next try starts afresh.
     const note = helperLoadingNote(() => app.switchMode("beginner")), mine = host;
     helperPage("chisel").then((html) => { if (host === mine) { note.done(); ifr.srcdoc = html; } }, (e) => {
       if (host !== mine) return;
@@ -426,11 +426,11 @@ export function initChisel(app) {
   }
 
   let dismissIntro;
-  let introDue = true; // jumpstart-3d: the first-visit notice waits for the first Chisel that really opens (enter() may stop early)
+  let introDue = true; // the first-visit notice waits for the first Chisel that really opens (enter() may stop early)
   async function enter() {
     const ready = ensure();
-    if (host) host.hidden = false; // jumpstart-3d: shows the Loading note while the page downloads
-    if (await ready === false || app.mode !== "chisel") return; // jumpstart-3d: the page could not be loaded, or the user already left (Close, a slow download)
+    if (host) host.hidden = false; // shows the Loading note while the page downloads
+    if (await ready === false || app.mode !== "chisel") return; // the page could not be loaded, or the user already left (Close, a slow download)
     host.hidden = false;
     showLevel(true);
     await load();
@@ -460,7 +460,7 @@ export function initChisel(app) {
           li("Want to keep the original?", "use Copy (under \"From your design\" in the panel) to sculpt a copy instead.")),
         el("div", { class: "ci-acts" }, ok)));
     back.append(modal);
-    const onKey = (e) => { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); if (e.key === "Escape") e.stopPropagation(); done(); } }; // jumpstart-3d: keep the dialog Escape from reaching the app behind it
+    const onKey = (e) => { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); if (e.key === "Escape") e.stopPropagation(); done(); } }; // keep the dialog Escape from reaching the app behind it
     document.addEventListener("keydown", onKey, true);
     const done0 = done; done = () => { document.removeEventListener("keydown", onKey, true); done0(); };
     dismissIntro = () => {

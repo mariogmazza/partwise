@@ -590,7 +590,7 @@ export function initStainedGlass(app) {
   async function threeMFBytes(list, name) {
     const esc = (t) => String(t).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
     const hex = (c) => "#" + String(c).replace("#", "").toUpperCase() + "FF";
-    const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">JumpStart 3D</metadata>', ' <metadata name="Title">' + esc(name) + "</metadata>", ' <resources>\n  <basematerials id="1">'];
+    const out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">', ' <metadata name="Application">Partwise CAD</metadata>', ' <metadata name="Title">' + esc(name) + "</metadata>", ' <resources>\n  <basematerials id="1">'];
     list.forEach((m) => out.push('   <base name="' + esc(m.name) + '" displaycolor="' + hex(m.color) + '"/>'));
     out.push("  </basematerials>");
     list.forEach((m, k) => {
@@ -614,7 +614,7 @@ export function initStainedGlass(app) {
   }
   function objBytes(list, name) {
     // OBJ: one object per part, with the part's colour on every corner (vertex colours)
-    const lines = ["# " + name + " (JumpStart 3D stained glass)"];
+    const lines = ["# " + name + " (Partwise CAD stained glass)"];
     let base = 1;
     for (const m of list) {
       const c = new THREE.Color(m.color);
@@ -654,7 +654,7 @@ export function initStainedGlass(app) {
       const list = parts(fmt === "zipc" ? { on: true, grouped: true } : true), enc = new TextEncoder();
       const files = list.map((m) => ({ name: m.name.replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "-").toLowerCase() + ".stl", data: stlBytes([m]) }));
       files.push({ name: "piece-map.svg", data: enc.encode(pieceMap()) });
-      files.push({ name: "read-me.txt", data: enc.encode(`${name}\n\n${ui.g.kit ? "Snap-fit kit: print the frame once, then each piece in its own colour (the colour is in its file name). Press each piece into its numbered opening (see piece-map.svg) until it clicks under the small bumps.\n" : "Frame and glass, one file per colour.\n"}Glass ${ui.st.tg} mm, frame ${ui.st.wf} mm wide and ${ui.st.tf} mm thick${ui.g.kit ? ", fit clearance " + ui.st.clear + " mm" : ""}.\n${ui.g.fitter ? "Bulb fitter: " + (SG.FITTINGS[ui.st.fitting] || {}).name + ", " + (ui.st.fitHole || "") + " mm hole, at the " + (ui.st.fitPos === "bottom" ? "bottom" : "top") + " of the shade. " + (SG.FITTINGS[ui.st.fitting] || {}).note + " Glue the fitter's outer ring to the frame rim.\n" : ""}Made with JumpStart 3D Stained Glass Studio.\n`) });
+      files.push({ name: "read-me.txt", data: enc.encode(`${name}\n\n${ui.g.kit ? "Snap-fit kit: print the frame once, then each piece in its own colour (the colour is in its file name). Press each piece into its numbered opening (see piece-map.svg) until it clicks under the small bumps.\n" : "Frame and glass, one file per colour.\n"}Glass ${ui.st.tg} mm, frame ${ui.st.wf} mm wide and ${ui.st.tf} mm thick${ui.g.kit ? ", fit clearance " + ui.st.clear + " mm" : ""}.\n${ui.g.fitter ? "Bulb fitter: " + (SG.FITTINGS[ui.st.fitting] || {}).name + ", " + (ui.st.fitHole || "") + " mm hole, at the " + (ui.st.fitPos === "bottom" ? "bottom" : "top") + " of the shade. " + (SG.FITTINGS[ui.st.fitting] || {}).note + " Glue the fitter's outer ring to the frame rim.\n" : ""}Made with Partwise CAD Stained Glass Studio.\n`) });
       const z = makeZip(files), bytes = new Uint8Array(await z.arrayBuffer());
       ui.lastExport = { fmt, size: bytes.length, parts: list.length };
       if (app.projects && app.projects.saveModel) await app.projects.saveModel(name + (fmt === "zipc" ? " colours.zip" : " parts.zip"), bytes);

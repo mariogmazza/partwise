@@ -10,7 +10,7 @@ const GRID_FS = `
 uniform vec3 cMinor; uniform vec3 cMajor; uniform vec3 cBg; uniform vec3 cAxisX; uniform vec3 cAxisY;
 uniform float minor; uniform float major; uniform vec2 halfSize; uniform float bgAlpha; uniform float fade; uniform vec3 center;
 uniform float showAxes;
-uniform float under; // jumpstart-3d: #96, 1 while the camera is below the plate
+uniform float under; // #96, 1 while the camera is below the plate
 varying vec3 vPos;
 float line(vec2 p, float s, float w){
   vec2 q = p / s; vec2 fw = fwidth(q);
@@ -21,11 +21,11 @@ float line(vec2 p, float s, float w){
 }
 void main(){
   vec2 p = vPos.xy;
-  if (abs(p.x) > halfSize.x || abs(p.y) > halfSize.y) discard; // jumpstart-3d: printer plate. a rectangle (halfSize is a vec2)
+  if (abs(p.x) > halfSize.x || abs(p.y) > halfSize.y) discard; // printer plate. a rectangle (halfSize is a vec2)
   float mi = line(p, minor, 1.0);
   float ma = line(p, major, 1.3);
   vec3 col = cBg; float a = bgAlpha;
-  a *= 1.0 - 0.9 * under; // jumpstart-3d: #96 the mat nearly clear from below
+  a *= 1.0 - 0.9 * under; // #96 the mat nearly clear from below
   col = mix(col, cMinor, mi * 0.9); a = max(a, mi * 0.55);
   col = mix(col, cMajor, ma); a = max(a, ma * 0.85);
   if (showAxes > 0.5) {
@@ -43,7 +43,7 @@ void main(){
     float b = 1.0 - min(min(e.x, e.y) / 2.0, 1.0);
     col = mix(col, cMajor, b); a = max(a, b);
   }
-  if (under > 0.5) a = min(a, 0.4); // jumpstart-3d: #96 faint lines from below, as in Tinkercad
+  if (under > 0.5) a = min(a, 0.4); // #96 faint lines from below, as in Tinkercad
   gl_FragColor = vec4(col, a);
 }`;
 
@@ -103,10 +103,10 @@ export class Viewport {
     this._shadowSig = null;
     this.realistic = false;
 
-    this.plate = { w: 256, d: 256, on: true }; // jumpstart-3d: printer plate. X × Y in mm of the finite mat (Beginner) or boundary (Advanced); on:false = no boundary
+    this.plate = { w: 256, d: 256, on: true }; // printer plate. X × Y in mm of the finite mat (Beginner) or boundary (Advanced); on:false = no boundary
     this.grid = this.makeGrid();
     this.scene.add(this.grid);
-    this.plateLine = this.makePlateLine(); // jumpstart-3d: printer plate
+    this.plateLine = this.makePlateLine(); // printer plate
     this.scene.add(this.plateLine);
     this.world = new THREE.Group();
     this.scene.add(this.world);
@@ -130,7 +130,7 @@ export class Viewport {
     const loop = (t) => {
       requestAnimationFrame(loop);
       if (this.anim) this.stepAnim(t);
-      // jumpstart-3d: the same pixels at rest and while anything moves (a user saw the plate grid soften during a drag, 2026-11-10)
+      // the same pixels at rest and while anything moves (a user saw the plate grid soften during a drag, 2026-11-10)
       const want = this.wantDpr();
       if (Math.abs(want - this.renderer.getPixelRatio()) > 1e-3) { this.renderer.setPixelRatio(want); this.renderer.setSize(this.w, this.h, false); this.dirty = true; }
       if (this.dirty) {
@@ -151,7 +151,7 @@ export class Viewport {
       fragmentShader: GRID_FS,
       transparent: true,
       depthWrite: false,
-      // jumpstart-3d: the grid is drawn after solids (transparent pass); pushing it back lets a face lying on z = 0, such as an Architect floor, win (solids carry their own offset of 1, scene.js, so they also win over the grid at z = 0)
+      // the grid is drawn after solids (transparent pass); pushing it back lets a face lying on z = 0, such as an Architect floor, win (solids carry their own offset of 1, scene.js, so they also win over the grid at z = 0)
       polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
       side: THREE.DoubleSide,
       extensions: { derivatives: true },
@@ -168,7 +168,7 @@ export class Viewport {
         fade: { value: 3000 },
         center: { value: new THREE.Vector3() },
         showAxes: { value: 1 },
-        under: { value: 0 }, // jumpstart-3d: #96
+        under: { value: 0 }, // #96
       },
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
@@ -186,7 +186,7 @@ export class Viewport {
       u.cMinor.value.setStyle(T.wp.minor, THREE.LinearSRGBColorSpace);
       u.cMajor.value.setStyle(T.wp.major, THREE.LinearSRGBColorSpace);
       u.bgAlpha.value = 0.96;
-      u.halfSize.value.set(this.plate.w / 2, this.plate.d / 2); // jumpstart-3d: printer plate. the mat is the chosen printer's X × Y (256 × 256 mm by default, a typical 3D printer bed)
+      u.halfSize.value.set(this.plate.w / 2, this.plate.d / 2); // printer plate. the mat is the chosen printer's X × Y (256 × 256 mm by default, a typical 3D printer bed)
       this.grid.scale.set(this.plate.w, this.plate.d, 1);
       u.showAxes.value = 0;
       this.bg.set(T.wpBg);
@@ -204,7 +204,7 @@ export class Viewport {
     this.updatePlateLine();
     this.request();
   }
-  // jumpstart-3d: printer plate. The chosen printer's usable X × Y, centred on X=0, Y=0 at Z=0. width/depth of 0 (or null) = no boundary.
+  // printer plate. The chosen printer's usable X × Y, centred on X=0, Y=0 at Z=0. width/depth of 0 (or null) = no boundary.
   // Beginner draws it as the finite mat, Advanced keeps its construction grid and adds a thin rectangle. Nothing in the design moves.
   setPlateSize(width, depth) {
     this.plate = width > 0 && depth > 0 ? { w: width, d: depth, on: true } : { w: this.plate.w, d: this.plate.d, on: false };
@@ -260,7 +260,7 @@ export class Viewport {
   }
   wantDpr() {
     const d = Math.min(window.devicePixelRatio || 1, 2);
-    return Math.min(d, this.perf.dpr); // jumpstart-3d: no lighter resolution while moving; the plate looks the same during any drag, move or orbit
+    return Math.min(d, this.perf.dpr); // no lighter resolution while moving; the plate looks the same during any drag, move or orbit
   }
   isMoving() { return !!this.anim || performance.now() < this.movingUntil; }
   moving(ms = 220) { this.movingUntil = Math.max(this.movingUntil, performance.now() + ms); }
@@ -305,7 +305,7 @@ export class Viewport {
     const u = this.grid.material.uniforms;
     u.center.value.copy(v.target);
     u.fade.value = Math.max(400, v.dist * 6);
-    u.under.value = (this.useOrtho ? dir.z < 0 : this.persp.position.z < this.grid.position.z) ? 1 : 0; // jumpstart-3d: #96 the camera is below the plate (orthographic: the view looks up)
+    u.under.value = (this.useOrtho ? dir.z < 0 : this.persp.position.z < this.grid.position.z) ? 1 : 0; // #96 the camera is below the plate (orthographic: the view looks up)
     if (this.gridStyle === "workplane" && this.plate.on) {
       // Tinkercad-style mat: 1 mm / 10 mm, or 1/8 in / 1 in
       const inch = this.gridUnit === "in";
@@ -317,7 +317,7 @@ export class Viewport {
       const pxPerMm = this.h / (2 * hh);
       if (this.gridUnit === "in") {
         // inches: fractions, then whole inches, with a bolder line every 4 (or every foot)
-        while (pxPerMm > 0 && s * pxPerMm < 7) s *= s >= 25.4 ? 12 : 4; // jumpstart-3d: pxPerMm <= 0 (a camera past its target) would never end
+        while (pxPerMm > 0 && s * pxPerMm < 7) s *= s >= 25.4 ? 12 : 4; // pxPerMm <= 0 (a camera past its target) would never end
         u.minor.value = s; u.major.value = s >= 25.4 ? s * 12 : s * 4;
       } else {
         while (pxPerMm > 0 && s * pxPerMm < 7) s *= 10;
@@ -393,7 +393,7 @@ export class Viewport {
   render() {
     this.dirty = false;
     this.updateCamera();
-    this.plateLine.visible = this.plate.on && this.gridStyle === "lines" && this.grid.visible && !!(this.plateOK && this.plateOK()); // jumpstart-3d: printer plate. Advanced's thin boundary; plateOK says the mode shows one
+    this.plateLine.visible = this.plate.on && this.gridStyle === "lines" && this.grid.visible && !!(this.plateOK && this.plateOK()); // printer plate. Advanced's thin boundary; plateOK says the mode shows one
     if (this.realistic) { this.scene.updateMatrixWorld(); this.fitSun(); }
     for (const f of this.afterRender) f();
     const r = this.renderer;
@@ -515,7 +515,7 @@ export class Viewport {
       // Mac: Control-click is a right-click (orbit, or the menu when it doesn't move);
       // Option-drag orbits and Option-Shift-drag pans, for a trackpad with one button
       const btn = IS_MAC && e.button === 0 && e.ctrlKey && !e.metaKey ? 2 : e.button;
-      const nav = btn === 2 || btn === 1 || (btn === 0 && e.altKey && !(this.handler && this.handler.wantsAlt && this.handler.wantsAlt(e))); // jumpstart-3d: grok move. let the pivot dot receive Alt-drag
+      const nav = btn === 2 || btn === 1 || (btn === 0 && e.altKey && !(this.handler && this.handler.wantsAlt && this.handler.wantsAlt(e))); // grok move. let the pivot dot receive Alt-drag
       if (!nav && btn === 0 && this.handler && this.handler.down && this.handler.down(e) !== false) {
         drag = { mode: "tool" };
         c.setPointerCapture(e.pointerId);
@@ -592,7 +592,7 @@ export class Viewport {
       if (drag.mode === "done") { if (pointers.size === 0) drag = null; return; }
       if (drag.mode === "tool") {
         const r = this.handler && this.handler.up && this.handler.up(e);
-        if (r === "tap" && e.type === "pointerup") tap(e); // jumpstart-3d: pivot. a handle pressed without moving is a tap on what is under it
+        if (r === "tap" && e.type === "pointerup") tap(e); // pivot. a handle pressed without moving is a tap on what is under it
         // a pencil: two quick taps in the same place are a double-click (edit a feature, a dimension)
         else if (this.penMode && e.pointerType === "pen" && e.type === "pointerup") {
           const now = performance.now();
@@ -602,7 +602,7 @@ export class Viewport {
         this.endShift && this.endShift();
       }
       else if (drag.mode === "orbit" && !drag.moved && drag.button === 2) this.onContext && this.onContext(e);
-      else if (drag.mode === "touchnav" && !drag.moved && e.type === "pointerup") tap(e); // jumpstart-3d: pivot. the tap above (his touch tap, with the press flag)
+      else if (drag.mode === "touchnav" && !drag.moved && e.type === "pointerup") tap(e); // pivot. the tap above (his touch tap, with the press flag)
       if (pointers.size === 0) drag = null;
       else if (drag.mode === "touch2") drag = { mode: "touch2wait" };
     };
@@ -677,7 +677,7 @@ export class Viewport {
   stepAnim(t) {
     if (this.fpv) { this.anim = null; return; }
     const a = this.anim;
-    // jumpstart-3d: a frame's timestamp is its start, which can be earlier than a move begun later in that frame; a negative k overshot (a 10 ms move: dist far past zero) and the grid loop in updateCamera never ended
+    // a frame's timestamp is its start, which can be earlier than a move begun later in that frame; a negative k overshot (a 10 ms move: dist far past zero) and the grid loop in updateCamera never ended
     let k = Math.max(0, Math.min(1, (t - a.t0) / a.ms));
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) k = 1;
     const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;

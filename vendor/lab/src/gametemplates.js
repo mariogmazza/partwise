@@ -452,7 +452,7 @@ export const TUTORIALS = [
     ["Play your game with your own character!", (g, s) => s.played],
   ] },
   { id: "t-import", title: "Houses and models from other modes", level: "Intermediate", start: "blank3d", steps: [
-    ["Anything you make in JumpStart 3D can be in your game. In <b>Architect</b>, build or open a house; in <b>Beginner</b> or <b>Advanced</b>, any design.", null],
+    ["Anything you make in Partwise CAD can be in your game. In <b>Architect</b>, build or open a house; in <b>Beginner</b> or <b>Advanced</b>, any design.", null],
     ["Back here, press <b>⬆ Import</b> → <b>From Beginner / Advanced</b> or <b>From Architect</b>. What's in that mode's view arrives in My assets. (STL, OBJ, GLB and 3MF files work too: ⬆ Import → Model file.)", (g) => Object.values(g.assets).some((a) => a.kind === "mesh")],
     ["Drag it in. Use <b>Size</b> in the inspector to make it fit, and tick <b>Solid</b> so players can't walk through it.", (g) => has(g, (e) => (e.asset || "").startsWith("mine:") && hasB(e, "solid"))],
   ] },

@@ -186,7 +186,7 @@ details .inner{margin-top:12px}
       <div class="sep"></div>
       <button class="btn primary" id="download" disabled><span>Download STEP</span><small id="dlSize"></small></button>
       <p class="hint" id="dlHint"></p>
-      <button class="btn" id="toJs3d" disabled hidden style="width:100%;margin-top:8px">Open in JumpStart 3D for CAD editing</button>
+      <button class="btn" id="toJs3d" disabled hidden style="width:100%;margin-top:8px">Open in Partwise CAD for CAD editing</button>
     </div>
 
     <div class="card">
@@ -2290,8 +2290,8 @@ function getDownloads(){
 setTimeout(getDownloads, 0);
 function updateDlHint(){
   $('dlHint').textContent = downloadsCap
-    ? 'Saves a .zip containing your .step file. Unzip it, then import the .step into JumpStart 3D, Fusion 360, Onshape or Inventor.'
-    : 'Saves a .step file (AP214). Import it into JumpStart 3D, Fusion 360, Onshape or Inventor as a solid body.';
+    ? 'Saves a .zip containing your .step file. Unzip it, then import the .step into Partwise CAD, Fusion 360, Onshape or Inventor.'
+    : 'Saves a .step file (AP214). Import it into Partwise CAD, Fusion 360, Onshape or Inventor as a solid body.';
 }
 $('download').onclick = async () => {
   if(!state.result) return;
@@ -2316,14 +2316,14 @@ $('download').onclick = async () => {
   }finally{ btn.disabled = false; }
 };
 
-// ---------- JumpStart 3D bridge ----------
+// ---------- Partwise CAD bridge ----------
 (function(){
   const host = (() => { try { return parent !== window && parent.__JS3D_STEP_IMPORT__ ? parent : null; } catch (e) { return null; } })();
   if (!host) return;
   const top = document.querySelector('header.top');
   const back = document.createElement('button');
   back.className = 'btn'; back.id = 'jsBack'; back.type = 'button';
-  back.innerHTML = '&larr; Back to JumpStart 3D';
+  back.innerHTML = '&larr; Back to Partwise CAD';
   back.title = 'Close the helper';
   back.onclick = () => host.__JS3D_STEP_CLOSE__ && host.__JS3D_STEP_CLOSE__();
   top.appendChild(back);
@@ -2338,8 +2338,8 @@ $('download').onclick = async () => {
     host.__JS3D_STEP_IMPORT__(bytes, state.name + '.step');
   };
 })();
-// theme from JumpStart 3D
-// a file handed over from JumpStart 3D's Import dialog (waits for the sample to finish)
+// theme from Partwise CAD
+// a file handed over from Partwise CAD's Import dialog (waits for the sample to finish)
 window.__meshstep = {
   theme: (t) => document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark'),
   load: (buf, name) => { window.__meshstepPending = { buf, name }; if (window.__meshstepBooted) window.__meshstepTake(); },

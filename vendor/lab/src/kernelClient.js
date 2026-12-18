@@ -1,21 +1,21 @@
 // Talks to the geometry worker; caches meshes by body key.
 import { diskGet, diskPut, looseKey } from "./meshcache.js";
 import { VERSION as UP_VERSION, BUILD } from "./version.js";
-import { fullMeshAssets, MISSING_IMPORTED_ASSET } from "./fullmesh.js"; // jumpstart-3d: full meshes already have a reloadable source
-import { hasPendingAssetKey, isPlainMesh, nodeAssets } from "./meshstore.js"; // jumpstart-3d: plain imports already have a stored asset
-// jumpstart-3d: saved meshes belong to one community build (his VERSION stays the same across our builds, while our kernel changes)
+import { fullMeshAssets, MISSING_IMPORTED_ASSET } from "./fullmesh.js"; // full meshes already have a reloadable source
+import { hasPendingAssetKey, isPlainMesh, nodeAssets } from "./meshstore.js"; // plain imports already have a stored asset
+// saved meshes belong to one community build (his VERSION stays the same across our builds, while our kernel changes)
 const VERSION = UP_VERSION + "+" + BUILD;
-// jumpstart-3d: a built mesh from a project file or the browser's saved meshes is used only when it has the shape the view draws
+// a built mesh from a project file or the browser's saved meshes is used only when it has the shape the view draws
 // (a hand-edited or foreign file must not break drawing, nor be saved for later visits); a huge one is not saved in the browser
 const pairsIn = (g, max) => Array.isArray(g) && g.every((p) => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] >= 0 && p[1] >= 0 && p[0] + p[1] <= max);
 function meshOk(m) {
   if (!m || !(m.vertices instanceof Float32Array) || !(m.normals instanceof Float32Array) || !(m.triangles instanceof Uint32Array) || !(m.lines instanceof Float32Array)) return false;
   const nv = m.vertices.length / 3;
   if (!Number.isInteger(nv) || m.normals.length !== m.vertices.length || m.triangles.length % 3 || m.lines.length % 3) return false;
-  if (!m.triangles.length) return false; // jumpstart-3d: a shape with no triangles is no shape: that body is built from its recipe
+  if (!m.triangles.length) return false; // a shape with no triangles is no shape: that body is built from its recipe
   for (let i = 0; i < m.triangles.length; i++) if (m.triangles[i] >= nv) return false;
-  if (!pairsIn(m.faceGroups, m.triangles.length) || !pairsIn(m.edgeGroups, m.lines.length / 3)) return false; // jumpstart-3d: split so faceKids can be checked against faceGroups
-  // jumpstart-3d: a multicolour group's part of each face (the JumpStart original 3.0.8.5) must be the kernel's Int16Array, one per
+  if (!pairsIn(m.faceGroups, m.triangles.length) || !pairsIn(m.edgeGroups, m.lines.length / 3)) return false; // split so faceKids can be checked against faceGroups
+  // a multicolour group's part of each face (the JumpStart original 3.0.8.5) must be the kernel's Int16Array, one per
   // face: scene.js calls faceKids.forEach while drawing, so a number, text or short list from a file would stop every later body drawing
   return m.faceKids == null || (m.faceKids instanceof Int16Array && m.faceKids.length === m.faceGroups.length); // jumpstart-3d
 }
@@ -42,26 +42,26 @@ function standInNode(node) {
   return null;
 }
 export class KernelClient {
-  // jumpstart-3d: build stages have their own callback.
+  // build stages have their own callback.
   constructor({ parts, workerUrl, workerType, onReady, onProgress, onBuildProgress, onResults, onFail }) {
     Object.assign(this, { parts, workerUrl, workerType, onReady, onProgress, onBuildProgress, onResults, onFail });
     this.meshes = new Map(); // key -> {ok, mesh|error}
     this.queue = new Map(); // key -> {id,key,node}
     this.inflight = null;
     this.ready = false;
-    this.failed = null; // jumpstart-3d: why the engine could not start (Class Quest's convert frame stops waiting on it), until it is ready
-    // jumpstart-3d: retain stall details after mesh-cache eviction.
+    this.failed = null; // why the engine could not start (Class Quest's convert frame stops waiting on it), until it is ready
+    // retain stall details after mesh-cache eviction.
     this.bad = new Map();
-    this.solo = new Set(); // jumpstart-3d: keys of bodies a timed-out batch is retrying one at a time
+    this.solo = new Set(); // keys of bodies a timed-out batch is retrying one at a time
     this.req = 0;
     this.stepWaiters = new Map();
     this.assets = new Map(); // reloadable source for imported files
-    this.sentAssets = new WeakMap(); // jumpstart-3d: each worker receives only the assets it uses
-    this.probes = new Map(); // jumpstart-3d: Code CAD. key -> function that takes the answer for a one-off build
-    this.stale = new Set(); // jumpstart-3d: extra fonts. keys built in flight before the fonts came in: the reply is dropped and the body built again
+    this.sentAssets = new WeakMap(); // each worker receives only the assets it uses
+    this.probes = new Map(); // Code CAD. key -> function that takes the answer for a one-off build
+    this.stale = new Set(); // extra fonts. keys built in flight before the fonts came in: the reply is dropped and the body built again
     this.looking = new Map(); // key -> item, being looked up in the browser's saved meshes
     this.buildMs = new Map(); // key -> how long the body took to build (to know the slow ones)
-    this.disk = typeof indexedDB !== "undefined"; // jumpstart-3d: no saved meshes where there is no IndexedDB (Node tests drive this class)
+    this.disk = typeof indexedDB !== "undefined"; // no saved meshes where there is no IndexedDB (Node tests drive this class)
     this.seeded = new Map(); // built shapes from an opened project file, by looseKey
     // one engine: used if the second engine can't start or runs out of memory (a browser tab on
     // a tablet or phone has less of it); very slow bodies then build in the main engine, after
@@ -82,14 +82,14 @@ export class KernelClient {
       this.markAssetChanges(new Set([id]));
     }
   }
-  // jumpstart-3d: Code CAD. forget a file nothing in the open design uses any more (an undo that needs it sends it again)
+  // Code CAD. forget a file nothing in the open design uses any more (an undo that needs it sends it again)
   dropAsset(id) {
     if (!this.assets.delete(id)) return;
     for (const worker of [this.worker, this.slow.worker]) {
       if (this.sentAssets.get(worker)?.delete(id)) worker.postMessage({ type: "dropasset", id });
     }
   }
-  // jumpstart-3d: a replaced id must not reuse shapes built from its earlier bytes.
+  // a replaced id must not reuse shapes built from its earlier bytes.
   clearAssetCaches(replaced) {
     this.markAssetChanges(replaced);
     if (this.ready) this.worker.postMessage({ type: "clear" });
@@ -106,8 +106,8 @@ export class KernelClient {
     }
     this.meshes.set(result.key, result);
   }
-  // jumpstart-3d: Code CAD. builds one node in the design's own worker, outside the scene, and answers with its result (or a failure after ms)
-  // jumpstart-3d: inspect probes are keyed "inspect:..."; a late answer after a timeout is dropped too (settleProbes)
+  // Code CAD. builds one node in the design's own worker, outside the scene, and answers with its result (or a failure after ms)
+  // inspect probes are keyed "inspect:..."; a late answer after a timeout is dropped too (settleProbes)
   isProbeKey(key) { return typeof key === "string" && key.startsWith("inspect:"); }
   probe(item, ms = 120000) {
     return new Promise((resolve) => {
@@ -119,13 +119,13 @@ export class KernelClient {
   settleProbes(results) {
     for (const r of results) {
       const done = this.probes.get(r.key);
-      if (!done) { if (r.key.startsWith("inspect:")) this.meshes.delete(r.key); continue; } // jumpstart-3d: late answer of a timed-out probe
+      if (!done) { if (r.key.startsWith("inspect:")) this.meshes.delete(r.key); continue; } // late answer of a timed-out probe
       this.probes.delete(r.key);
       this.meshes.delete(r.key);
       done(r);
     }
   }
-  // jumpstart-3d: transfer a copy once, keeping source bytes available on restart.
+  // transfer a copy once, keeping source bytes available on restart.
   sendAsset(id, worker = this.worker) {
     const a = this.assets.get(id);
     if (!a) return;
@@ -163,7 +163,7 @@ export class KernelClient {
     L.worker = null; L.ready = false; L.inflight = null; L.queue.clear();
     this.oneEngine = true;
     for (const it of items) { it.verySlow = true; this.queue.set(it.key, it); }
-    this.perf && this.perf.drop("slow"); // jumpstart-3d: perf panel
+    this.perf && this.perf.drop("slow"); // perf panel
     this.onSlowFallback && this.onSlowFallback(why);
     this.pump();
   }
@@ -177,17 +177,17 @@ export class KernelClient {
       L.inflight = null;
       const res = msg.type === "built" ? msg.results.map((r) => { r.key = r.rev; delete r.rev; return r; }) : items.map((b) => ({ id: b.id, key: b.key, ok: false, error: msg.error }));
       for (const r of res) {
-        if (this.dropStale(r.key, items)) continue; // jumpstart-3d: extra fonts
-        const one = this.isProbeKey(r.key); // jumpstart-3d: a one-off probe is not a body of the design: no build time, no disk cache
+        if (this.dropStale(r.key, items)) continue; // extra fonts
+        const one = this.isProbeKey(r.key); // a one-off probe is not a body of the design: no build time, no disk cache
         if (r.ok && r.ms && !one) this.buildMs.set(r.key, r.ms);
-        if (r.ok && this.disk && !one && cacheBuilt(items.find((it) => it.key === r.key)) && r.ms >= DISK_MS && diskSize(r.mesh) <= DISK_MAX && !this.fontless(r.key)) diskPut(VERSION, r.key, r.mesh, r.ms); // jumpstart-3d: skip redundant built mesh copies
+        if (r.ok && this.disk && !one && cacheBuilt(items.find((it) => it.key === r.key)) && r.ms >= DISK_MS && diskSize(r.mesh) <= DISK_MAX && !this.fontless(r.key)) diskPut(VERSION, r.key, r.mesh, r.ms); // skip redundant built mesh copies
         this.cacheResult(r, items);
       }
-      this.perf && this.perf.done(res, "slow"); // jumpstart-3d: perf panel
-      this.trimMeshes(); // jumpstart-3d: STEP parts (#173)
-      this.settleProbes(res.filter(r => this.meshes.get(r.key) === r)); // jumpstart-3d: Code CAD
+      this.perf && this.perf.done(res, "slow"); // perf panel
+      this.trimMeshes(); // STEP parts (#173)
+      this.settleProbes(res.filter(r => this.meshes.get(r.key) === r)); // Code CAD
       this.onResults && this.onResults(res);
-      this.pump(); // jumpstart-3d: extra fonts (a body put back in the main queue)
+      this.pump(); // extra fonts (a body put back in the main queue)
       this.pumpSlow();
       this.onBusy && this.onBusy(true);
     }
@@ -200,19 +200,19 @@ export class KernelClient {
     const [k, it] = L.queue.entries().next().value;
     L.queue.delete(k);
     L.inflight = [it]; L.at = Date.now();
-    this.sendNodeAssets([it.node], L.worker); // jumpstart-3d: assets precede the consuming request
-    L.worker.postMessage({ type: "build", req: ++this.req, quality: this.quality || 1, perf: !!this.perf, bodies: [{ id: it.id, rev: it.key, node: it.node }] }); // jumpstart-3d: perf panel; mesh detail
-    this.perf && this.perf.start("slow"); // jumpstart-3d: perf panel
+    this.sendNodeAssets([it.node], L.worker); // assets precede the consuming request
+    L.worker.postMessage({ type: "build", req: ++this.req, quality: this.quality || 1, perf: !!this.perf, bodies: [{ id: it.id, rev: it.key, node: it.node }] }); // perf panel; mesh detail
+    this.perf && this.perf.start("slow"); // perf panel
     // known to be slow, and it doesn't hold anything else up: no time limit (a slower computer
     // just takes longer), only a 2-hour safety net; Stop in the status bar ends it sooner
     L.watchdog = setTimeout(() => {
       try { L.worker.terminate(); } catch (e) {}
       L.worker = null; L.ready = false; L.inflight = null;
       const r = { id: it.id, key: it.key, ok: false, error: "This shape took too long and was stopped. Undo the last change, or make it lighter: fewer offset curved faces, or Clearance instead of Offset face (About → Slow bodies has tips)." };
-      if (!this.isProbeKey(it.key)) this.bad.set(it.key, r); // jumpstart-3d: bad is a Map of the stalled results
+      if (!this.isProbeKey(it.key)) this.bad.set(it.key, r); // bad is a Map of the stalled results
       this.meshes.set(it.key, r);
-      this.perf && this.perf.done([r], "slow"); // jumpstart-3d: perf panel
-      this.settleProbes([r]); // jumpstart-3d: Code CAD
+      this.perf && this.perf.done([r], "slow"); // perf panel
+      this.settleProbes([r]); // Code CAD
       this.onResults && this.onResults([r]);
       this.pumpSlow();
     }, 7200000);
@@ -231,7 +231,7 @@ export class KernelClient {
       this.inflight = null;
       const res = items.map((it) => ({ id: it.id, key: it.key, ok: false, stopped: true, error: "Stopped before it finished building. Open the design again to build it. About → Slow bodies has tips for making it quicker." }));
       for (const r of res) this.meshes.set(r.key, r);
-      this.perf && this.perf.done(res); // jumpstart-3d: perf panel
+      this.perf && this.perf.done(res); // perf panel
       this.onResults && this.onResults(res);
       this.start();
       return;
@@ -244,19 +244,19 @@ export class KernelClient {
     const res = items.map((it) => ({ id: it.id, key: it.key, ok: false, stopped: true, error: "Stopped before it finished building. Open the design again to build it. About → Slow bodies has tips for making it quicker." }));
     // shown as stopped, but the next request builds it again (has() is false for these)
     for (const r of res) this.meshes.set(r.key, r);
-    this.perf && this.perf.done(res, "slow"); // jumpstart-3d: perf panel
+    this.perf && this.perf.done(res, "slow"); // perf panel
     this.onResults && this.onResults(res);
     this.onBusy && this.onBusy(true);
   }
   start() {
     this.ready = false;
-    const w = (this.worker = new Worker(this.workerUrl, this.workerType === "classic" ? {} : { type: "module" })); // jumpstart-3d: w
-    this.worker.onmessage = (ev) => w === this.worker && this.handle(ev.data); // jumpstart-3d: ignore a late reply from a terminated worker
-    this.worker.onerror = (e) => { const why = e.message || "The geometry engine failed to start"; if (!this.ready) this.failed = why; this.onFail && this.onFail(why); }; // jumpstart-3d: failed (only while starting)
+    const w = (this.worker = new Worker(this.workerUrl, this.workerType === "classic" ? {} : { type: "module" })); // w
+    this.worker.onmessage = (ev) => w === this.worker && this.handle(ev.data); // ignore a late reply from a terminated worker
+    this.worker.onerror = (e) => { const why = e.message || "The geometry engine failed to start"; if (!this.ready) this.failed = why; this.onFail && this.onFail(why); }; // failed (only while starting)
     this.worker.postMessage({ type: "init", parts: this.parts });
   }
   handle(msg) {
-    // jumpstart-3d: build stages never satisfy readiness or touch the watchdog.
+    // build stages never satisfy readiness or touch the watchdog.
     if (msg.type === "progress") {
       if (msg.req !== undefined) {
         if (msg.req === this.inflightReq && this.inflight?.some(b => b.id === msg.id && b.key === msg.rev)) {
@@ -265,26 +265,26 @@ export class KernelClient {
         }
       } else this.onProgress?.(msg);
     }
-    else if (msg.type === "ready") { this.ready = true; this.failed = null; this.sendFonts(this.worker); this.onReady && this.onReady(); this.pump(); } // jumpstart-3d: failed
+    else if (msg.type === "ready") { this.ready = true; this.failed = null; this.sendFonts(this.worker); this.onReady && this.onReady(); this.pump(); } // failed
     else if (msg.type === "built") {
-      // jumpstart-3d: late results cannot complete a newer batch.
+      // late results cannot complete a newer batch.
       if (msg.req !== undefined && (msg.req !== this.inflightReq || !this.inflight)) return;
       clearTimeout(this.watchdog);
-      clearTimeout(this.noteTimer); // jumpstart-3d: clear the long-build note when results arrive
+      clearTimeout(this.noteTimer); // clear the long-build note when results arrive
       for (const r of msg.results) {
         this.solo.delete(r.rev); // jumpstart-3d
         r.key = r.rev;
         delete r.rev;
-        if (this.dropStale(r.key)) continue; // jumpstart-3d: extra fonts
-        const one = this.isProbeKey(r.key); // jumpstart-3d: a one-off probe is not a body of the design: no build time, no disk cache
+        if (this.dropStale(r.key)) continue; // extra fonts
+        const one = this.isProbeKey(r.key); // a one-off probe is not a body of the design: no build time, no disk cache
         if (r.ok && r.ms && !one) this.buildMs.set(r.key, r.ms);
-        if (r.ok && this.disk && !one && cacheBuilt(this.inflight?.find((it) => it.key === r.key)) && r.ms >= DISK_MS && diskSize(r.mesh) <= DISK_MAX && !this.fontless(r.key)) diskPut(VERSION, r.key, r.mesh, r.ms); // jumpstart-3d: skip redundant built mesh copies
+        if (r.ok && this.disk && !one && cacheBuilt(this.inflight?.find((it) => it.key === r.key)) && r.ms >= DISK_MS && diskSize(r.mesh) <= DISK_MAX && !this.fontless(r.key)) diskPut(VERSION, r.key, r.mesh, r.ms); // skip redundant built mesh copies
         this.cacheResult(r, this.inflight);
-        this.trimMeshes(); // jumpstart-3d: STEP parts (#173)
+        this.trimMeshes(); // STEP parts (#173)
       }
       this.inflight = null;
-      this.perf && this.perf.done(msg.results); // jumpstart-3d: perf panel
-      this.settleProbes(msg.results.filter(r => this.meshes.get(r.key) === r)); // jumpstart-3d: Code CAD
+      this.perf && this.perf.done(msg.results); // perf panel
+      this.settleProbes(msg.results.filter(r => this.meshes.get(r.key) === r)); // Code CAD
       this.onResults && this.onResults(msg.results);
       this.pump();
     } else if (msg.type === "step" || msg.type === "exportMesh" || msg.type === "contacts" || msg.type === "puzzleInfo") {
@@ -294,23 +294,23 @@ export class KernelClient {
     } else if (msg.type === "error") {
       const w = this.stepWaiters.get(msg.req);
       if (w) { this.stepWaiters.delete(msg.req); w.reject(new Error(msg.error)); return; }
-      // jumpstart-3d: scoped errors must also belong to the current batch.
+      // scoped errors must also belong to the current batch.
       if (msg.req !== undefined && this.ready && (msg.req !== this.inflightReq || !this.inflight)) return;
-      if (!this.ready) { this.failed = msg.error || "The geometry engine failed to start"; this.onFail && this.onFail(msg.error); return; } // jumpstart-3d: failed
+      if (!this.ready) { this.failed = msg.error || "The geometry engine failed to start"; this.onFail && this.onFail(msg.error); return; } // failed
       clearTimeout(this.watchdog);
-      clearTimeout(this.noteTimer); // jumpstart-3d: clear the long-build note when results arrive
+      clearTimeout(this.noteTimer); // clear the long-build note when results arrive
       const items = this.inflight || [];
       this.inflight = null;
       items.forEach((b) => this.solo.delete(b.key)); // jumpstart-3d
       const res = items.map((b) => ({ id: b.id, key: b.key, ok: false, error: msg.error }));
-      res.forEach((r) => { if (!this.dropStale(r.key, items)) this.cacheResult(r, items); }); // jumpstart-3d: extra fonts
-      this.perf && this.perf.done(res); // jumpstart-3d: perf panel
-      this.settleProbes(res.filter(r => this.meshes.get(r.key) === r)); // jumpstart-3d: Code CAD
+      res.forEach((r) => { if (!this.dropStale(r.key, items)) this.cacheResult(r, items); }); // extra fonts
+      this.perf && this.perf.done(res); // perf panel
+      this.settleProbes(res.filter(r => this.meshes.get(r.key) === r)); // Code CAD
       this.onResults && this.onResults(res);
       this.pump();
     }
   }
-  // jumpstart-3d: extra fonts. A reply for a key marked stale is not kept; the body goes back in the queue (pumped after the reply).
+  // extra fonts. A reply for a key marked stale is not kept; the body goes back in the queue (pumped after the reply).
   dropStale(key, items = this.inflight || []) {
     const it = items.find((b) => b.key === key);
     const stale = this.stale.delete(key);
@@ -321,10 +321,10 @@ export class KernelClient {
     }
     return true;
   }
-  // jumpstart-3d: STEP parts (#173). Over 160 results, the oldest ones that no body of the open design needs go. A design of 200 bodies used to lose its first
+  // STEP parts (#173). Over 160 results, the oldest ones that no body of the open design needs go. A design of 200 bodies used to lose its first
   // 40 meshes to this and leave them unbuilt; now the cache grows only while all of it is needed, and shrinks back when a smaller design is shown.
   trimMeshes() {
-    // jumpstart-3d: bound retained geometry beyond the meshes in use by the current design.
+    // bound retained geometry beyond the meshes in use by the current design.
     let bytes = 0, count = 0;
     for (const [k, result] of [...this.meshes].reverse()) {
       if (this.needed?.has(k) || this.keepAlso?.has(k) || this.probes.has(k)
@@ -336,7 +336,7 @@ export class KernelClient {
   }
   has(key) { const r = this.meshes.get(key); return !!r && !r.stopped; }
   get(key) { return this.meshes.get(key); }
-  fontless() { return false; } // jumpstart-3d: extra fonts. morefonts.js: true for a key whose text needs fonts not in yet (such a mesh is not saved in the browser)
+  fontless() { return false; } // extra fonts. morefonts.js: true for a key whose text needs fonts not in yet (such a mesh is not saved in the browser)
   isPending(key) { return this.queue.has(key) || this.looking.has(key) || (this.inflight || []).some((b) => b.key === key) || this.slow.queue.has(key) || (this.slow.inflight || []).some((b) => b.key === key); }
   isLooking() { return this.looking.size > 0; }
   // the stand-in shown while a very slow body builds (an earlier step of it), if built
@@ -358,14 +358,14 @@ export class KernelClient {
       if (sd) {
         const r = { id: it.id, key: it.key, ok: true, mesh: sd.mesh, fromFile: true };
         this.meshes.set(it.key, r); this.buildMs.set(it.key, sd.ms || 20000);
-        // jumpstart-3d: a mesh from a file is never put in the browser's saved meshes. The file says which recipe it is for but nothing
+        // a mesh from a file is never put in the browser's saved meshes. The file says which recipe it is for but nothing
         // checks that it is that shape, so saving it would put a shared file's shape into the person's other designs with the same
         // recipe on later visits. The body builds for real once on the next visit and is saved then.
-        this.settleProbes([r]); // jumpstart-3d: Code CAD
+        this.settleProbes([r]); // Code CAD
         this.onResults && this.onResults([r]);
         continue;
       }
-      if (this.disk && cacheBuilt(it) && !String(it.key).startsWith("feat:") && !this.isProbeKey(it.key)) this.lookUp(it); // jumpstart-3d: skip redundant built mesh copies and one-off probes
+      if (this.disk && cacheBuilt(it) && !String(it.key).startsWith("feat:") && !this.isProbeKey(it.key)) this.lookUp(it); // skip redundant built mesh copies and one-off probes
       else this.queue.set(it.key, it);
     }
     this.pump();
@@ -374,19 +374,19 @@ export class KernelClient {
   lookUp(it) {
     this.looking.set(it.key, it);
     diskGet(VERSION, it.key).then((hit) => {
-      if (this.looking.get(it.key) !== it) { this.perf && this.perf.finish(); return; } // jumpstart-3d: perf panel
+      if (this.looking.get(it.key) !== it) { this.perf && this.perf.finish(); return; } // perf panel
       this.looking.delete(it.key);
-      const mesh = hit && meshOk(hit.mesh) ? hit.mesh : null; // jumpstart-3d: meshOk
+      const mesh = hit && meshOk(hit.mesh) ? hit.mesh : null; // meshOk
       if (hit && hit.ms) this.buildMs.set(it.key, hit.ms);
       if (mesh && !this.meshes.has(it.key)) {
         const r = { id: it.id, key: it.key, ok: true, mesh, fromDisk: true };
         this.meshes.set(it.key, r);
-        this.settleProbes([r]); // jumpstart-3d: Code CAD
+        this.settleProbes([r]); // Code CAD
         this.onResults && this.onResults([r]);
       } else if (!this.meshes.has(it.key)) this.queue.set(it.key, it);
       this.pump();
-      this.perf && this.perf.finish(); // jumpstart-3d: perf panel
-    }, () => { this.looking.delete(it.key); this.queue.set(it.key, it); this.pump(); this.perf && this.perf.finish(); }); // jumpstart-3d: perf panel
+      this.perf && this.perf.finish(); // perf panel
+    }, () => { this.looking.delete(it.key); this.queue.set(it.key, it); this.pump(); this.perf && this.perf.finish(); }); // perf panel
   }
   // the built meshes of bodies that took at least minMs to build (to go in a project file)
   slowMeshes(keys, minMs = 10000) {
@@ -399,7 +399,7 @@ export class KernelClient {
     // matched by looseKey when bodies are requested: the file may come from another browser
     for (const it of list) if (it && typeof it.key === "string" && meshOk(it.mesh)) this.seeded.set(looseKey(it.key), { mesh: it.mesh, ms: it.ms });
   }
-  // jumpstart-3d: forget every mesh that came in a project file, and the bodies drawn from them, so the next file is built from its
+  // forget every mesh that came in a project file, and the bodies drawn from them, so the next file is built from its
   // own recipe. Convert mode (Class Quest) calls this before each student's file: one file's shapes must never end up in another's print.
   unseed() { // jumpstart-3d
     this.seeded.clear();
@@ -407,16 +407,16 @@ export class KernelClient {
   }
   // drop queued work nobody needs any more
   prune(neededKeys) {
-    this.needed = neededKeys; // jumpstart-3d: stalled() skips timed-out bodies that a newer edit replaced
+    this.needed = neededKeys; // stalled() skips timed-out bodies that a newer edit replaced
     // (a stand-in stays while the body it stands in for is still wanted)
-    for (const k of [...this.queue.keys()]) if (!neededKeys.has(k) && !(k.startsWith("pre:") && neededKeys.has(k.slice(4))) && !this.queue.get(k).pinned) { this.queue.delete(k); this.solo.delete(k); } // jumpstart-3d: pinned (Code CAD) and solo
-    for (const k of [...this.looking.keys()]) if (!neededKeys.has(k) && !this.looking.get(k).pinned) this.looking.delete(k); // jumpstart-3d: pinned
-    this.perf && this.perf.finish(); // jumpstart-3d: perf panel (a dropped lookup may have been the last thing the record waited for)
-    for (const k of [...this.slow.queue.keys()]) if (!neededKeys.has(k) && !this.slow.queue.get(k).pinned) this.slow.queue.delete(k); // jumpstart-3d: pinned
-    this.trimMeshes(); // jumpstart-3d: STEP parts (#173)
+    for (const k of [...this.queue.keys()]) if (!neededKeys.has(k) && !(k.startsWith("pre:") && neededKeys.has(k.slice(4))) && !this.queue.get(k).pinned) { this.queue.delete(k); this.solo.delete(k); } // pinned (Code CAD) and solo
+    for (const k of [...this.looking.keys()]) if (!neededKeys.has(k) && !this.looking.get(k).pinned) this.looking.delete(k); // pinned
+    this.perf && this.perf.finish(); // perf panel (a dropped lookup may have been the last thing the record waited for)
+    for (const k of [...this.slow.queue.keys()]) if (!neededKeys.has(k) && !this.slow.queue.get(k).pinned) this.slow.queue.delete(k); // pinned
+    this.trimMeshes(); // STEP parts (#173)
   }
   pump() {
-    // jumpstart-3d: a body whose text uses an extra font waits in the queue until the fonts are in (morefonts.js); the others go on.
+    // a body whose text uses an extra font waits in the queue until the fonts are in (morefonts.js); the others go on.
     // The wait always ends (loaded or not), and then the queue is pumped again.
     const held = (it) => {
       const w = this.waitFor && this.waitFor(it);
@@ -428,7 +428,7 @@ export class KernelClient {
     for (const [k, it] of [...this.queue]) {
       if (it.verySlow || curvedTools(JSON.stringify(it.node)) >= VERY_SLOW) {
         if (it.verySlow) continue;
-        if (held(it)) continue; // jumpstart-3d: extra fonts (the second engine never builds text before the fonts are in)
+        if (held(it)) continue; // extra fonts (the second engine never builds text before the fonts are in)
         const pre = standInNode(it.node), pk = "pre:" + k;
         const wantPre = pre && !this.meshes.has(pk) && !this.queue.has(pk);
         if (this.oneEngine) {
@@ -450,49 +450,49 @@ export class KernelClient {
     // its own time limit, so a few of them never add up past the limit together
     // curved tools (sweeps, lofts, revolves) cut or joined into a body: each boolean with such a
     // surface takes seconds, so a pattern of them gets time in proportion
-    const heavy = (it) => { if (it.node && it.node.t === "group" && (it.node.children || []).length > 40) return true; const j = JSON.stringify(it.node); return j.includes('"asset"') || j.includes('"t":"facepat"') || j.includes('"t":"wrap"') || j.includes('"t":"shell"') || j.includes('"t":"route"') || j.includes('"t":"puzzle"') || j.includes('"logs":true') || (j.includes('"pipe"') && (j.includes('"bez"') || j.includes('"bsp"'))) || curvedTools(j) >= 3; }; // jumpstart-3d: a shell (hollow) goes alone with the long time limit: an oval capsule's Auto hollow takes 20-35 s
+    const heavy = (it) => { if (it.node && it.node.t === "group" && (it.node.children || []).length > 40) return true; const j = JSON.stringify(it.node); return j.includes('"asset"') || j.includes('"t":"facepat"') || j.includes('"t":"wrap"') || j.includes('"t":"shell"') || j.includes('"t":"route"') || j.includes('"t":"puzzle"') || j.includes('"logs":true') || (j.includes('"pipe"') && (j.includes('"bez"') || j.includes('"bsp"'))) || curvedTools(j) >= 3; }; // a shell (hollow) goes alone with the long time limit: an oval capsule's Auto hollow takes 20-35 s
 
     const batch = [];
     // very slow bodies (one engine) wait until everything else has been built
     const order = [...this.queue].sort((a, b) => (a[1].verySlow ? 1 : 0) - (b[1].verySlow ? 1 : 0));
     for (const [k, it] of order) {
-      if (held(it)) continue; // jumpstart-3d: extra fonts
-      const alone = (b) => heavy(b) || this.solo.has(b.key); // jumpstart-3d: a retried body also goes alone
+      if (held(it)) continue; // extra fonts
+      const alone = (b) => heavy(b) || this.solo.has(b.key); // a retried body also goes alone
       if (batch.length && (alone(it) || alone(batch[0]))) break;
       batch.push(it); this.queue.delete(k);
       if (batch.length >= 4 || alone(it)) break;
     }
-    if (!batch.length) { this.onBusy && this.onBusy(true); return; } // jumpstart-3d: extra fonts (everything queued is waiting for them; the status bar says so)
+    if (!batch.length) { this.onBusy && this.onBusy(true); return; } // extra fonts (everything queued is waiting for them; the status bar says so)
     this.inflight = batch;
-    this.perf && this.perf.start(); // jumpstart-3d: perf panel
-    // jumpstart-3d: identify the active batch separately from export requests.
+    this.perf && this.perf.start(); // perf panel
+    // identify the active batch separately from export requests.
     const req = this.inflightReq = ++this.req;
     this.lastBuildStage = "waiting";
-    this.sendNodeAssets(batch.map(b => b.node)); // jumpstart-3d: assets precede the consuming request
-    this.worker.postMessage({ type: "build", req, quality: this.quality || 1, perf: !!this.perf, bodies: batch.map((b) => ({ id: b.id, rev: b.key, node: b.node })) }); // jumpstart-3d: perf panel
+    this.sendNodeAssets(batch.map(b => b.node)); // assets precede the consuming request
+    this.worker.postMessage({ type: "build", req, quality: this.quality || 1, perf: !!this.perf, bodies: batch.map((b) => ({ id: b.id, rev: b.key, node: b.node })) }); // perf panel
     // map results back by rev = key
     clearTimeout(this.watchdog);
     // imported meshes take longer to turn into solids: give them more time
     const slow = batch.some(heavy);
     const curved = Math.max(0, ...batch.map((it) => curvedTools(JSON.stringify(it.node))));
     // a very slow body in the one engine (iPad): no time limit, only a 2-hour safety net
-    const limit = batch.some((it) => it.verySlow) ? 7200000 : Math.min(1200000, Math.max(slow ? 120000 : 25000, 25000 + curved * 20000)) * (this.quality || 1); // jumpstart-3d: finer mesh detail gets more time
-    // jumpstart-3d: wording uses production time, even when tests shorten scheduling.
+    const limit = batch.some((it) => it.verySlow) ? 7200000 : Math.min(1200000, Math.max(slow ? 120000 : 25000, 25000 + curved * 20000)) * (this.quality || 1); // finer mesh detail gets more time
+    // wording uses production time, even when tests shorten scheduling.
     this.buildLimitMs = limit;
-    // jumpstart-3d: an STL/3MF/STEP export already with the worker runs first: its time does not count against this batch
-    this.watchdog = setTimeout(() => this.stalled(batch), this.watchdogMs || limit + (this.stepWaiters.size ? 240000 : 0)); // jumpstart-3d: watchdogMs is a test-only override
-    // jumpstart-3d: a long build gets its note in the status bar after 3 s
+    // an STL/3MF/STEP export already with the worker runs first: its time does not count against this batch
+    this.watchdog = setTimeout(() => this.stalled(batch), this.watchdogMs || limit + (this.stepWaiters.size ? 240000 : 0)); // watchdogMs is a test-only override
+    // a long build gets its note in the status bar after 3 s
     this.inflightAt = Date.now(); clearTimeout(this.noteTimer); this.noteTimer = setTimeout(() => this.onBusy && this.onBusy(true), 3000);
     this.onBusy && this.onBusy(true);
   }
   stalled(batch) {
-    this.perf && this.perf.abort(batch); // jumpstart-3d: perf panel
+    this.perf && this.perf.abort(batch); // perf panel
     // OpenCascade occasionally loops forever on extreme fillets; restart the worker.
     try { this.worker.terminate(); } catch (e) {}
-    // jumpstart-3d: load. a restart drops the old worker's STEP jobs: say so instead of waiting forever
+    // load. a restart drops the old worker's STEP jobs: say so instead of waiting forever
     for (const w of this.stepWaiters.values()) w.reject(new Error("the geometry engine restarted. Try the export again"));
     this.stepWaiters.clear();
-    // jumpstart-3d: a slow device or busy runner can push a healthy batch of several bodies past the limit. Retry each body alone with its own full limit; only a body that stalls alone is marked bad.
+    // a slow device or busy runner can push a healthy batch of several bodies past the limit. Retry each body alone with its own full limit; only a body that stalls alone is marked bad.
     if (batch.length > 1) {
       const current = batch.filter((b) => !this.needed || this.needed.has(b.key)); // replaced bodies are dropped, not marked bad
       for (const b of current) this.solo.add(b.key);
@@ -503,7 +503,7 @@ export class KernelClient {
     }
     this.solo.delete(batch[0].key);
     const res = batch.map((b) => {
-      // jumpstart-3d: import UI reports the actual production deadline and last stage.
+      // import UI reports the actual production deadline and last stage.
       return { id: b.id, key: b.key, ok: false, error: "This shape stalled the geometry engine. Undo the last change or adjust its values.", limitMs: this.buildLimitMs, stage: this.lastBuildStage };
     });
     res.forEach((r) => {
@@ -511,7 +511,7 @@ export class KernelClient {
       this.meshes.set(r.key, r);
     });
     this.inflight = null;
-    this.settleProbes(res); // jumpstart-3d: Code CAD
+    this.settleProbes(res); // Code CAD
     this.onResults && this.onResults(res);
     this.start();
   }
@@ -520,17 +520,17 @@ export class KernelClient {
     const req = ++this.req;
     return new Promise((resolve, reject) => {
       this.stepWaiters.set(req, { resolve, reject });
-      this.sendNodeAssets(bodies.map(b => b.node)); // jumpstart-3d: send only the assets used here
+      this.sendNodeAssets(bodies.map(b => b.node)); // send only the assets used here
       this.worker.postMessage({ type: "exportMesh", req, level, bodies, quality: this.quality || 1 });
     });
   }
   // Clearance: which bodies touch, overlap or are closer than gap ({ pairs, vols })
-  contacts(bodies, gap, ms) { // jumpstart-3d: optional ms limit (inspect calls); the answer of a timed-out request is ignored
+  contacts(bodies, gap, ms) { // optional ms limit (inspect calls); the answer of a timed-out request is ignored
     const req = ++this.req;
     return new Promise((resolve, reject) => {
       const timer = ms ? setTimeout(() => { this.stepWaiters.delete(req); reject(new Error("The geometry engine did not answer in time.")); }, ms) : null;
       this.stepWaiters.set(req, ms ? { resolve: (r) => { clearTimeout(timer); resolve(r); }, reject: (e) => { clearTimeout(timer); reject(e); } } : { resolve, reject });
-      this.sendNodeAssets(bodies.map(b => b.node)); // jumpstart-3d: send only the assets used here
+      this.sendNodeAssets(bodies.map(b => b.node)); // send only the assets used here
       this.worker.postMessage({ type: "contacts", req, gap, bodies });
     });
   }
@@ -539,17 +539,17 @@ export class KernelClient {
     const req = ++this.req;
     return new Promise((resolve, reject) => {
       this.stepWaiters.set(req, { resolve, reject });
-      this.sendNodeAssets([node]); // jumpstart-3d: send only the assets used here
+      this.sendNodeAssets([node]); // send only the assets used here
       this.worker.postMessage({ type: "puzzleInfo", req, node });
     });
   }
   step(bodies) {
-    const w = this.waitFor && bodies.map((b) => this.waitFor(b)).find(Boolean); // jumpstart-3d: extra fonts (a STEP export of text in one)
+    const w = this.waitFor && bodies.map((b) => this.waitFor(b)).find(Boolean); // extra fonts (a STEP export of text in one)
     if (w) return Promise.resolve(w).catch(() => {}).then(() => this.step(bodies));
     const req = ++this.req;
     return new Promise((resolve, reject) => {
       this.stepWaiters.set(req, { resolve, reject });
-      this.sendNodeAssets(bodies.map(b => b.node)); // jumpstart-3d: send only the assets used here
+      this.sendNodeAssets(bodies.map(b => b.node)); // send only the assets used here
       this.worker.postMessage({ type: "step", req, bodies });
     });
   }

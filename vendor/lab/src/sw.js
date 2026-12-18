@@ -1,4 +1,4 @@
-// jumpstart-3d: offline. The hosted site's service worker: keeps the page, the app, the worker, the geometry engine and the helper pages on this computer, so the next visit opens at once and works without a connection.
+// offline. The hosted site's service worker: keeps the page, the app, the worker, the geometry engine and the helper pages on this computer, so the next visit opens at once and works without a connection.
 // Never remove sw.js from the site: a 404 on the update check keeps the old worker serving its cache forever; to retire it, publish a sw.js that calls self.registration.unregister().
 const VERSION = "dev"; // build.mjs replaces this line with a hash of the files below, the fonts and the helper pages
 const CACHE = "jumpstart-3d-" + VERSION;

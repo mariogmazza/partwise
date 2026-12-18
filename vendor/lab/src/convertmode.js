@@ -16,7 +16,7 @@ export const CONVERT = (() => {
   try { return window.parent !== window && /(^#|[#&])js3d-convert\b/.test(location.hash); } catch (e) { return false; }
 })();
 
-// jumpstart-3d: convert mode reads nothing stored either. The original only made writes no-ops, so this frame still read the
+// convert mode reads nothing stored either. The original only made writes no-ops, so this frame still read the
 // person's settings and saved records (a file:// page shares storage with the teacher's own copy, and our designs storage,
 // autosave checkpoints, folder copies and "Your server" address live there). Here localStorage and sessionStorage become
 // empty in-memory stores and IndexedDB is absent, the same private workspace src/embed.js gives a framed page, so every part
@@ -48,22 +48,22 @@ if (CONVERT) {
     Storage.prototype.setItem = noop; Storage.prototype.removeItem = noop; Storage.prototype.clear = noop;
   } catch (e) {}
   try { indexedDB.open = () => { throw new Error("storage is off in convert mode"); }; } catch (e) {}
-  try { // jumpstart-3d: private, empty storage (see above)
+  try { // private, empty storage (see above)
     for (const name of ["localStorage", "sessionStorage"]) { const mem = memoryStorage(); Object.defineProperty(window, name, { configurable: true, get: () => mem }); }
     Object.defineProperty(window, "indexedDB", { configurable: true, get: () => undefined });
-    const S = typeof Storage === "function" ? Storage : null; // jumpstart-3d: Node 22 (CI) has no Storage global; every browser does
+    const S = typeof Storage === "function" ? Storage : null; // Node 22 (CI) has no Storage global; every browser does
     isolated = window.indexedDB === undefined && !(S && window.localStorage instanceof S);
   } catch (e) { isolated = false; }
   try { window.parent.postMessage({ js3d: "hello", version: VERSION }, "*"); } catch (e) {}
 }
 
-// jumpstart-3d: what a convert request may carry
+// what a convert request may carry
 const MAX_TEXT = 64 * 1024 * 1024; // characters of project file text (a design with big imported meshes is a few MB; this stops a page from swamping the frame)
 const MAX_WAITING = 16; // designs queued at once
 const FORMATS = ["stl", "3mf"], QUALITIES = ["standard", "fine", "extra"];
-const ENGINE_WAIT = 4 * 60000; // jumpstart-3d: how long a request waits for the geometry engine to start (a slow school laptop takes well under a minute)
+const ENGINE_WAIT = 4 * 60000; // how long a request waits for the geometry engine to start (a slow school laptop takes well under a minute)
 
-// jumpstart-3d: the answer to one convert request, from what app.convertProject gave back. A print with a body missing is never a good
+// the answer to one convert request, from what app.convertProject gave back. A print with a body missing is never a good
 // submission: if a body failed to build, or was still building when the wait ended, the answer is ok:false with those bodies named
 // (and no files, so Class Quest cannot keep the incomplete print as the student's work). The shape of the answer is the original's.
 export function resultMessage(id, r) {
@@ -82,7 +82,7 @@ export function resultMessage(id, r) {
 // started by app.js once the app is up
 export function startConvertService(app) {
   if (!CONVERT) return;
-  // jumpstart-3d: replies go to the parent window only. The answer to a request goes to the origin that sent it, so it cannot
+  // replies go to the parent window only. The answer to a request goes to the origin that sent it, so it cannot
   // reach another site if the parent page navigates meanwhile; a file:// parent has the opaque origin "null", which postMessage
   // cannot name, so that one (and the version-only "ready") goes to "*". A reply only ever holds what the request sent.
   const reply = (m, transfer, origin) => {
@@ -91,7 +91,7 @@ export function startConvertService(app) {
     catch (e) { try { window.parent.postMessage(m, to); } catch (e2) {} } // copying instead of moving still answers
   };
   let ready = false, chain = Promise.resolve(), waiting = 0;
-  // jumpstart-3d: one shared wait for the engine (the original started another 200 ms timer for every request sent before it was up).
+  // one shared wait for the engine (the original started another 200 ms timer for every request sent before it was up).
   // It ends with an error when the engine reports that it could not start (kernel.failed) or after ENGINE_WAIT, so the requests
   // waiting on it are answered instead of waiting forever. A request sent after that starts a new wait (the engine may be up by then).
   let engineUp = null;
@@ -104,31 +104,31 @@ export function startConvertService(app) {
       else if (Date.now() - t0 > ENGINE_WAIT) { clearInterval(t); rej(new Error("The geometry engine did not start within " + ENGINE_WAIT / 60000 + " minutes, so nothing can be converted.")); }
     }, 200);
   }).then(() => { if (!ready) { ready = true; reply({ js3d: "ready", version: VERSION }); } }, (err) => { engineUp = null; throw err; }));
-  waitReady().catch(() => {}); // jumpstart-3d: answered per request below
+  waitReady().catch(() => {}); // answered per request below
   window.addEventListener("message", (e) => {
-    if (e.source !== window.parent || window.parent === window) return; // jumpstart-3d: only the page this frame is in may ask
+    if (e.source !== window.parent || window.parent === window) return; // only the page this frame is in may ask
     const m = e.data;
     if (!m || typeof m !== "object" || m.js3d !== "convert" || typeof m.text !== "string") return;
-    // jumpstart-3d: the id comes back as sent: a number or a short text only
+    // the id comes back as sent: a number or a short text only
     const id = typeof m.id === "string" && m.id.length <= 256 ? m.id : Number.isFinite(m.id) ? m.id : null;
     if (id === null && m.id != null) return;
     const fail = (error) => reply({ js3d: "result", id, ok: false, files: [], error }, null, e.origin);
     if (!isolated) { fail("This browser would not keep the convert frame's storage private, so it will not convert."); return; } // jumpstart-3d
     if (m.text.length > MAX_TEXT) { fail("That project file is too big to convert here (over 64 MB)."); return; } // jumpstart-3d
     if (waiting >= MAX_WAITING) { fail("Too many designs are waiting: send it again when the others are done."); return; } // jumpstart-3d
-    const formats = Array.isArray(m.formats) ? FORMATS.filter((f) => m.formats.includes(f)) : []; // jumpstart-3d: known formats, each once
+    const formats = Array.isArray(m.formats) ? FORMATS.filter((f) => m.formats.includes(f)) : []; // known formats, each once
     const quality = QUALITIES.includes(m.quality) ? m.quality : undefined; // jumpstart-3d
     const text = m.text, origin = e.origin;
     if (!ready) reply({ js3d: "busy", id, note: "starting" }, null, origin);
     waiting++;
-    const up = waitReady(); // jumpstart-3d: the wait this request joins: if it fails, every request that joined it is answered with the error
-    up.catch(() => {}); // jumpstart-3d: handled when this request's turn comes
+    const up = waitReady(); // the wait this request joins: if it fails, every request that joined it is answered with the error
+    up.catch(() => {}); // handled when this request's turn comes
     // one design at a time
     chain = chain.then(async () => {
       try {
-        await up; // jumpstart-3d: inside the try, so a failed engine start is answered
+        await up; // inside the try, so a failed engine start is answered
         const r = await app.convertProject(text, formats.length ? formats : ["stl"], quality);
-        const m = resultMessage(id, r); // jumpstart-3d: ok:false when a body failed or did not finish
+        const m = resultMessage(id, r); // ok:false when a body failed or did not finish
         reply(m, m.files.map((f) => f.bytes.buffer), origin);
       } catch (err) {
         reply({ js3d: "result", id, ok: false, files: [], error: (err && err.message) || String(err) }, null, origin);

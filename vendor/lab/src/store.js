@@ -1,10 +1,10 @@
 // Document model, undo/redo, and resolution of sketch references for the kernel.
-import { dropUnsafeMedia } from "./safeurl.js"; // jumpstart-3d: discard project URL sources
-import { clone, cloneDoc, freezeAssetEntries, uid } from "./util.js"; // jumpstart-3d: share immutable assets across snapshots
+import { dropUnsafeMedia } from "./safeurl.js"; // discard project URL sources
+import { clone, cloneDoc, freezeAssetEntries, uid } from "./util.js"; // share immutable assets across snapshots
 import { resolveSketch, findRegions, resolveRegionRef, regionContains, polyArea } from "./regions.js";
 import { textShapes, textBounds } from "./textgeo.js";
-import { applyParams } from "./params.js"; // jumpstart-3d: parameters
-import { assetKeySuffix, prepareMeshAssets } from "./meshstore.js"; // jumpstart-3d: start hashing when assets enter the document
+import { applyParams } from "./params.js"; // parameters
+import { assetKeySuffix, prepareMeshAssets } from "./meshstore.js"; // start hashing when assets enter the document
 
 // text entities resolved to a spec the kernel and the outline code understand
 export function sketchTexts(sk) {
@@ -35,7 +35,7 @@ export function docMode(doc) {
 const listeners = new Set();
 function commitEdit(store, next, label) {
   freezeAssetEntries(next);
-  prepareMeshAssets(next); // jumpstart-3d: immutable mesh entries share a cached digest
+  prepareMeshAssets(next); // immutable mesh entries share a cached digest
   store.undoStack.push({ doc: store.doc, label });
   if (store.undoStack.length > 120) store.undoStack.shift();
   store.redoStack = [];
@@ -45,7 +45,7 @@ function commitEdit(store, next, label) {
 }
 export const store = {
   doc: newDoc(),
-  revision: 0, // jumpstart-3d: counts changes and loads, so checkSpec can tell the design changed while it waited
+  revision: 0, // counts changes and loads, so checkSpec can tell the design changed while it waited
   preview: null, // a proposed doc while a command dialog is open
   // Timeline rollback: the design shown as it was after the step with this sequence number
   // (null: the whole design). Only the view changes; the design itself is never touched.
@@ -63,12 +63,12 @@ export const store = {
   // any edit goes on the whole design: leave the rolled-back view first
   endRoll() { if (this.rollTo == null) return false; this.rollTo = null; this.rolled = null; return true; },
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-  emit(kind) { if (kind === "change" || kind === "load") this.revision++; for (const f of listeners) f(kind); }, // jumpstart-3d: revision count
+  emit(kind) { if (kind === "change" || kind === "load") this.revision++; for (const f of listeners) f(kind); }, // revision count
   load(doc) {
     this.doc = freezeAssetEntries(migrate(doc));
-    prepareMeshAssets(this.doc); // jumpstart-3d: prepare inline meshes before any save or rescue
-    this.droppedUnsafeMedia = dropUnsafeMedia(this.doc); // jumpstart-3d: before any load listener can render
-    applyParams(this.doc); // jumpstart-3d: parameters
+    prepareMeshAssets(this.doc); // prepare inline meshes before any save or rescue
+    this.droppedUnsafeMedia = dropUnsafeMedia(this.doc); // before any load listener can render
+    applyParams(this.doc); // parameters
     this.preview = null;
     this.endRoll();
     this.undoStack = [];
@@ -78,10 +78,10 @@ export const store = {
   // mutate a copy of the doc; push the old one on the undo stack
   update(fn, label = "Edit") {
     this.endRoll();
-    const next = cloneDoc(this.doc); // jumpstart-3d: keep mesh bytes out of undo copies
+    const next = cloneDoc(this.doc); // keep mesh bytes out of undo copies
     const r = fn(next);
     if (r === false) return;
-    applyParams(next); // jumpstart-3d: parameters
+    applyParams(next); // parameters
     commitEdit(this, next, label);
     return next;
   },
@@ -90,7 +90,7 @@ export const store = {
   setPreview(fn) {
     if (!fn) { if (this.preview) { this.preview = null; this.emit("preview"); } return; }
     this.endRoll();
-    const next = cloneDoc(this.doc); // jumpstart-3d: drag and dialog previews share asset entries
+    const next = cloneDoc(this.doc); // drag and dialog previews share asset entries
     fn(next);
     this.preview = next;
     this.emit("preview");
@@ -124,9 +124,9 @@ export const store = {
 function migrate(doc) {
   const d = { ...newDoc(), ...doc };
   d.bodies = d.bodies || [];
-  // jumpstart-3d: rf5-key-stl. a build key (_key) is the app's own, worked out from the recipe on every sync (scene.js); one carried
+  // rf5-key-stl. a build key (_key) is the app's own, worked out from the recipe on every sync (scene.js); one carried
   // by a file is dropped here, so no load (Open, convert, the agent, a link, a saved copy) can point a body at another body's mesh
-  if (Array.isArray(d.bodies)) d.bodies = d.bodies.map((b) => (b && typeof b === "object" && Object.hasOwn(b, "_key") ? (({ _key, ...rest }) => rest)(b) : b)); // jumpstart-3d: rf5-key-stl
+  if (Array.isArray(d.bodies)) d.bodies = d.bodies.map((b) => (b && typeof b === "object" && Object.hasOwn(b, "_key") ? (({ _key, ...rest }) => rest)(b) : b)); // rf5-key-stl
   d.sketches = d.sketches || [];
   d.planes = d.planes || [];
   d.joints = d.joints || [];
@@ -415,14 +415,14 @@ export function resolveNode(node, doc) {
   if (node.mods && node.mods.length) {
     n.mods = node.mods.map((m, i) => {
       if (m.t === "bool") return { ...m, tool: resolveNode(m.tool, doc) };
-      if (m.t === "pattern" && m.what === "feats") return { ...m, feats: patternFeats(m, node.mods.slice(0, i), doc) }; // jumpstart-3d: pattern
+      if (m.t === "pattern" && m.what === "feats") return { ...m, feats: patternFeats(m, node.mods.slice(0, i), doc) }; // pattern
       return m;
     });
   }
   return n;
 }
 
-// jumpstart-3d: pattern. A feature pattern lists the ids of the earlier mods it repeats; the kernel gets them as
+// pattern. A feature pattern lists the ids of the earlier mods it repeats; the kernel gets them as
 // resolved copies, so editing the source hole changes every copy. An id that is gone is dropped.
 function patternFeats(m, before, doc) {
   return (m.feats || []).map((id) => before.find((x) => x.id === id)).filter((f) => f && ["hole", "emboss", "bool"].includes(f.t)).map((f) => (f.t === "bool" ? { ...f, tool: resolveNode(f.tool, doc) } : f));
@@ -438,13 +438,13 @@ export function bodyKey(resolved, doc) {
 const PRIM_NAMES = { box: "Box", cylinder: "Cylinder", sphere: "Sphere", cone: "Cone", pyramid: "Pyramid", wedge: "Wedge", torus: "Torus", tube: "Tube", hemisphere: "Hemisphere", prism: "Prism", text: "Text", star: "Star", heart: "Heart", roof: "Roof", roundroof: "Round roof", paraboloid: "Paraboloid", gem: "Gem", spring: "Spring", capsule: "Capsule", arrow: "Arrow" };
 export function primName(kind) { return PRIM_NAMES[kind] || kind; }
 
-// jumpstart-3d: parameters. " (dist = t)" after the label of a feature with bound values
+// parameters. " (dist = t)" after the label of a feature with bound values
 const exprTag = (o) => { const e = Object.entries(o.exprs || {}); return e.length ? ` (${e.map(([k, v]) => `${k} = ${v}`).join(", ")})` : ""; };
 // The design as it was after the step with sequence number K: later sketches, planes, joints,
 // bodies, features and textures left out, and bodies that a later Combine or Group used up
 // brought back as they were. Used to step through the timeline; the design itself isn't changed.
 export function rolledBack(doc, K) {
-  const d = cloneDoc(doc); // jumpstart-3d: timeline previews share asset entries
+  const d = cloneDoc(doc); // timeline previews share asset entries
   const keepMods = (node, seq0) => {
     if (!node || !Array.isArray(node.mods)) return node;
     const out = [];
@@ -497,14 +497,14 @@ export function timeline(doc) {
     const n = b.node;
     const kind = n.t === "prim" || n.t === "mesh" || n.t === "step" ? "prim" : n.t === "group" ? "combine" : n.t;
     const label = n.t === "mesh" ? (b.sculpt ? "Sculpt" : "Imported mesh") : n.t === "step" ? "Imported STEP" : n.t === "prim" ? primName(n.kind) : n.t === "group" ? (n.op === "intersect" ? "Intersect" : "Combine") : n.t === "extrude" ? "Extrude" : n.t === "sweep" ? "Sweep" : n.t === "pipe" ? "Pipe" : n.t === "puzzle" ? "Puzzle piece" : n.t === "coil" ? "Coil" : n.t === "loft" ? "Loft" : n.t === "mirror" ? "Mirror" : "Revolve";
-    items.push({ seq: b.seq, kind, label: label + exprTag(n), body: b.id }); // jumpstart-3d: parameters
+    items.push({ seq: b.seq, kind, label: label + exprTag(n), body: b.id }); // parameters
     for (const m of n.mods || []) {
-      // jumpstart-3d: fill openings. STEP parts (#173): a keeppiece of an imported file reads "Part N of the file"
-      const lab = { fillopen: "Fill openings", keeppiece: m.src === "import" ? `Part ${m.piece + 1} of the file` : `Keep piece ${m.piece + 1}`, halfspace: "Split body", sketchsplit: "Split body", splitface: "Split face", fillet: "Fillet", chamfer: "Chamfer", hole: "Hole", shell: "Shell", offset: "Offset face", smartremove: "Smart Remove", wrap: "Wrapped drawing", bend: m.kind === "curve" ? `Curve ${Math.round(m.angle)}°` : `Bend ${Math.round(m.angle)}°`, thread: "Thread", scale: "Scale", emboss: m.mode === "deboss" ? "Deboss text" : "Emboss text", facepat: m.lattice ? "Lattice" : "Pattern on face", route: "Freehand route", pattern: "Pattern", bool: ({ sweep: "Sweep ", revolve: "Revolve ", pipe: "Pipe ", coil: "Coil ", loft: "Loft ", mirror: "Mirror " }[m.tool && m.tool.t] || "Extrude ") + (m.op === "cut" ? "cut" : m.op === "intersect" ? "intersect" : "join") }[m.t]; // jumpstart-3d: pattern (label); bend from the JumpStart original 3.0.8.5
+      // fill openings. STEP parts (#173): a keeppiece of an imported file reads "Part N of the file"
+      const lab = { fillopen: "Fill openings", keeppiece: m.src === "import" ? `Part ${m.piece + 1} of the file` : `Keep piece ${m.piece + 1}`, halfspace: "Split body", sketchsplit: "Split body", splitface: "Split face", fillet: "Fillet", chamfer: "Chamfer", hole: "Hole", shell: "Shell", offset: "Offset face", smartremove: "Smart Remove", wrap: "Wrapped drawing", bend: m.kind === "curve" ? `Curve ${Math.round(m.angle)}°` : `Bend ${Math.round(m.angle)}°`, thread: "Thread", scale: "Scale", emboss: m.mode === "deboss" ? "Deboss text" : "Emboss text", facepat: m.lattice ? "Lattice" : "Pattern on face", route: "Freehand route", pattern: "Pattern", bool: ({ sweep: "Sweep ", revolve: "Revolve ", pipe: "Pipe ", coil: "Coil ", loft: "Loft ", mirror: "Mirror " }[m.tool && m.tool.t] || "Extrude ") + (m.op === "cut" ? "cut" : m.op === "intersect" ? "intersect" : "join") }[m.t]; // pattern (label); bend from the Partwise original 3.0.8.5
       if (m.src === "rib" || m.src === "keyhole") { items.push({ seq: m.seq || b.seq, kind: m.src, label: m.src === "rib" ? (m.rib && m.rib.shape === "gusset" ? "Gusset" : "Rib") + (m.rib && m.rib.count > 1 ? " ×" + m.rib.count : "") : "Keyhole slot" + (m.kh && m.kh.at.length > 1 ? " ×" + m.kh.at.length : ""), body: b.id, mod: m.id }); continue; }
       if (m.src === "clearance") { items.push({ seq: m.seq || b.seq, kind: "offset", label: "Clearance " + (m.gap || 0) + " mm", body: b.id, mod: m.id }); continue; }
       if (m.src === "combine") { items.push({ seq: m.seq || b.seq, kind: "combine", label: "Combine" + (m.op === "cut" ? " (cut)" : m.op === "intersect" ? " (intersect)" : ""), body: b.id, mod: m.id }); continue; }
-      items.push({ seq: m.seq || b.seq, kind: m.t === "bool" ? (m.tool && ["sweep", "pipe", "coil", "loft", "mirror"].includes(m.tool.t) ? m.tool.t : "extrude") : m.t, label: lab && lab + exprTag(m.t === "bool" ? m.tool : m), body: b.id, mod: m.id }); // jumpstart-3d: parameters
+      items.push({ seq: m.seq || b.seq, kind: m.t === "bool" ? (m.tool && ["sweep", "pipe", "coil", "loft", "mirror"].includes(m.tool.t) ? m.tool.t : "extrude") : m.t, label: lab && lab + exprTag(m.t === "bool" ? m.tool : m), body: b.id, mod: m.id }); // parameters
     }
     for (const tx of b.textures || []) items.push({ seq: tx.seq || b.seq, kind: "texture", label: "Texture", body: b.id, tex: tx.id });
   }

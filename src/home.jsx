@@ -1218,18 +1218,11 @@ function Shell() {
                 <ArrowRight />
               </button>
               <p>
-                <a href="./analysis.html" target="_blank" rel="noreferrer">
-                  Project analysis
-                </a>{" "}
-                ·{" "}
-                <a href="./source.zip" download>
-                  Source & licenses
+                <a href="./licenses.html" target="_blank" rel="noreferrer">
+                  Licenses & source
                 </a>
               </p>
-              <small>
-                Independent AGPLv3 edition based on Layerling, JumpStart 3D,
-                OpenSign3D and bigprint.
-              </small>
+              <small>Free software under the GNU AGPL, version 3.</small>
             </>
           )}
           {modal === "install" && (

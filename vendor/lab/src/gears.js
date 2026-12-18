@@ -1,5 +1,5 @@
 import { show } from "./teach.js";
-// jumpstart-3d: gears. One dialog (and JS3D.gear) that makes a spur gear, a straight bevel gear or a rack from a module and a tooth
+// gears. One dialog (and JS3D.gear) that makes a spur gear, a straight bevel gear or a rack from a module and a tooth
 // count: involute teeth (ISO 53 basic rack, 20 degrees), a print clearance, and for spur and bevel gears an optional bore (a DIN 6885
 // keyway on spur gears). The result is ordinary sketches of straight lines plus the app's own Extrude (a straight Loft for a bevel
 // gear), so it shows in the timeline and undoes in one step. Nothing here touches the geometry kernel.

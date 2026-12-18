@@ -1,4 +1,4 @@
-// jumpstart-3d: advanced CAD calls (IMPROVEMENT_PLAN 9.1). AGPL-3.0-only.
+// advanced CAD calls (IMPROVEMENT_PLAN 9.1). AGPL-3.0-only.
 // The Advanced-mode calls of JS3D: sketch, extrude, revolve, fillet, chamfer, shell, hole, pattern, faces, edges. Each writes the same
 // document structures the Advanced dialogs write, in one undo step, so a person can open the feature tree, the dialogs and the sketch
 // editor on the result. Faces and edges are picked with selectors (cadselect.js), resolved once at the call against the built shape and

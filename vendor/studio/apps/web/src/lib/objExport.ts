@@ -270,7 +270,7 @@ function objVertexColor(color: string | undefined) {
 function writeObj(meshes: readonly ObjExportBody[], line: (text: string) => void) {
   // Z up, like STL and 3MF: slicers (Cura, Creality Print) read an OBJ as it is and stand a Y-up file
   // on its side (#541). layerling's own import knows the "Z-up" line and turns such a file back.
-  line("# Layerling OBJ export");
+  line("# Partwise OBJ export");
   line("# Z-up, millimetres");
   let offset = 1;
 

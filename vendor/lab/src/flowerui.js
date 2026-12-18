@@ -369,7 +369,7 @@ export function openFlowers(app) {
       " - Stand the trunk up. Each branch ends in a short neck with a collar under it and a lip on top.",
       " - Slide each foliage layer sideways onto a neck through its slit (the slit is a little narrower than the neck, so it clicks over), then let it drop onto the collar. Do the biggest layer on each neck first; on a conifer, start at the bottom tier.",
       " - A drop of glue makes a layer permanent for gaming pieces that get handled a lot.",
-      "", "Created with Vibe Coding Assistance (JumpStart 3D Flower Studio).");
+      "", "Created with Vibe Coding Assistance (Partwise CAD Flower Studio).");
     if (st.tab === "tree") return lines.join("\n");
     lines.push("", "Putting it together:",
       ` - Every piece prints lying on a flat side, with no supports. The joints are snap forks: two springy prongs with barbs that squeeze through a slot (${KIT.holeFit} mm fit) and click open behind it.`,
@@ -382,7 +382,7 @@ export function openFlowers(app) {
       " - Hinged petals: print them open, then move each one gently once the print has cooled.",
       ` - Snap-in petals print flat. Push each petal's tab straight into its slot in the flower's crown (any slot of that flower) until it clicks: the slot is ${SNAP.fit} mm bigger all round than the tab, and the tab's two prongs squeeze together, then spring open behind the panel. To take a petal out, pinch the prongs together from inside.`,
       " - Wreath: the stems' pegs push into the sockets in the ring. Hang it by the loop at the top.",
-      "", "Created with Vibe Coding Assistance (JumpStart 3D Flower Studio).");
+      "", "Created with Vibe Coding Assistance (Partwise CAD Flower Studio).");
     return lines.join("\n");
   }
   // ---------------- assembly instructions (PDF): a cover with the finished design and what you'll need,
@@ -425,7 +425,7 @@ export function openFlowers(app) {
       ...(nSnap ? [{ li: "Snap-in petals lie flat on the plate: no supports, and they come out smooth." }] : []),
       ...(st.petals === "flex" ? [{ li: "Flexible petals bend on a thin strip: print in PETG (or TPU) so they don't snap." }] : []),
       ...(hinged ? [{ li: "Hinged petals: don't let supports fill the 0.4 mm gaps round the pins. Once the print is cool, move each petal gently until it swings freely." }] : []),
-      { li: "Tip: try the 3D Print Sim in JumpStart 3D first to see the time, filament and where supports go." },
+      { li: "Tip: try the 3D Print Sim in Partwise CAD first to see the time, filament and where supports go." },
     ] });
     // 3. the steps, each with a picture of the design so far
     const steps = [];
@@ -450,7 +450,7 @@ export function openFlowers(app) {
       pages.push({ title: `Step ${n}: ${s2.title}`, image: await pic(s2.parts, { fade: (p) => p.piece === "container" || (n > 1 && newest.length < s2.parts.length && !newest.includes(p)) }), imageH: 360, blocks: s2.text.map((x, i) => ({ n: i + 1, text: x })) });
     }
     pages[pages.length - 1].blocks.push({ h: "Done!" }, { p: tree ? "Ready for the table: paint or flock the base to match your scenery." : st.wreath ? "Hang it up by its loop." : "Enjoy your flowers: they never wilt." });
-    return instructionsPDF({ title: t + " - assembly instructions", pages, footer: `${t} - JumpStart 3D Flower Studio - Created with Vibe Coding Assistance` });
+    return instructionsPDF({ title: t + " - assembly instructions", pages, footer: `${t} - Partwise CAD Flower Studio - Created with Vibe Coding Assistance` });
   }
   async function savePDF() {
     try { say("Drawing the assembly instructions…"); const b = await instructions(), nm = fileName(title()) + " - assembly instructions.pdf"; st.lastPDF = b.length; if (app.projects && app.projects.saveModel) await app.projects.saveModel(nm, b); say(`Saved ${nm}.`); }

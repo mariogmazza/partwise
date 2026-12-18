@@ -1,4 +1,4 @@
-// jumpstart-3d: the shape library's tile pictures, loaded on first use.
+// the shape library's tile pictures, loaded on first use.
 // kitthumbs.js (the JumpStart original 3.0.8.5) is one WebP sheet as a data URI, about 195 KB
 // gzipped, so it is not part of startup: the first time the strip shows a tile that has a picture,
 // loadThumbs() imports it once (one shared promise; a failure is not retried, the drawn fallback

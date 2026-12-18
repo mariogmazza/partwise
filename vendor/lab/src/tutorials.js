@@ -12,12 +12,12 @@ import { LAMP_TUTORIALS } from "./tutorial_lamps.js";
 import { PROJECT_TUTORIALS } from "./tutorial_projects.js";
 import { TOOL_TUTORIALS } from "./tutorial_tools.js";
 import { MARBLE_TUTORIALS } from "./tutorial_marble.js";
-import { PIECES as MARBLE_PIECES, starterRun } from "./marbleconfig.js"; // jumpstart-3d: the studio itself loads on first open
+import { PIECES as MARBLE_PIECES, starterRun } from "./marbleconfig.js"; // the studio itself loads on first open
 import { landArrays, GROUND, PLANTS } from "./archland.js";
-// jumpstart-3d: register community lessons without changing the author's data.
+// register community lessons without changing the author's data.
 import { COMMUNITY_TUTORIALS } from "./tutorial_data_community.js";
 const TUTORIALS = [...BASE_TUTORIALS, ...MORE, ...PRO_TUTORIALS, ...LAMP_TUTORIALS, ...PROJECT_TUTORIALS, ...ARCH_TUTORIALS, ...CHISEL_TUTORIALS, ...TOOL_TUTORIALS, ...MARBLE_TUTORIALS, ...COMMUNITY_TUTORIALS];
-import { store, resolveNode, bodyKey } from "./store.js"; // jumpstart-3d: read already-built volumes without asking the kernel to build
+import { store, resolveNode, bodyKey } from "./store.js"; // read already-built volumes without asking the kernel to build
 import { el } from "./util.js";
 import { ICON } from "./icons.js";
 import { animSVG, animFor } from "./tutorial_anims.js";
@@ -53,11 +53,11 @@ export function initTutorials(app) {
       return { min: b.min, max: b.max, center: b.getCenter(new THREE.Vector3()), size: b.getSize(new THREE.Vector3()) };
     },
     groups: () => T.bodies().filter((b) => b.node.t === "group"),
-    volume: (id) => { const v = app.scene.views.get(id); return v && v.data && !v.pending ? v.data.volume : null; }, // jumpstart-3d: a lesson check can ask how much material a body has left (browser test F7)
+    volume: (id) => { const v = app.scene.views.get(id); return v && v.data && !v.pending ? v.data.volume : null; }, // a lesson check can ask how much material a body has left (browser test F7)
     childKinds(g) { const out = []; walk(g.node, (n) => { if (n.t === "prim") out.push(n.kind); }); return out; },
     countHoles(g) { let n = 0; const go = (node) => { for (const c of node.children || []) { if (c.hole) n++; go(c.node); } }; go(g.node); return n; },
     hasHole: (g) => T.countHoles(g) > 0,
-    // jumpstart-3d: a hole counts only when it removes enough material; reuse existing meshes, never build geometry
+    // a hole counts only when it removes enough material; reuse existing meshes, never build geometry
     cuts(g) {
       const volume = T.volume(g.id);
       if (!T.hasHole(g) || !Number.isFinite(volume)) return false;
@@ -238,7 +238,7 @@ export function initTutorials(app) {
     exported: (ext) => !!cur && cur.exported.has(ext),
     // the Marble Run Maker
     mr: () => (app.marble && app.marble.active ? app.marble._ui() : null),
-    // jumpstart-3d: the saved run may come from any file, so every list is checked before use
+    // the saved run may come from any file, so every list is checked before use
     mrRun: () => {
       const r = (T.mr() && T.mr().run) || store.doc.marbleRun, list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object").map((x) => (x.text == null || typeof x.text === "string" ? x : { ...x, text: String(x.text) })) : []);
       const base = { printer: "a1", lanes: 1, maxLen: 0, pieces: [], signs: [], decor: [], marbles: [] }; // no run yet: the starting printer, so "Pick your printer" waits
@@ -260,15 +260,15 @@ export function initTutorials(app) {
     mrPrinter: () => T.mrRun().printer,
     mrMaxLen: () => T.mrRun().maxLen || 0,
     mrCuts: () => { const u = T.mr(); return u ? [...u.lay.cuts.values()].filter((c) => c.secs).length : 0; },
-    mrProblems: () => { const u = T.mr(); return u ? u.lay.problems.length : -1; }, // jumpstart-3d: -1 with the studio closed, so "no problems" is not true before you look
+    mrProblems: () => { const u = T.mr(); return u ? u.lay.problems.length : -1; }, // -1 with the studio closed, so "no problems" is not true before you look
     mrSent: () => T.bodies().some((b) => b.marble),
-    mrMoved: (id) => { const u = T.mr(); return !!u && !!u.moved && u.moved.has(id); }, // jumpstart-3d: really moved, not just placed on the floor
+    mrMoved: (id) => { const u = T.mr(); return !!u && !!u.moved && u.moved.has(id); }, // really moved, not just placed on the floor
     mrPicked: () => { const u = T.mr(); return !!u && !!u.sel; },
     mrViewMoved: () => { const u = T.mr(); return !!u && (Math.abs(u.view.az + Math.PI * 0.62) > 0.3 || Math.abs(u.view.el - 0.62) > 0.2); },
     mrRoot: () => T.mrRun().pieces.find((q) => !q.parent) || {},
     mrRootTurned: () => Math.abs(T.mrRoot().h || 0) > 0.01,
     mrRootMoved: () => Math.abs(T.mrRoot().x || 0) > 0.01 || Math.abs(T.mrRoot().y || 0) > 0.01,
-    mrLift: () => { const v = Number(T.mrRun().lift); return Number.isFinite(v) ? Math.min(400, Math.max(0, v)) : 0; }, // jumpstart-3d: a closed studio reads the saved run as it is in the file, so keep it to marbleguard.js's 0..400
+    mrLift: () => { const v = Number(T.mrRun().lift); return Number.isFinite(v) ? Math.min(400, Math.max(0, v)) : 0; }, // a closed studio reads the saved run as it is in the file, so keep it to marbleguard.js's 0..400
     mrSpeed: () => { const u = T.mr(); return u ? u.speed : 0; },
     mrFollow: () => { const u = T.mr(); return !!u && u.follow; },
     mrPausedOnce: () => { const u = T.mr(); return !!u && !!u.wasPaused; },
@@ -308,7 +308,7 @@ export function initTutorials(app) {
         }
         return;
       }
-      const items = TUTORIALS.filter((t) => t.mode === m).sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]); // jumpstart-3d: a lesson marked first (c-first-print, the short first project) leads its list
+      const items = TUTORIALS.filter((t) => t.mode === m).sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]); // a lesson marked first (c-first-print, the short first project) leads its list
       for (const t of items) {
         const prog = lsGet("p." + t.id);
         const doneN = prog && prog.done ? prog.done.length : 0;
@@ -319,13 +319,13 @@ export function initTutorials(app) {
           el("p", {}, t.blurb),
           el("div", { class: "tut-learn" }, "You'll use: " + t.learn.join(", ")),
           doneN ? el("div", { class: "tut-prog" }, doneN >= t.steps.length ? "✓ Finished before" : `${doneN} of ${t.steps.length} steps done`) : null,
-          t.minWidth && innerWidth < t.minWidth ? el("div", { class: "tut-narrow" }, "Some buttons in this lesson are hidden on a screen this narrow: turn your device sideways or use a computer.") : null)); // jumpstart-3d: phone tutorials
+          t.minWidth && innerWidth < t.minWidth ? el("div", { class: "tut-narrow" }, "Some buttons in this lesson are hidden on a screen this narrow: turn your device sideways or use a computer.") : null)); // phone tutorials
       }
     };
     for (const [m, label] of [["beginner", "Beginner"], ["advanced", "Advanced"], ["chisel", "Chisel"], ["arch", "Architect"], ["marble", "Marble Run"], ["mechlab", "MechLab"]]) tabs.append(el("button", { "data-m": m, id: "tut-tab-" + m, onclick: () => show(m) }, label));
     const modal = el("div", { class: "modal tut-modal", role: "dialog", "aria-label": "Tutorials" },
       el("header", {}, el("h2", {}, "Tutorials"),
-        el("button", { class: "btn tut-academy", id: "tut-academy", title: "JumpStart Academy: your profile, your grade's course, XP and QR codes for your teacher", onclick: () => { back.remove(); app.academy.open(); } }, app.academy && app.academy.profile() ? `🎓 Academy · ${app.academy.profile().avatar} ${app.academy.profile().first}` : "🎓 Academy"),
+        el("button", { class: "btn tut-academy", id: "tut-academy", title: "Partwise Academy: your profile, your grade's course, XP and QR codes for your teacher", onclick: () => { back.remove(); app.academy.open(); } }, app.academy && app.academy.profile() ? `🎓 Academy · ${app.academy.profile().avatar} ${app.academy.profile().first}` : "🎓 Academy"),
         el("button", { class: "xbtn", "aria-label": "Close", html: ICON.close, onclick: () => back.remove() })),
       el("div", { class: "mbody" },
         el("p", { class: "tut-intro" }, "Pick a project. Each one walks you through real tools to make a real, printable item. The short ones take 5-10 minutes and the bigger projects 10-15. The largest Advanced and Expert projects make several parts with many tools and take 18-28 minutes."),
@@ -335,7 +335,7 @@ export function initTutorials(app) {
           el("b", {}, "Finish each one with Download plan "), "(PNG, JPEG or PDF) to keep it or hand it in."),
         tabs, list));
     back.append(modal);
-    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back.remove(); } }); // jumpstart-3d: closing the dialog must not change the selection or sketch tool
+    back.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back.remove(); } }); // closing the dialog must not change the selection or sketch tool
     document.body.append(back);
     show(want);
     modal.querySelector(".xbtn").focus();
@@ -346,7 +346,7 @@ export function initTutorials(app) {
     const tut = TUTORIALS.find((t) => t.id === id);
     if (!tut) return;
     close(true);
-    app.onLessonStart && app.onLessonStart(tut); // jumpstart-3d: Simple mode. a lesson that points at top-bar buttons Simple moved into More runs in Original
+    app.onLessonStart && app.onLessonStart(tut); // Simple mode. a lesson that points at top-bar buttons Simple moved into More runs in Original
     const prog = resume ? lsGet("p." + id) : null;
     if (tut.mode === "plan") {
       // Floor Planner projects happen in the planner (in Architect); the design isn't touched
@@ -370,7 +370,7 @@ export function initTutorials(app) {
     }
     // Chisel tutorials use the Easy tools
     if (tut.mode === "chisel" && app.chisel && app.chisel.setLevel) setTimeout(() => { try { app.chisel.setLevel("easy"); } catch (e) {} }, 600);
-    cur = { tut, i: prog ? Math.min(prog.i || 0, tut.steps.length - 1) : 0, done: new Set(prog ? prog.done || [] : []), verified: new Set(prog && Array.isArray(prog.verified) ? prog.verified : []), startVer: app.projects.version(), exported: new Set() }; // jumpstart-3d: saved progress is only trusted as a list
+    cur = { tut, i: prog ? Math.min(prog.i || 0, tut.steps.length - 1) : 0, done: new Set(prog ? prog.done || [] : []), verified: new Set(prog && Array.isArray(prog.verified) ? prog.verified : []), startVer: app.projects.version(), exported: new Set() }; // saved progress is only trusted as a list
     lsSet("active", { id, doc: store.doc.id });
     buildPanel();
     render();
@@ -382,11 +382,11 @@ export function initTutorials(app) {
   function close(quiet) {
     clearInterval(timer);
     hideSpot();
-    document.body.classList.remove("tut-docname"); // jumpstart-3d: restore the compact phone top bar when a lesson closes
+    document.body.classList.remove("tut-docname"); // restore the compact phone top bar when a lesson closes
     if (panel) panel.remove();
     panel = null;
     if (cur && !quiet) lsSet("active", null);
-    if (cur) app.onLessonEnd && app.onLessonEnd(); // jumpstart-3d: Simple mode. back to Simple after a lesson that ran in Original
+    if (cur) app.onLessonEnd && app.onLessonEnd(); // Simple mode. back to Simple after a lesson that ran in Original
     cur = null;
   }
   // ticks the current step (and any earlier ones) off when the design shows they're done
@@ -419,7 +419,7 @@ export function initTutorials(app) {
     const vpR = document.getElementById("viewport").getBoundingClientRect();
     const small = innerWidth < 700;
     panel.style.left = (small ? 8 : Math.max(8, vpR.left + 10)) + "px";
-    // jumpstart-3d: a phone panel is 470 px tall at most (it was 330: the first step did not fit)
+    // a phone panel is 470 px tall at most (it was 330: the first step did not fit)
     panel.style.top = (small ? Math.max(60, innerHeight - 470) : Math.max(56, vpR.top + 10)) + "px";
     // Floor Planner projects: over the right side of its drawing area, clear of its toolbar,
     // its left menus and its Blueprint List
@@ -473,11 +473,11 @@ export function initTutorials(app) {
     requestAnimationFrame(fit);
     requestAnimationFrame(() => requestAnimationFrame(dodgeStep));
     const { tut, i } = cur, step = tut.steps[i], n = tut.steps.length;
-    // jumpstart-3d: reveal the phone design name before the current step's target is measured
+    // reveal the phone design name before the current step's target is measured
     document.body.classList.toggle("tut-docname", !!(step.show?.sel && document.getElementById("docname")?.matches(step.show.sel)));
     const doneN = cur.done.size, isDone = cur.done.has(i);
     panel.classList.toggle("mini", !!cur.mini);
-    // jumpstart-3d: on a phone the small panel sits at the top of the 3D view, clear of the shapes in the middle that the step asks you to tap; Show me may have moved the small panel off its target (cur.dodgeTop); the open panel goes back where it was
+    // on a phone the small panel sits at the top of the 3D view, clear of the shapes in the middle that the step asks you to tap; Show me may have moved the small panel off its target (cur.dodgeTop); the open panel goes back where it was
     if (cur.mini && (innerWidth < 700 || cur.dodgeTop != null)) { if (cur.openTop == null) cur.openTop = panel.style.top; panel.style.top = (cur.dodgeTop ?? document.getElementById("viewport").getBoundingClientRect().top + 6) + "px"; }
     else if (cur.openTop != null) { panel.style.top = cur.openTop; cur.openTop = null; cur.dodgeTop = null; } // also when the phone is turned wide while the panel is small
     panel.innerHTML = "";
@@ -498,7 +498,7 @@ export function initTutorials(app) {
       el("span", {}, el("small", {}, "Tool"), el("b", {}, step.tool)),
       step.show ? el("button", { class: "btn tut-show", id: "tut-show", onclick: () => showMe(true) }, "Show me") : null);
     // a little looping animation of the step (like an animated GIF)
-    const an = animFor(step), animPref = lsGet("animOff"), animOff = animPref === null ? innerWidth < 700 : !!animPref; // jumpstart-3d: a phone starts with the animation hidden (it took half the panel); the button still shows it
+    const an = animFor(step), animPref = lsGet("animOff"), animOff = animPref === null ? innerWidth < 700 : !!animPref; // a phone starts with the animation hidden (it took half the panel); the button still shows it
     let anim = null;
     if (an) {
       const svg = animOff ? null : animSVG(an);
@@ -515,7 +515,7 @@ export function initTutorials(app) {
       anim,
       el("div", { class: "tut-sub" }, "How"),
       el("ol", { class: "tut-how" }, ...step.how.map((h) => el("li", { html: h }))),
-      step.when ? el("div", { class: "tut-when" }, el("b", {}, "When to use it: "), step.when) : null, // jumpstart-3d: no empty label
+      step.when ? el("div", { class: "tut-when" }, el("b", {}, "When to use it: "), step.when) : null, // no empty label
       step.tip ? el("div", { class: "tut-tip" }, el("b", {}, "Tip: "), step.tip) : null);
     // naming helper: quick boxes that fill in "Last, First, Item" (also handy on phones)
     if (step.show && step.show.name) {
@@ -539,9 +539,9 @@ export function initTutorials(app) {
       el("button", { class: "btn", id: "tut-back", disabled: i === 0, onclick: () => go(i - 1) }, "← Back"),
       el("label", { class: "check tut-mark" }, el("input", { type: "checkbox", id: "tut-check", checked: isDone, onchange: (e) => { if (e.target.checked) cur.done.add(i); else cur.done.delete(i); save(); render(); } }), "I did this"),
       i < n - 1
-        ? el("button", { class: "btn primary" + (isDone ? " ready" : ""), id: "tut-next", onclick: () => { /* jumpstart-3d: a strict step only moves on once its check passes (F7); "I did this" overrides */ if (step.strict && !cur.done.has(i) && !passes(step)) { app.toast(step.strict, "err"); return; } cur.done.add(i); go(i + 1); } }, "Next →")
+        ? el("button", { class: "btn primary" + (isDone ? " ready" : ""), id: "tut-next", onclick: () => { /* a strict step only moves on once its check passes (F7); "I did this" overrides */ if (step.strict && !cur.done.has(i) && !passes(step)) { app.toast(step.strict, "err"); return; } cur.done.add(i); go(i + 1); } }, "Next →")
         : el("button", { class: "btn primary" + (isDone ? " ready" : ""), id: "tut-next", onclick: () => finish() }, "Finish ✓")));
-    if (app.academy && app.academy.profile() && tut.mode !== "plan") panel.append(el("button", { class: "btn tut-acheck", id: "tut-acheck", title: "JumpStart Academy: check your design against every step of this tutorial", onclick: () => checkWork() }, "🎓 Check my work"));
+    if (app.academy && app.academy.profile() && tut.mode !== "plan") panel.append(el("button", { class: "btn tut-acheck", id: "tut-acheck", title: "Partwise Academy: check your design against every step of this tutorial", onclick: () => checkWork() }, "🎓 Check my work"));
     // the checklist of every step
     const list = el("ol", { class: "tut-list", id: "tut-list" });
     tut.steps.forEach((s, k) => list.append(el("li", { class: (k === i ? "cur " : "") + (cur.done.has(k) ? "done" : "") },
@@ -552,13 +552,13 @@ export function initTutorials(app) {
   // Every step with a check is checked again now, on the design as it is. Some checks are about
   // something the student did (saving, exporting, testing, a window being open) rather than the
   // design itself: those count if the app saw them happen during the tutorial.
-  const STATE_T = new Set("near doc bodies nameOk prim box groups childKinds countHoles hasHole countMods hasMod hasCombine sketches sketchCircle sketchLines sketchOn sketchRect feat extrudeMod turned planes arch archLevel archWalls archBox archRect archRaised archOpens archPreset archInside archOpenAt archRoof archRoofs archSlab archLand archLandArr archLandRange archLandWater archPainted archPlants archFloorRaised archFinished archUnitsPicked mrRun mrHas mrLanes mrMarbles mrUnder mrSigns mrSign mrDecor mrPrinter mrMaxLen mrSent mrRoot mrRootTurned mrRootMoved mrLift volume cuts".split(" ")); // jumpstart-3d: our volume and cuts (a hole really removes material) check the design itself
+  const STATE_T = new Set("near doc bodies nameOk prim box groups childKinds countHoles hasHole countMods hasMod hasCombine sketches sketchCircle sketchLines sketchOn sketchRect feat extrudeMod turned planes arch archLevel archWalls archBox archRect archRaised archOpens archPreset archInside archOpenAt archRoof archRoofs archSlab archLand archLandArr archLandRange archLandWater archPainted archPlants archFloorRaised archFinished archUnitsPicked mrRun mrHas mrLanes mrMarbles mrUnder mrSigns mrSign mrDecor mrPrinter mrMaxLen mrSent mrRoot mrRootTurned mrRootMoved mrLift volume cuts".split(" ")); // our volume and cuts (a hole really removes material) check the design itself
   const kindOf = (step) => {
     if (!step.check) return "manual";
     const names = [...String(step.check).matchAll(/\.\s*([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]).filter((n) => n in T);
     return names.some((n) => !STATE_T.has(n)) ? "process" : "state";
   };
-  const plain = (h) => { const d = document.createElement("template"); d.innerHTML = h || ""; return d.content.textContent.trim(); }; // jumpstart-3d: a template parses inertly (no image loads or handlers), so step text never runs
+  const plain = (h) => { const d = document.createElement("template"); d.innerHTML = h || ""; return d.content.textContent.trim(); }; // a template parses inertly (no image loads or handlers), so step text never runs
   // A step passes if the design shows it now, or the app saw it done while the student worked
   // (later steps, like grouping, change how earlier parts look). The last step that checks the
   // design itself (usually the finished, grouped item) must pass now: if it doesn't, the design
@@ -610,27 +610,27 @@ export function initTutorials(app) {
       if (!app.floorplan || !app.floorplan.isOpen) return show.sel ? document.querySelector(show.sel) : document.querySelector("#ar-floorplanner");
       return app.floorplan.el(show.fp);
     }
-    // jumpstart-3d: below 801 px the top bar hides the name box, so the name step points at the lesson's own quick name boxes
+    // below 801 px the top bar hides the name box, so the name step points at the lesson's own quick name boxes
     if (show.name && panel) { const d = document.querySelector(show.sel); if (!d || !d.getClientRects().length) return panel.querySelector("#tut-last"); }
-    if (show.tile && app.face === "simple") app.simple?.revealBottom(); // jumpstart-3d: reveal a collapsed dock before pointing to a tile
+    if (show.tile && app.face === "simple") app.simple?.revealBottom(); // reveal a collapsed dock before pointing to a tile
     if (show.tile) return app.beginner && app.beginner.showTile ? app.beginner.showTile(show.tile, !!show.hole) : null;
     if (show.ch) {
       // inside Chisel's frame: the first of the selectors that is showing there
       if (app.mode !== "chisel" || !app.chisel) return null;
-      for (const s of show.ch.split(",").map((x) => x.trim())) { const e = app.chisel.el(s); if (e && e.getClientRects().length) { const d = e.ownerDocument; if (!d.getElementById("tut-spot-css")) { const st = d.createElement("style"); st.id = "tut-spot-css"; st.textContent = ".tut-spot{outline:3px solid #f2a65a!important;outline-offset:2px;border-radius:8px;animation:tutpulse 1.2s ease-in-out infinite}@keyframes tutpulse{50%{outline-color:rgba(242,166,90,.35)}}"; d.head.append(st); } try { const pn = e.closest("#panel"), dr = d.getElementById("panel"), tg = d.getElementById("panelToggle"); if (tg && tg.getClientRects().length) { if (dr && !!pn !== dr.classList.contains("open") && (pn || !e.closest("#top"))) { tg.click(); const tr = dr.style.transition; dr.style.transition = "none"; void dr.offsetWidth; dr.style.transition = tr; } e.scrollIntoView({ block: "nearest", inline: "center" }); } } catch (x) {} /* jumpstart-3d: on a phone Chisel's side panel is a drawer (the Panel button) with scrolling lists: open it (or close it when the target is not in it, as the animator's timeline) and bring the target into view before the pop-up points at it; the slide-in is skipped so the target is measured where it ends up */ return e; } }
+      for (const s of show.ch.split(",").map((x) => x.trim())) { const e = app.chisel.el(s); if (e && e.getClientRects().length) { const d = e.ownerDocument; if (!d.getElementById("tut-spot-css")) { const st = d.createElement("style"); st.id = "tut-spot-css"; st.textContent = ".tut-spot{outline:3px solid #f2a65a!important;outline-offset:2px;border-radius:8px;animation:tutpulse 1.2s ease-in-out infinite}@keyframes tutpulse{50%{outline-color:rgba(242,166,90,.35)}}"; d.head.append(st); } try { const pn = e.closest("#panel"), dr = d.getElementById("panel"), tg = d.getElementById("panelToggle"); if (tg && tg.getClientRects().length) { if (dr && !!pn !== dr.classList.contains("open") && (pn || !e.closest("#top"))) { tg.click(); const tr = dr.style.transition; dr.style.transition = "none"; void dr.offsetWidth; dr.style.transition = tr; } e.scrollIntoView({ block: "nearest", inline: "center" }); } } catch (x) {} /* on a phone Chisel's side panel is a drawer (the Panel button) with scrolling lists: open it (or close it when the target is not in it, as the animator's timeline) and bring the target into view before the pop-up points at it; the slide-in is skipped so the target is measured where it ends up */ return e; } }
       return null;
     }
     for (const s of (show.sel || "").split(",").map((x) => x.trim()).filter(Boolean)) {
       const e = document.querySelector(s);
-      if (app.face === "simple") app.simple?.reveal(e); // jumpstart-3d: reveal the target before measuring it
+      if (app.face === "simple") app.simple?.reveal(e); // reveal the target before measuring it
       if (e && e.getClientRects().length) return e;
-      // jumpstart-3d: Simple mode redirects hidden ribbon targets to their proxies or menu buttons
+      // Simple mode redirects hidden ribbon targets to their proxies or menu buttons
       if (app.face === "simple") { const id = e ? e.id : (/^#([\w-]+)$/.exec(s) || [])[1]; const p = id && app.simple?.proxyFor(id); if (p) return p; }
       // in a closed Beginner toolbar menu: point at the menu's button
       const m = e && e.closest(".bb-menu"), t = m && document.getElementById(m.id.replace(/-menu$/, ""));
       if (t && t.getClientRects().length) return t;
     }
-    // jumpstart-3d: a list of menu buttons, the first one on screen (the same lesson starts in Beginner or Advanced)
+    // a list of menu buttons, the first one on screen (the same lesson starts in Beginner or Advanced)
     for (const s of (show.via || "").split(",").map((x) => x.trim()).filter(Boolean)) { const v = document.querySelector(s); if (v && v.getClientRects().length) return v; }
     return null;
   }
@@ -647,13 +647,13 @@ export function initTutorials(app) {
     hideSpot();
     if (!step.show) return;
     const t = target(step.show);
-    if (!t) { if (loud) app.toast(cur.tut.minWidth && innerWidth < cur.tut.minWidth && step.show.sel && step.show.sel.split(",").every((q) => { const e = document.querySelector(q.trim()); return e && !e.getClientRects().length; }) ? "This button is hidden on a screen this narrow. Turn your device sideways, or tick “I did this” and go on." /* jumpstart-3d: lessons that need a wider screen (phone tutorials): only when every button the step names exists but is hidden by the narrow layout */ : step.show.via ? "Find it in the toolbar menus." : cur.tut.mode === "beginner" && app.mode !== "beginner" ? "Switch to Beginner mode to see this." : "It appears when the step before is done."); return; }
+    if (!t) { if (loud) app.toast(cur.tut.minWidth && innerWidth < cur.tut.minWidth && step.show.sel && step.show.sel.split(",").every((q) => { const e = document.querySelector(q.trim()); return e && !e.getClientRects().length; }) ? "This button is hidden on a screen this narrow. Turn your device sideways, or tick “I did this” and go on." /* lessons that need a wider screen (phone tutorials): only when every button the step names exists but is hidden by the narrow layout */ : step.show.via ? "Find it in the toolbar menus." : cur.tut.mode === "beginner" && app.mode !== "beginner" ? "Switch to Beginner mode to see this." : "It appears when the step before is done."); return; }
     dodge(t);
     spot = t;
     t.classList.add("tut-spot");
-    { // jumpstart-3d: our phone and scrolling help (targets inside Chisel's frame are measured in page coordinates below)
-      try { if (t.closest(".bbar, #ribbon, .menu, #simple-more, #simple-shapes")) t.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} // jumpstart-3d: a toolbar button past the right edge (Beginner has a CosForge button now), or an item low in an open menu that scrolls on a phone (Code CAD in Open/Export) or in Simple's More panel (Laser cut file), scrolls into view before the pop-up points at it
-      // jumpstart-3d: phone and tablet lessons: a target inside a box that scrolls (the right panel's fields, the lesson's own name boxes) is scrolled into that box's view, and Show me never points at something the lesson panel covers
+    { // our phone and scrolling help (targets inside Chisel's frame are measured in page coordinates below)
+      try { if (t.closest(".bbar, #ribbon, .menu, #simple-more, #simple-shapes")) t.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} // a toolbar button past the right edge (Beginner has a CosForge button now), or an item low in an open menu that scrolls on a phone (Code CAD in Open/Export) or in Simple's More panel (Laser cut file), scrolls into view before the pop-up points at it
+      // phone and tablet lessons: a target inside a box that scrolls (the right panel's fields, the lesson's own name boxes) is scrolled into that box's view, and Show me never points at something the lesson panel covers
       const box = t.closest("#tut-panel, .float .body");
       if (box && (loud || box.id !== "tut-panel")) { const b = box.getBoundingClientRect(), q = t.getBoundingClientRect(); if (q.top < b.top || q.bottom > b.bottom) box.scrollTop += q.top - b.top - Math.max(0, (b.height - q.height) / 2); }
       const covered = () => { const q = t.getBoundingClientRect(), f = t.ownerDocument !== document && app.chisel && app.chisel.frameRect && app.chisel.frameRect(), hit = document.elementFromPoint(q.left + (f ? f.left : 0) + q.width / 2, q.top + (f ? f.top : 0) + q.height / 2); return !!hit && !panel.contains(t) && panel.contains(hit); };
@@ -661,7 +661,7 @@ export function initTutorials(app) {
         if (!loud) { hideSpot(); return; } // the automatic pointer at a new step has nothing to show under the open panel
         cur.mini = true; render(); // Show me makes the panel small; on a phone render() moves it to the top of the 3D view
         if (covered()) { // still covered (the small panel at the top left of a tablet): move it to the other half of the 3D view
-          const vp = document.getElementById("viewport").getBoundingClientRect(), r = t.getBoundingClientRect(), fr = t.ownerDocument !== document && app.chisel && app.chisel.frameRect && app.chisel.frameRect(), q = { top: r.top + (fr ? fr.top : 0), height: r.height }, h = panel.getBoundingClientRect().height; // jumpstart-3d: a target inside Chisel's frame is measured in page coordinates
+          const vp = document.getElementById("viewport").getBoundingClientRect(), r = t.getBoundingClientRect(), fr = t.ownerDocument !== document && app.chisel && app.chisel.frameRect && app.chisel.frameRect(), q = { top: r.top + (fr ? fr.top : 0), height: r.height }, h = panel.getBoundingClientRect().height; // a target inside Chisel's frame is measured in page coordinates
           const st = document.querySelector(".status"), dk = document.getElementById("shapes");
           let bottom = (st ? st.getBoundingClientRect().top : innerHeight) - 6;
           if (dk && !dk.hidden && dk.getClientRects().length && dk.getBoundingClientRect().height > 20) bottom = Math.min(bottom, dk.getBoundingClientRect().top - 6);
@@ -673,18 +673,18 @@ export function initTutorials(app) {
     // end jumpstart-3d
     let r = t.getBoundingClientRect();
     if (t.ownerDocument !== document && app.chisel && app.chisel.frameRect) { const f = app.chisel.frameRect(); if (f) r = { left: r.left + f.left, right: r.right + f.left, top: r.top + f.top, bottom: r.bottom + f.top, width: r.width, height: r.height, x: r.x + f.left, y: r.y + f.top }; }
-    const via = (step.show.via && t.matches(step.show.via)) || t.classList.contains("bb-dd") || (app.face === "simple" && (t.id === "sr-more" || t.id === "sr-shapes")); // jumpstart-3d: Simple mode menu buttons act as tutorial vias
+    const via = (step.show.via && t.matches(step.show.via)) || t.classList.contains("bb-dd") || (app.face === "simple" && (t.id === "sr-more" || t.id === "sr-shapes")); // Simple mode menu buttons act as tutorial vias
     bubble = el("div", { class: "tut-bubble", id: "tut-bubble", role: "status" },
-      el("b", {}, step.tool), el("span", {}, via ? (t.matches(".panel-toggle") ? "Open this panel, then tap Show me again." : "Open this menu, then pick it from the list.") : step.show.name ? (t.id === "tut-last" ? "Type your name in these boxes, then tap Use this name." : "Click here and type your name.") : bubbleText(step))); // jumpstart-3d: the Browser panel and the quick name boxes (phone tutorials)
+      el("b", {}, step.tool), el("span", {}, via ? (t.matches(".panel-toggle") ? "Open this panel, then tap Show me again." : "Open this menu, then pick it from the list.") : step.show.name ? (t.id === "tut-last" ? "Type your name in these boxes, then tap Use this name." : "Click here and type your name.") : bubbleText(step))); // the Browser panel and the quick name boxes (phone tutorials)
     document.body.append(bubble);
     // below the target when there's room, otherwise above
-    const bw = Math.min(260, innerWidth - 40 /* jumpstart-3d: room for the box's 24 px of padding, so it fits a screen under 276 px too */), below = r.bottom + 120 < innerHeight;
+    const bw = Math.min(260, innerWidth - 40 /* room for the box's 24 px of padding, so it fits a screen under 276 px too */), below = r.bottom + 120 < innerHeight;
     bubble.style.width = bw + "px";
-    bubble.style.left = Math.max(8, Math.min(innerWidth - bw - 32 /* jumpstart-3d: the box is bw + 24 px of padding wide, so on a phone its right edge ran 16 px off the screen */, r.left + r.width / 2 - bw / 2)) + "px";
+    bubble.style.left = Math.max(8, Math.min(innerWidth - bw - 32 /* the box is bw + 24 px of padding wide, so on a phone its right edge ran 16 px off the screen */, r.left + r.width / 2 - bw / 2)) + "px";
     bubble.style.top = (below ? r.bottom + 12 : Math.max(8, r.top - 12 - 70)) + "px";
     bubble.classList.add(below ? "below" : "above");
     bubble.style.setProperty("--ax", Math.max(14, Math.min(bw - 14, r.left + r.width / 2 - parseFloat(bubble.style.left))) + "px");
-    // jumpstart-3d: on a phone the automatic pointer's pop-up must not sit on the open lesson's text; the outline stays
+    // on a phone the automatic pointer's pop-up must not sit on the open lesson's text; the outline stays
     if (!loud && innerWidth < 700 && !cur.mini) { const a = bubble.getBoundingClientRect(), p = panel.getBoundingClientRect(); if (a.bottom > p.top && a.top < p.bottom && a.right > p.left && a.left < p.right) { bubble.remove(); bubble = null; } }
     bubbleT = setTimeout(hideSpot, loud ? 6000 : 4500);
   }

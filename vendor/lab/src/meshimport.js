@@ -1,13 +1,13 @@
 // Reading mesh files for import (STL and 3MF): parse, repair (weld shared corners, drop
 // duplicates, make every triangle face outwards), simplify very dense meshes while keeping
 // their shape, and pack them for the geometry worker ("assets": see kernel.js).
-import { IS_IOS, IS_ANDROID, LOW_MEMORY } from "./util.js"; // jumpstart-3d: device import budget
+import { IS_IOS, IS_ANDROID, LOW_MEMORY } from "./util.js"; // device import budget
 import { inflate } from "./inflate.js";
-import { objPositions } from "./objimport.js"; // jumpstart-3d: OBJ import
+import { objPositions } from "./objimport.js"; // OBJ import
 
-// jumpstart-3d: imports still simplify to the CAD target until full-detail support is ready.
+// imports still simplify to the CAD target until full-detail support is ready.
 export const CAD_TRIANGLE_TARGET = 20_000;
-export const MESH_LIMIT = CAD_TRIANGLE_TARGET; // jumpstart-3d: his untouched carve.js and cosforge.js still import this name
+export const MESH_LIMIT = CAD_TRIANGLE_TARGET; // his untouched carve.js and cosforge.js still import this name
 export const FULL_DETAIL_IMPORT_LIMIT = IS_IOS || IS_ANDROID || LOW_MEMORY ? 300_000 : 1_500_000;
 
 // Count every placement, including repeated instances of the same mesh.
@@ -23,7 +23,7 @@ export function fitsFullDetailImport(placedTriangleCounts) {
 
 // ------------------------------------------------------------------ STL
 // raw triangle corners (9 numbers per triangle), in the file's units
-export function stlPositions(buffer, partInfo = null) { // jumpstart-3d: read the first named solid for Replace
+export function stlPositions(buffer, partInfo = null) { // read the first named solid for Replace
   const isBinary = (() => {
     if (buffer.byteLength < 84) return false;
     const n = new DataView(buffer).getUint32(80, true);
@@ -40,7 +40,7 @@ export function stlPositions(buffer, partInfo = null) { // jumpstart-3d: read th
     for (let i = 0; i < n; i++) { o += 12; for (let k = 0; k < 9; k++) { pos[i * 9 + k] = dv.getFloat32(o, true); o += 4; } o += 2; }
   } else {
     let text = new TextDecoder().decode(buffer);
-    // jumpstart-3d: binary STL has no part records. In ASCII STL, honour explicit solid blocks.
+    // binary STL has no part records. In ASCII STL, honour explicit solid blocks.
     if (partInfo) {
       const parts = text.match(/^\s*solid[^\r\n]*[\r\n]+[\s\S]*?^\s*endsolid[^\r\n]*/gim);
       if (parts?.length) {
@@ -155,7 +155,7 @@ function parseModelXML(text) {
 const UNIT_MM = { micron: 0.001, millimeter: 1, centimeter: 10, meter: 1000, inch: 25.4, foot: 304.8 };
 export const isZip = (u8) => u8.length > 4 && u8[0] === 0x50 && u8[1] === 0x4b && u8[2] === 3 && u8[3] === 4;
 // -> { pos (mm, 9 per triangle), unit (file's unit name), parts }
-export async function parse3MF(buf, firstPart = false) { // jumpstart-3d: Replace collects positions for the first part only
+export async function parse3MF(buf, firstPart = false) { // Replace collects positions for the first part only
   const z = readZip(buf);
   const dec = new TextDecoder();
   let root = "3D/3dmodel.model";
@@ -178,7 +178,7 @@ export async function parse3MF(buf, firstPart = false) { // jumpstart-3d: Replac
     const mdl = await getModel(path);
     const ob = mdl.objects.get(id);
     if (!ob || ob.type === "support" || ob.type === "other") return;
-    if (ob.mesh) parts++; // jumpstart-3d: count the remaining components without copying their triangles
+    if (ob.mesh) parts++; // count the remaining components without copying their triangles
     if (ob.mesh && (!firstPart || parts === 1)) {
       const { V, T: Tr } = ob.mesh;
       const nv = V.length / 3;
@@ -203,19 +203,19 @@ export async function parse3MF(buf, firstPart = false) { // jumpstart-3d: Replac
 
 // ------------------------------------------------------------------ any mesh file
 // -> { mesh, report, format, unitFromFile (true for 3MF: positions already in mm), parts }
-export async function readMeshFile(bytes, name = "", { firstPart = false } = {}) { // jumpstart-3d: OBJ dispatch and Replace
+export async function readMeshFile(bytes, name = "", { firstPart = false } = {}) { // OBJ dispatch and Replace
   const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-  // jumpstart-3d: OBJ uses the same repair and single-body mesh path as STL.
+  // OBJ uses the same repair and single-body mesh path as STL.
   if (/\.obj$/i.test(name)) {
     const { mesh, report } = repairMesh(objPositions(buf));
     return { mesh, report, format: "OBJ", unitFromFile: null, parts: 1 };
   }
   if (isZip(bytes)) {
-    const r = await parse3MF(buf, firstPart); // jumpstart-3d: Replace
+    const r = await parse3MF(buf, firstPart); // Replace
     const { mesh, report } = repairMesh(r.pos);
     return { mesh, report, format: "3MF", unitFromFile: r.unit, parts: r.parts };
   }
-  // jumpstart-3d: the STL reader can report the number of named solids for Replace.
+  // the STL reader can report the number of named solids for Replace.
   const partInfo = firstPart ? { count: 1 } : null;
   const { mesh, report } = repairMesh(stlPositions(buf, partInfo));
   return { mesh, report, format: "STL", unitFromFile: null, parts: partInfo?.count ?? 1 };
@@ -338,14 +338,14 @@ function fillHoles(V, I) {
   const Vout = Array.from(V), Iout = Array.from(I);
   const used = new Set();
   let filled = 0;
-  const holes = []; // jumpstart-3d: import repair. each closed hole's size, so the note says how much was added, not just "small"
+  const holes = []; // import repair. each closed hole's size, so the note says how much was added, not just "small"
   const measure = (loop) => {
     const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     for (const v of loop) for (let k = 0; k < 3; k++) { const x = V[v * 3 + k]; if (x < mn[k]) mn[k] = x; if (x > mx[k]) mx[k] = x; }
     const ext = [0, 1, 2].map((k) => mx[k] - mn[k]).sort((a, b) => b - a);
     return { w: ext[0], h: ext[1] };
   };
-  // jumpstart-3d: also use the triangle normals to check a flat four-sided opening before splitting it.
+  // also use the triangle normals to check a flat four-sided opening before splitting it.
   const triNormal = (a, b, c) => {
     const ux = Vout[b * 3] - Vout[a * 3], uy = Vout[b * 3 + 1] - Vout[a * 3 + 1], uz = Vout[b * 3 + 2] - Vout[a * 3 + 2];
     const vx = Vout[c * 3] - Vout[a * 3], vy = Vout[c * 3 + 1] - Vout[a * 3 + 1], vz = Vout[c * 3 + 2] - Vout[a * 3 + 2];
@@ -364,7 +364,7 @@ function fillHoles(V, I) {
     loop.forEach((v) => used.add(v));
     if (!ok || loop.length < 3) continue;
     if (loop.length === 3) { Iout.push(loop[0], loop[1], loop[2]); filled++; holes.push({ ...measure(loop), area: triArea(loop[0], loop[1], loop[2]) }); continue; }
-    // jumpstart-3d: two triangles cover a flat quad. Keep the fan if the diagonal already exists,
+    // two triangles cover a flat quad. Keep the fan if the diagonal already exists,
     // either half has no area, or their normals disagree about the plane or winding.
     if (loop.length === 4) {
       const [a, b, c, d] = loop;
@@ -420,7 +420,7 @@ export function repairMesh(pos) {
   };
 }
 
-// jumpstart-3d: import repair. what closing the holes added, in the file's own numbers (mm unless the user picks other units):
+// import repair. what closing the holes added, in the file's own numbers (mm unless the user picks other units):
 // "closed 1 opening, about 30 × 30 (900 square units)". Never "small": the size is measured, the user decides.
 export function holesText(rep, unit = "mm") {
   const n = rep && rep.filled;
@@ -431,7 +431,7 @@ export function holesText(rep, unit = "mm") {
   return `closed ${n} opening${n > 1 ? "s" : ""}${size} (${r(total)} ${sq} of surface added)`;
 }
 
-// jumpstart-3d: keep the import decision beside the repair report so it can run without the toast UI.
+// keep the import decision beside the repair report so it can run without the toast UI.
 export function importsAtOnce(mesh, info) {
   const rep = info.report || {};
   if (rep.open || rep.nonManifold || rep.filled) return false;
@@ -450,7 +450,7 @@ export function meshBounds({ V }) {
 // merge changes the shape least, so flat faces stay flat and sharp edges stay sharp.
 // Returns { mesh, err } where err is roughly the largest distance (in the mesh's units)
 // any part of the surface moved.
-export function simplify(mesh, limit = CAD_TRIANGLE_TARGET) { // jumpstart-3d: retain the CAD target
+export function simplify(mesh, limit = CAD_TRIANGLE_TARGET) { // retain the CAD target
   let nt = mesh.I.length / 3;
   if (nt <= limit) return { mesh, err: 0 };
   let pre = 0;

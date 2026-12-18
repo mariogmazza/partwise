@@ -7,19 +7,45 @@ import {
 } from "node:fs";
 const design = "vendor/studio/apps/web/.next-export";
 const extras = "vendor/lab/docs";
+// The studio's own user guide, logo and support pages belong to the project it
+// was built from and lead to other sites, so Partwise leaves them out.
+const guideDirectories = new Set(
+  [
+    ...readFileSync(
+      "vendor/studio/apps/web/src/lib/languages.ts",
+      "utf8",
+    ).matchAll(/guideDir: "([^"]+)"/g),
+  ].map((match) => match[1]),
+);
+const studioLeftOut = new Set([
+  "sw.js",
+  "manifest.webmanifest",
+  "store.php",
+  "index.html",
+  "robots.txt",
+  "sitemap.xml",
+  "logos.html",
+  "support.html",
+  "embed-notice.html",
+  "orca-shell.html",
+  "orca-shell-marker.png",
+  "favicon.ico",
+]);
+const studioAssetsLeftOut = new Set(["layerling", "support", "announcements"]);
 for (const name of readdirSync(design)) {
-  if (
-    [
-      "sw.js",
-      "manifest.webmanifest",
-      "store.php",
-      "index.html",
-      "robots.txt",
-      "sitemap.xml",
-    ].includes(name)
-  )
-    continue;
-  cpSync(design + "/" + name, "dist/" + name, { recursive: true });
+  if (studioLeftOut.has(name) || guideDirectories.has(name)) continue;
+  cpSync(design + "/" + name, "dist/" + name, {
+    recursive: true,
+    filter: (source) => {
+      const parts = source.replaceAll("\\", "/").split("/");
+      const at = parts.lastIndexOf("assets");
+      return !(
+        name === "assets" &&
+        at >= 0 &&
+        studioAssetsLeftOut.has(parts[at + 1])
+      );
+    },
+  });
 }
 for (const name of readdirSync(extras)) {
   if (["sw.js", "manifest.webmanifest"].includes(name)) continue;

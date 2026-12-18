@@ -12,7 +12,7 @@
 // project's id. Export notebook / Import notebook move it to another computer.
 import { el, uid, makeZip } from "./util.js";
 import { store } from "./store.js";
-import { cleanNotebookEntries } from "./notebookguard.js"; // jumpstart-3d: guard saved and imported notebook media
+import { cleanNotebookEntries } from "./notebookguard.js"; // guard saved and imported notebook media
 
 const DB = "jumpstart3d-notebooks", OS = "nb";
 function idb() {
@@ -138,7 +138,7 @@ function picturesPDF(pages, title) {
     else { const d = o.dict === "<<" ? `<< /Length ${o.data.length} >>` : `${o.dict} /Length ${o.data.length} >>`; b = [enc.encode(`${i + 1} 0 obj\n${d}\nstream\n`), o.data, enc.encode("\nendstream\nendobj\n")]; }
     for (const x of b) { chunks.push(x); len += x.length; }
   });
-  chunks.push(enc.encode(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title (${plain(title)}) /Producer (JumpStart 3D) >> >>\nstartxref\n${len}\n%%EOF\n`));
+  chunks.push(enc.encode(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title (${plain(title)}) /Producer (Partwise CAD) >> >>\nstartxref\n${len}\n%%EOF\n`));
   const out = new Uint8Array(chunks.reduce((s, p) => s + p.length, 0)); let k = 0; for (const p of chunks) { out.set(p, k); k += p.length; }
   return out;
 }
@@ -164,7 +164,7 @@ export function initNotebook(app) {
     if (nb && loadedFor === id) return nb;
     loadedFor = id;
     nb = (await dbGet(id)) || blank(id);
-    nb.entries = cleanNotebookEntries(nb.entries); // jumpstart-3d: clean notebook entries loaded from storage
+    nb.entries = cleanNotebookEntries(nb.entries); // clean notebook entries loaded from storage
     nb.deck = nb.deck || blank(id).deck;
     imgCache.clear();
     return nb;
@@ -360,7 +360,7 @@ export function initNotebook(app) {
     const side = el("div", { class: "nb-side" });
     const d = nb.deck;
     const top = el("div", { class: "nb-top" },
-      el("button", { class: "btn", id: "nb-back", onclick: closeDeck, title: "Back to JumpStart (the notebook stays open beside your design)" }, "← Back to JumpStart"),
+      el("button", { class: "btn", id: "nb-back", onclick: closeDeck, title: "Back to Partwise (the notebook stays open beside your design)" }, "← Back to Partwise"),
       el("b", {}, "Presentation"),
       el("label", {}, "Theme ", el("select", { id: "nb-theme", onchange: (e) => { d.theme = e.target.value; save(); redraw(); } }, ...Object.entries(THEMES).map(([k, t]) => el("option", { value: k, selected: d.theme === k }, t.name)))),
       el("button", { class: "btn", title: "Make the slides again from the notebook (your slide edits are replaced)", onclick: () => { if (confirmRebuild()) { buildSlides(); cur = 0; renderAll(); } } }, "Rebuild from notebook"),
@@ -403,7 +403,7 @@ export function initNotebook(app) {
       side.append(el("div", { class: "subhead" }, "Layout"), lay, el("div", { class: "subhead" }, s.layout === "title" ? "Project title" : "Slide title"), ti, el("div", { class: "subhead" }, s.layout === "title" ? "Under the title" : "Words"), tx);
       if (need) {
         side.append(el("div", { class: "subhead" }, need === 2 ? "Pictures (pick two)" : "Picture"));
-        if (!pics.length) side.append(el("p", { class: "hint" }, "No pictures in the notebook yet: Back to JumpStart, then Snap view."));
+        if (!pics.length) side.append(el("p", { class: "hint" }, "No pictures in the notebook yet: Back to Partwise, then Snap view."));
         const grid = el("div", { class: "nb-pics" });
         for (const p of pics) {
           const on = (s.imgs || []).includes(p.id);
@@ -481,13 +481,13 @@ export function initNotebook(app) {
     try {
       const o = JSON.parse(await file.text());
       if (!o || !o.jumpstartNotebook || !Array.isArray(o.entries)) throw new Error("not a notebook");
-      o.entries = cleanNotebookEntries(o.entries); // jumpstart-3d: reject external notebook media
+      o.entries = cleanNotebookEntries(o.entries); // reject external notebook media
       await ensure();
       nb.entries.push(...o.entries.map((e) => ({ ...e, id: uid("n") })));
       if ((!nb.deck.slides || !nb.deck.slides.length) && o.deck) nb.deck = { ...o.deck, slides: [] };
       save(); renderPad(true);
       app.toast(`Added ${o.entries.length} notebook entr${o.entries.length === 1 ? "y" : "ies"}.`);
-    } catch (e) { app.toast("That file isn't a JumpStart notebook.", "err"); }
+    } catch (e) { app.toast("That file isn't a Partwise notebook.", "err"); }
   }
   return { open, close, toggle, snapView, add: async (x) => { await ensure(); add(x); }, openDeck: async () => { await ensure(); openDeck(); }, present: async (i) => { await ensure(); present(i); }, importNotebook, get data() { return nb; }, buildSlides: () => buildSlides(), drawSlide };
 }

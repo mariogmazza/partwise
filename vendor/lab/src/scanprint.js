@@ -43,7 +43,7 @@ export function matSheet(green = false) {
   return page("Scan mat", W, H, b);
 }
 export function matHelp() {
-  return `<section class="pg note"><h2>JumpStart 3D Scan Mat</h2>
+  return `<section class="pg note"><h2>Partwise CAD Scan Mat</h2>
   <ol><li>Print at <b>100% / Actual size</b> (not "Fit to page"). Check: the bar below must measure exactly 100 mm.</li>
   <li>Lay the mat flat on a table in good, even light. Put the object in the middle circle.</li>
   <li>Open <b>Makers › Scan Studio</b>, pick the camera, and slowly turn the mat (or walk round it) while it takes pictures. Keep most of the codes in view.</li>
@@ -82,7 +82,7 @@ export function dotSheet() {
 // a print window (or an overlay with a frame that prints, if new windows are blocked)
 export function printSheets(kind, opts = {}) {
   const parts = kind === "mat" ? [matSheet(!!opts.green), matHelp()] : kind === "tags" ? [tagSheet()] : [dotSheet()];
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>JumpStart 3D Scan Studio · ${kind === "mat" ? "Scan mat" : kind === "tags" ? "Scale tags" : "Marker dots"}</title>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Partwise CAD Scan Studio · ${kind === "mat" ? "Scan mat" : kind === "tags" ? "Scale tags" : "Marker dots"}</title>
 <style>@page { size: auto; margin: 8mm; } body { margin: 0; font-family: sans-serif; } .pg { page-break-after: always; break-after: page; margin: 0 auto; } .pg:last-child { page-break-after: auto; } .note { width: 180mm; font-size: 12pt; padding-top: 4mm; } .note h2 { font-size: 15pt; } .tip { font: 13px sans-serif; background: #fff6d6; padding: 8px 12px; margin: 8px; border-radius: 8px; } @media print { .tip { display: none; } }</style></head>
 <body><div class="tip">Print at <b>100%</b> (Actual size), not "Fit to page", so the sizes are right. <button onclick="print()">Print</button></div>${parts.join("")}</body></html>`;
   return html;

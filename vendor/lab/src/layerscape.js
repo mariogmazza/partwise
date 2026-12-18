@@ -1,11 +1,11 @@
 // Layerscape: turns a photo into a layered, slot-together diorama to laser cut or 3D print.
 // It runs in its own window over the app. The diorama is kept with the design (doc.layerscape),
 // its files are saved through JumpStart 3D, and the finished model can be added to the design.
-import { helperAsset, helperLoadingNote, helperFailText } from "./helperpages.js"; // jumpstart-3d: the page loads the first time it is opened, like the Neon Sign Builder
+import { helperAsset, helperLoadingNote, helperFailText } from "./helperpages.js"; // the page loads the first time it is opened, like the Neon Sign Builder
 import { store } from "./store.js";
 import { addMeshBodies } from "./lsimport.js";
 import * as THREE from "three";
-import { cleanLayerscape } from "./lsguard.js"; // jumpstart-3d: a diorama from a design or a file is untrusted
+import { cleanLayerscape } from "./lsguard.js"; // a diorama from a design or a file is untrusted
 
 export function initLayerscape(app) {
   let frame = null;
@@ -23,7 +23,7 @@ export function initLayerscape(app) {
   };
   window.__JS3D_LS__ = {
     theme,
-    project() { // jumpstart-3d: only safe pictures and fields; a refused one is held
+    project() { // only safe pictures and fields; a refused one is held
       held = null; declined = null; openedFor = store.doc.id; opening = store.doc.layerscape || null;
       if (!opening) return null;
       let d = null, why = "It isn't a diorama Layerscape can open safely.";
@@ -34,7 +34,7 @@ export function initLayerscape(app) {
     // Layerscape couldn't open the design's diorama (a picture that can't be read)
     couldNotOpen(e) { if (opening && held === null) { unreadable.add(opening); hold(opening, e && typeof e.message === "string" && e.message ? e.message : "One of its pictures couldn't be read."); } }, // e comes from the frame's window, so no instanceof
     heldNote: () => (held !== null && store.doc.layerscape === held ? heldNote : ""),
-    clean: cleanLayerscape, // jumpstart-3d: layerscape.html checks every project it opens (a design, a saved one, a file)
+    clean: cleanLayerscape, // layerscape.html checks every project it opens (a design, a saved one, a file)
     store(d) {
       const json = JSON.stringify(d);
       if (store.doc.layerscape === json) return;
@@ -115,7 +115,7 @@ export function initLayerscape(app) {
     const ifr = document.createElement("iframe");
     ifr.title = "Layerscape";
     ifr.addEventListener("load", () => { try { ifr.contentWindow.focus(); } catch (e) {} });
-    // jumpstart-3d: the page arrives on first use (the single file has it inline), with Loading and Close until then; a failed download closes it with a toast and is tried again next time
+    // the page arrives on first use (the single file has it inline), with Loading and Close until then; a failed download closes it with a toast and is tried again next time
     const note = helperLoadingNote(() => close());
     ifr.style.visibility = "hidden";
     const mine = frame;

@@ -3824,7 +3824,7 @@ export default function Home() {
     }, csvSeparator(navigator.language));
     const day = new Date();
     const stamp = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-    const fileName = `layerling-designs-${stamp}.csv`;
+    const fileName = `partwise-designs-${stamp}.csv`;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     // On an iPhone or iPad through the share sheet, as a backup goes; closing the sheet saves nothing.
     const file = backupShareFile(blob, fileName);
@@ -5944,7 +5944,7 @@ function Dashboard({
         <a className="dashboard-brand" href="./" aria-label={t("brand.home")}>
           <img src={brandLogoSrc} alt="" />
           <span className="dashboard-brand-text">
-            <span className="dashboard-brand-name">layerling<span className="brand-tld">.com</span></span>
+            <span className="dashboard-brand-name">Partwise</span>
             <span className="dashboard-tagline">{t("brand.tagline")}</span>
           </span>
         </a>
@@ -6009,7 +6009,7 @@ function Dashboard({
 
       <div className="dashboard-layout">
         <section className={`dashboard-main${hasProjects ? " has-projects" : ""}`} aria-label={activeSection === "shared" ? t("shared.title") : t("dashboard.projects")}>
-          {update && !isDismissed && !simpleMode ? (
+          {(false as boolean) && update && !isDismissed && !simpleMode ? (
             <aside
               className="dashboard-update-notice"
               role="status"
@@ -6043,7 +6043,7 @@ function Dashboard({
               <UpdatePreview update={update} currentVersion={LYL_CREATED_WITH_VERSION} />
             </aside>
           ) : null}
-          {welcome.hidden === false && !simpleMode ? (
+          {(false as boolean) && welcome.hidden === false && !simpleMode ? (
             <DashboardWelcome open={(!hasProjects && !sharedTotal) || welcomeReopened} onHide={welcome.hide} />
           ) : null}
           {/* Order follows what someone actually does: start something new,
@@ -6082,10 +6082,10 @@ function Dashboard({
               ) : null}
             </div>
           ) : null}
-          {announcements.shown && !simpleMode ? <AnnouncementCard announcement={announcements.shown} reveal={announcements.reopened} onClose={announcements.close} /> : null}
-          {whatsNew.view && !simpleMode ? <WhatsNewCard view={whatsNew.view} current={LYL_CREATED_WITH_VERSION} onClose={whatsNew.dismiss} /> : null}
+          {(false as boolean) && announcements.shown && !simpleMode ? <AnnouncementCard announcement={announcements.shown} reveal={announcements.reopened} onClose={announcements.close} /> : null}
+          {(false as boolean) && whatsNew.view && !simpleMode ? <WhatsNewCard view={whatsNew.view} current={LYL_CREATED_WITH_VERSION} onClose={whatsNew.dismiss} /> : null}
           {simpleMode ? null : <InstallAppHint />}
-          {simpleMode ? null : <TabletHint />}
+          {null}
           <DesignTabs tabs={designTabs} active={activeSection} onSelect={onSelectSection}>
             {activeSection === "shared" ? (
               <button className="dashboard-select dashboard-backup-button" type="button" onClick={() => onRefreshSharedProjects()} disabled={sharedProjectsLoading}>
@@ -7621,11 +7621,7 @@ function StaticIntro() {
     // half sits in <noscript>: crawlers and link previews without JavaScript read it as text, a
     // browser never draws it and Chrome's guess no longer sees it.
     <main className="visually-hidden notranslate" translate="no">
-      <h1>layerling - Free 3D CAD for 3D printing in your browser</h1>
-      <section lang="en">
-        <h2>{translate("en", "welcome.teaserTitle")}</h2>
-        <WelcomeGuideBody tr={(key) => translate("en", key)} />
-      </section>
+      <h1>Partwise Design studio</h1>
       {/* The German half is written by the layout (GermanStaticIntro): it reads the German sentences on the server,
           which this page no longer carries (Antigravity round 31). */}
     </main>

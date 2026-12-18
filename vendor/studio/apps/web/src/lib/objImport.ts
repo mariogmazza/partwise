@@ -664,7 +664,7 @@ function objHeader(source: string) {
  * einteiligen OBJ-Import aus der mitgespeicherten Datei wieder auf.
  */
 function isLayerlingObj(source: string) {
-  return /^\uFEFF?# Layerling OBJ export\b/m.test(objHeader(source));
+  return /^\uFEFF?# (?:Layerling|Partwise) OBJ export\b/m.test(objHeader(source));
 }
 
 function isTinkercadObj(source: string) {

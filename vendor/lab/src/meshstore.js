@@ -1,4 +1,4 @@
-// jumpstart-3d: project mesh payloads and the portable asset table.
+// project mesh payloads and the portable asset table.
 import { fromB64, toB64 } from "./meshimport.js";
 
 export function nodeAssets(node, ids = new Set()) {

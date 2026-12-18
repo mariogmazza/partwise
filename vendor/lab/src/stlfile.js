@@ -1,4 +1,4 @@
-// jumpstart-3d: binary STL writer for import hand-offs (same as stlFile in archland.js, kept separate so his file stays untouched).
+// binary STL writer for import hand-offs (same as stlFile in archland.js, kept separate so his file stays untouched).
 export function xform(parts, k, off) { return parts.map((p) => { const q = new Float32Array(p.pos.length); for (let i = 0; i < q.length; i += 3) { q[i] = (p.pos[i] - off[0]) * k; q[i + 1] = (p.pos[i + 1] - off[1]) * k; q[i + 2] = (p.pos[i + 2] - off[2]) * k; } return { ...p, pos: q }; }); }
 export function stlFile(parts, k, off) {
   parts = xform(parts, k, off);
