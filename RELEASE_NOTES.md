@@ -1,36 +1,39 @@
-# Partwise 1.0.0
+# Partwise 1.0.1
 
-The first release brings 3D design and fabrication into a guided, installable workspace. Start with a robot, gears or a nameplate, explore the tools and send a geometry copy to print preparation.
+A polished build of Partwise: sketch, model, sculpt, design signs and prepare parts for 3D printing in one guided workspace that runs in your browser and installs like an app.
 
-## Included
+**Try it now:** [open Partwise](https://mariogmazza.github.io/partwise/app.html) · [visit the website](https://mariogmazza.github.io/partwise/)
 
-- A responsive landing page, workspace search, guided projects and a local design library.
-- The Layerling design editor for shapes, sketches, measurement, assembly and CAD and mesh exchange.
-- The JumpStart 3D workshop with beginner and parametric modes, feature history, sculpting, architecture, interactive tutorials and specialist builders.
-- OpenSign3D channel letters alongside neon tools, with a direct multipart 3MF transfer to print prep.
-- Bed-aware spatial splitting, color separation, individually scaled inserts, dowel checks, piece inspection and STL and 3MF export.
-- A PWA manifest and shared service worker. The shell and print tools cache after an online load. Open additional editors and tools online before using them offline.
+## What's inside
+
+- A friendly home screen with guided projects (Pip the robot, meshing gears, a custom nameplate), tool search and a local design library.
+- **Design studio** for shapes, holes, text, sketches, measuring and assemblies.
+- **CAD workshop** with beginner and advanced modes, constrained sketches, feature history, sculpting, architecture, lessons, specialist builders and CAM tools.
+- **Sign maker** for channel letters and neon-style signs, with a one-click send to print prep.
+- **Print prep** with printer-aware splitting, alignment pins, color inserts, material estimates and STL and 3MF export.
+- Install it as an app on desktop, tablet or phone and keep working offline.
 
 ## Downloads
 
-- **Partwise-1.0.0-pwa.zip** contains the complete static website and PWA, all local editor assets, documentation, notices and corresponding source.zip.
-- **Partwise-1.0.0-source.zip** contains the Partwise and modified vendored editor source, lockfiles, generators, tests and license texts.
-- **SHA256SUMS.txt** records SHA-256 hashes for both archives and these release notes.
+| File | What it is |
+|---|---|
+| **Partwise-1.0.1-pwa.zip** | The complete, ready-built app. Unzip it and serve the folder to run Partwise on your own computer or website. |
+| **Partwise-1.0.1-source.zip** | The full source code. |
+| **SHA256SUMS.txt** | Checksums to confirm your downloads are intact. |
 
-Download assets from this release page. GitHub's automatic source archives contain the tracked source, without installed dependencies or production builds. Access to the release requires repository access while the repository is private.
+## How to run the download
 
-## Use and installation
+1. Unzip **Partwise-1.0.1-pwa.zip**.
+2. In that folder, run `npx serve .` or `python3 -m http.server 8080`.
+3. Open the address it shows in Chrome, Edge or Safari. Add `/app.html` to go straight to the workspace.
 
-Extract the PWA archive and serve its contents from the root of a dedicated HTTPS origin. The landing page is index.html and the workspace is app.html. Serve JavaScript and WebAssembly with their correct MIME types. localhost also works for local use. Opening HTML files directly cannot enable PWA installation or offline caching.
+To install it as an app: in Chrome or Edge use **Install app** in the address bar or menu. On iPhone and iPad use Safari, **Share**, then **Add to Home Screen**. On a Mac with Safari use **File › Add to Dock**.
 
-Open Partwise before installing it. Use Install app in Chrome or Edge, Share then Add to Home Screen in iPhone or iPad Safari, or Add to Dock in recent macOS Safari. Keep independent native exports of designs saved in browser storage.
+## Good to know
 
-## Validation and current boundaries
+- Designs are saved in your browser on your device. Download copies of anything important from **My designs**.
+- Open each workspace once while online before using it offline.
+- **Send to** moves a copy of the geometry. The editable history stays where you made it.
+- Check part sizes in your slicer and print a test joint before a large split print. Review any CAM toolpaths before cutting.
 
-Geometry tests cover automatic and manual splitting, color groups, printer fit, alignment pins and volume conservation, including 1% insert shrink. The browser integration check covers a mobile guided project, parametric gears, sign transfer, three-piece splitting and offline editor reload. Chromium and WebKit checks ran on Linux. Physical device behavior and physical print fit have not been verified.
-
-Transfers create geometry copies. Native history, sketch constraints and undo stay in the original editor. Some specialist canvases use their own export panels. The embedded editors retain their own toolbars and some overlapping commands. Print prep still needs a slicer. CAM output needs machine-specific review. Online sharing, external AI, MCP and machine connections need their own services or setup.
-
-The noncommercial model-splitting reference was independently reimplemented. Semantic identification of painted eyes or markings, automatic per-region sockets and complete slicer project fidelity are not included. See ANALYSIS.md for the complete comparison, import limits and licensing decisions.
-
-Partwise is distributed under AGPL-3.0-only with upstream attribution in NOTICE.md. Retain the notices and provide corresponding source when hosting modifications.
+Partwise is licensed under AGPL-3.0-only. See LICENSE and NOTICE.md.

@@ -1,6 +1,6 @@
 {
   "name": "partwise",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A guided 3D design and fabrication workspace",
   "scripts": {
     "test": "node test.mjs --color",

@@ -1,5 +1,11 @@
 name: Publish GitHub Pages
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'RELEASE_NOTES.md'
+      - 'docs/**'
   workflow_dispatch:
 permissions:
   contents: read

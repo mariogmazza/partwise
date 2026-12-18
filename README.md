@@ -1,45 +1,119 @@
-# Partwise
+<p align="center">
+  <img src="public/logo.svg" width="72" height="72" alt="Partwise logo" />
+</p>
 
-Partwise is an installable 3D design and fabrication workspace. Start from a guided project, import a file, or search All tools. Open Help & support for the source and project analysis.
+<h1 align="center">Partwise</h1>
 
-- Design studio contains the Layerling modeling and sketch editor. Combine solids and holes, edit dimensions, build assemblies, and work with CAD and mesh files.
-- CAD workshop contains JumpStart 3D, including beginner tools, parametric history, sculpting, architecture, lessons, specialist builders and CAM. Sign maker includes the OpenSign3D workflow.
-- Print prep checks dimensions, separates colors and oversized prints, adds dowels, estimates material and exports pieces.
+<p align="center">
+  <strong>Big ideas. Made piece by piece.</strong><br />
+  Sketch a part, sculpt a character, build a sign and get it ready to print, all in one guided 3D workspace that runs in your browser.
+</p>
 
-Use Send to for a geometry copy. Keep your editable design in the original workspace. Sign maker sends a multipart 3MF directly. Other specialist builders have their own export panels. Verify toolpaths, workholding and machine settings before using any CAM output.
+<p align="center">
+  <a href="https://mariogmazza.github.io/partwise/app.html"><strong>Open Partwise</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://mariogmazza.github.io/partwise/">Visit the website</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/mariogmazza/partwise/releases/latest">Download the latest release</a>
+</p>
 
-[Open the hosted landing page and workspace](https://partwise-studio.blackotter257.chatgpt.site). The hosted edition currently requires the owner’s ChatGPT access.
+<p align="center">
+  <a href="https://mariogmazza.github.io/partwise/"><img src="docs/screenshots/landing.png" alt="The Partwise website" width="900" /></a>
+</p>
 
-## Release 1.0.0
+## What is Partwise?
 
-[Download the release](https://github.com/mariogmazza/partwise/releases/tag/v1.0.0) for a complete PWA, corresponding source and SHA-256 checksums. The landing page is served at / and the workspace at /app.html. The hosted edition and download links are private while their access settings remain private.
+Partwise is a free 3D design and fabrication workspace. You can model something from simple shapes, switch to precise parametric CAD, sculpt, design a light-up sign, and then split and prepare the result for your 3D printer. It works on desktop, tablet and phone, needs no account, and installs like a regular app.
 
-After a successful production build, run `npm run release` in a fresh checkout. Artifacts go in the ignored release/ directory. Release notes are in RELEASE_NOTES.md. Verify downloaded archives with `sha256sum -c SHA256SUMS.txt` on Linux or the equivalent SHA-256 tool on your platform.
+## Features
+
+- **Guided projects.** Start with Pip the robot, a pair of meshing gears or a custom nameplate, and learn by doing.
+- **Design studio.** Build with solids and holes, text and sketches. Edit dimensions, group, align and measure.
+- **CAD workshop.** Beginner and advanced modes, constrained sketches, a full feature history, sculpting, architecture, lessons and specialist builders, including CAM tools.
+- **Sign maker.** Channel letters with fonts or your own artwork, wall, face and back settings, LED planning and neon-style builders.
+- **Print prep.** Check your model against your printer's bed, split oversized models into parts with alignment pins, separate colors into inserts, estimate material and export.
+- **Works with your files.** Import and export STL, 3MF, OBJ and STEP. Use **Send to** to move a copy of your model from one workspace to the next.
+- **Search every tool.** Press Ctrl K (or ⌘ K) to find any tool by name.
+- **Private by default.** Your designs are saved in your browser on your own device.
+- **Works offline.** Install it as an app and keep working without a connection on the tools you have already opened.
+
+## Screenshots
+
+**Home.** Start a new design, import a file or pick a guided project.
+
+![Partwise home screen](docs/screenshots/home.webp)
+
+**CAD workshop.** Parametric gears with sketches and a feature timeline.
+
+![CAD workshop with meshing gears](docs/screenshots/cad-workshop.webp)
+
+**Sign maker.** A step-by-step quick start for channel letter signs.
+
+![Sign maker quick start](docs/screenshots/sign-maker.webp)
+
+**Print prep.** Check the size against your printer, then split and export.
+
+![Print prep with model setup](docs/screenshots/print-prep.webp)
+
+## Use it online
+
+Open **[mariogmazza.github.io/partwise/app.html](https://mariogmazza.github.io/partwise/app.html)** in a modern browser. That's it. Nothing to download and no sign-up.
+
+## Install it as an app
+
+Installing puts Partwise on your home screen or dock, opens it in its own window and lets it work offline.
+
+| Device | How to install |
+|---|---|
+| **Windows, Mac, Linux, ChromeOS (Chrome or Edge)** | Open Partwise, then click the install icon in the address bar, or open the browser menu and choose **Install Partwise**. You can also use **Install app** in the Partwise sidebar. |
+| **Android (Chrome)** | Open Partwise, tap the **⋮** menu, then **Add to Home screen** or **Install app**. |
+| **iPhone and iPad (Safari)** | Open Partwise in Safari, tap **Share**, then **Add to Home Screen**. |
+| **Mac (Safari)** | Open Partwise in Safari, then choose **File › Add to Dock**. |
+
+**Using it offline:** let the first load finish while you are online, then open each workspace and tool you plan to use once while still online. After that they open without a connection. Reconnect now and then to get updates.
+
+## Download and run it yourself
+
+Every [release](https://github.com/mariogmazza/partwise/releases/latest) includes a ready-built copy of the whole app.
+
+1. Download **Partwise-1.0.1-pwa.zip** (or the newest version) from the release page and unzip it.
+2. Open a terminal in the unzipped folder and start a small local web server with one of these:
+   ```sh
+   npx serve .
+   ```
+   ```sh
+   python3 -m http.server 8080
+   ```
+3. Open the address it shows (for example <http://localhost:8080/>) for the website, or add `/app.html` to go straight to the workspace. You can install it as an app from there too.
+
+To host it for others, upload everything in the folder to the root of any HTTPS static host, keeping the folder structure. Opening `index.html` directly from your disk won't work, because browsers only run installable apps from a web address.
+
+**Checking your download (optional):** the release also has **SHA256SUMS.txt**. On Mac or Linux run `shasum -a 256 -c SHA256SUMS.txt` (or `sha256sum -c SHA256SUMS.txt`) in the download folder.
+
+## Tips
+
+- **Saving your work.** Designs are kept in your browser's storage. Clearing your browser data removes them, so use **My designs** to download copies of anything you want to keep.
+- **Moving between workspaces.** **Send to** passes a copy of the geometry. The editable history stays in the workspace where you made it.
+- **Before you print.** Check the size of each part and orient it in your slicer. Print a test joint before committing to a large split model.
+- **CAM output.** Always check toolpaths, workholding and machine settings before cutting.
+
+## Requirements
+
+A recent version of Chrome, Edge or Safari, or another modern browser with WebGL 2 and WebAssembly. Complex models run best on a device with plenty of memory.
 
 ## Build from source
 
-Use a Linux environment with Node 24, npm, the Info-ZIP zip command and several GB of RAM and disk space. From the source root run `npm ci`, `npm test`, then `npm run build`. The first build also installs and compiles the two vendored editors. This can take several minutes. Run `npm run build:all` to regenerate them after vendor edits. When adding vendor files regenerate vendor-files.txt with `git -c core.quotePath=false ls-files vendor > vendor-files.txt` after staging. For a local check run `npm run preview -- --host 127.0.0.1 --port 4173` and open http://127.0.0.1:4173/ for the landing page or /app.html for the workspace. The Vite dev server alone only runs the shell and print components. The service worker and downloads are production build features.
+You need Linux (or WSL), Node 24, npm, `zip`, and a few GB of free memory and disk space.
 
-For browser integration tests after building, run `npm run test:browser` with CHROMIUM_PATH set to the local Chromium executable, or install the Playwright Chromium browser using the CLI in vendor/lab. To regenerate the channel-letter bundle after editing tools/signs, run `python3 tools/make_signs.py` inside vendor/lab before rebuilding the workshop.
+```sh
+npm ci
+npm test
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
+```
 
-## Install and host
+Then open <http://127.0.0.1:4173/>. The first build compiles the bundled editors and can take several minutes. `npm run release` packages the zip files and checksums into `release/`.
 
-Serve all the files in dist together from the root of a dedicated HTTPS origin, preserving subfolders, source.zip, the manifest and sw.js. A prebuilt distribution already contains these files. localhost is also a secure context. Use a static server that serves .wasm as application/wasm and .js as JavaScript. The sample loader accepts both gzip files and server-decoded sample data. Opening index.html as a local file cannot register a service worker.
+## License
 
-Allow the first load to finish online. Open each editor and tool online before offline use. The shell and print resources are preloaded. Larger assets and reference pages are cached as visited. Chrome or Edge can install from the address bar or browser menu. On iPhone and iPad use Safari, Share, Add to Home Screen. On recent macOS Safari use File, Add to Dock. Revisit while online after updating. Normal editing uses browser storage on this device. Browser settings and storage pressure can clear it. Optional online services and links have separate requirements. Keep independent exports. The print workspace retains a single current model. History, preview pieces and material estimates are session state.
-
-## Practice in Print prep
-
-1. Keep the 320 mm rocket and Bambu Lab A1 selected. Continue to Split and leave Auto split and pins on.
-2. Generate parts. Drag the exploded view slider. Select either part to isolate it, then select it again to see all parts.
-3. Export the ZIP for separate STLs and pin notes, or the 3MF for color and assembly coordinates. Check dimensions and orient each component in your slicer. Print a test joint before committing to the model.
-4. To try modeling, use Add shape, New, Box. Then subtract a cylinder at the top face with X and Y set to 10 mm. Use Undo to revert.
-5. For painted files, select By color and decide which details should remain part of the main body. Choose a main body and try 1% shrink on the inserts for extra fit clearance. Supported encodings and limits are in ANALYSIS.md.
-
-## Requirements and licensing
-
-Use a modern browser with WebGL 2, WebAssembly, module workers and IndexedDB. A device with more memory is preferable for complex paint. See ANALYSIS.md for verification and limits. Partwise is licensed under AGPL-3.0-only. See LICENSE and NOTICE.md. Serve corresponding source with the app, including after modifications.
-
-## Prepare Sites hosting
-
-The downloaded PWA is a complete ordinary static build. For Sites' 256 MiB static asset limit, run `python3 scripts/prepare-hosting.py` after building. It creates hosted-dist with compact guide pages, font data and a small browser decoder. All languages and tools remain included. The hosted decoder uses DecompressionStream, supported in current Chromium and Safari browsers. Host the generated files at the origin root. Use Sites' standard static deployment manifest with its directory set to the generated output path. The preparation script expects the 1.0.0 source download to be available on GitHub. Update its release URL when preparing a later version.
+Partwise is licensed under AGPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
