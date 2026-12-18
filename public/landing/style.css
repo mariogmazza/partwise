@@ -638,7 +638,7 @@ h2 {
   position: relative;
 }
 .release-details:before {
-  content: "v1.0.0";
+  content: "v1.0.1";
   position: absolute;
   right: 25px;
   top: -13px;
