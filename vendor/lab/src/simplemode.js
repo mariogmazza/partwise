@@ -341,6 +341,11 @@ function initCollapse(app, plate) {
     b.onclick = () => { before = null; setHidden(hidden.includes(part) ? hidden.filter(x => x !== part) : [...hidden, part]); };
   }
   const whole = document.createElement("button"); whole.id = "simple-whole-plate"; whole.type = "button"; whole.title = "Show the whole plate (hide every panel)"; whole.setAttribute("aria-label", whole.title); whole.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5M4 4l6 6m10-6-6 6m6 10-6-6M4 20l6-6"/></svg>'; $("nav-fit").after(whole);
+  // The navigation stack cannot fit in a very short phone viewport. Keep its
+  // existing reversible whole-plate action reachable in the work area instead.
+  const shortTouch = matchMedia("(min-width: 641px) and (max-height: 500px) and (pointer: coarse)");
+  function placeWholePlate() { if (shortTouch.matches) $("viewport").append(whole); else $("nav-fit").after(whole); }
+  placeWholePlate(); shortTouch.addEventListener("change", placeWholePlate);
   function toggleDock() { let old; try { old = localStorage.getItem("jumpstart.shapesTucked"); } catch (e) {} $("shapes-tab").click(); try { if (old === null) localStorage.removeItem("jumpstart.shapesTucked"); else if (old !== undefined) localStorage.setItem("jumpstart.shapesTucked", old); } catch (e) {} }
   function save() { try { localStorage.setItem("jumpstart.simple.hide", JSON.stringify(hidden)); if (before) localStorage.setItem("jumpstart.simple.hide.before", JSON.stringify(before)); else localStorage.removeItem("jumpstart.simple.hide.before"); } catch (e) { /* storage may be unavailable */ } }
   function draw() {
@@ -372,6 +377,15 @@ const CSS = `
 .simple-collapse, #simple-whole-plate { display: none; }
 html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) #simple-whole-plate { display: grid; }
 html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) .simple-collapse { display: grid; place-items: center; position: absolute; z-index: 38; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font-size: 23px; cursor: pointer; }
+/* Keep the native fold-away control tappable even when the shape tray
+   leaves less than one navigation button's height in the drawing area. */
+@media (min-width: 641px) and (max-height: 500px) and (pointer: coarse) {
+ html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) #viewport > #simple-whole-plate {
+   display: grid; place-items: center; position: absolute; z-index: 39; top: 0; left: 50%; transform: translateX(calc(-50% - 48px)); width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer;
+ }
+ #viewport > #simple-whole-plate svg { width: 22px; height: 22px; }
+ #viewport > #simple-whole-plate[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+}
 #simple-collapse-rail { left: 0; top: 40%; } #simple-collapse-panel { right: 0; bottom: 12px; }
 #simple-collapse-top { top: 0; left: 50%; transform: translateX(-50%); } #simple-collapse-bottom { bottom: 0; left: 8px; }
 #simple-collapse-panel.selected::after { content: ""; position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; background: var(--accent); border-radius: 50%; }
