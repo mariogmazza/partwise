@@ -3,6 +3,26 @@
 // cube without overlapping, inside the window).
 const MENUS = "#menu-export, #menu-theme, #simple-more";
 const CSS = `
+/* A wrapping toolbar can leave Open/Export at the left edge. Its old
+   right-aligned absolute popup then extended hundreds of pixels offscreen.
+   Fit in the actual viewport, not in the narrow button's menu-wrap. */
+:root :is(#menu-export, #menu-theme).viewport-fit {
+  position: fixed; right: auto; bottom: auto; box-sizing: border-box;
+  width: max-content; min-width: min(230px, var(--menu-room, 100vw));
+  max-width: min(420px, var(--menu-room, calc(100vw - 16px)));
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+}
+:root #menu-theme.viewport-fit { min-width: min(270px, var(--menu-room, 100vw)); }
+:root :is(#menu-export, #menu-theme) button { overflow-wrap: anywhere; }
+:root :is(#menu-export, #menu-theme) button small { min-width: 0; overflow-wrap: anywhere; }
+.menu-close-row { display: none; }
+@media (max-width: 860px), (max-height: 500px) and (pointer: coarse) {
+  :root :is(#menu-export, #menu-theme).viewport-fit { max-width: min(360px, var(--menu-room, calc(100vw - 16px))); }
+  :root :is(#menu-export, #menu-theme) .menu-close-row { position: sticky; top: -5px; z-index: 1; display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 2px 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  :root :is(#menu-export, #menu-theme) .menu-close-row button { width: auto; min-height: 44px; padding: 8px; font-weight: 600; }
+  :root :is(#menu-export, #menu-theme) > button { min-height: 44px; }
+}
+
 :is(#menu-export, #menu-theme, #simple-more).more-below::after { content: ""; display: block; position: sticky; bottom: -5px; height: 40px; margin-top: -40px; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--panel) 0%, transparent), var(--panel)); }
 #simple-more.more-below::after { bottom: -14px; }
 :root #menu-theme { max-height: calc(100vh - 46px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px); max-height: calc(100dvh - 46px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px); }
@@ -65,6 +85,22 @@ export function initPhoneFit() {
   document.body.append(probe);
   const update = (menu) => menu.classList.toggle("more-below", menu.scrollHeight - menu.clientHeight - menu.scrollTop > 2);
   const phone = matchMedia("(max-width: 640px)");
+  const topbarMenus = menus.filter(menu => menu.id !== "simple-more");
+  const trigger = menu => document.getElementById(menu.id === "menu-export" ? "btn-export" : "btn-theme");
+  const topbar = document.querySelector(".topbar");
+  for (const menu of topbarMenus) {
+    menu.classList.add("viewport-fit");
+    const button = trigger(menu);
+    button?.setAttribute("aria-controls", menu.id);
+    const row = document.createElement("div");
+    row.className = "menu-close-row";
+    const title = document.createElement("strong");
+    title.textContent = menu.id === "menu-export" ? "Open / Export" : "Settings";
+    const close = document.createElement("button");
+    close.type = "button"; close.textContent = "Close";
+    close.addEventListener("click", () => { menu.hidden = true; button?.focus(); });
+    row.append(title, close); menu.prepend(row);
+  }
   const visibleBottom = () => (window.visualViewport ? visualViewport.height + visualViewport.offsetTop : innerHeight);
   const cap = (menu) => {
     if (!menu.getClientRects().length) return;
@@ -79,10 +115,19 @@ export function initPhoneFit() {
         menu.style.maxHeight = `${Math.max(0, Math.floor(bottom - top - 8))}px`;
       }
     } else if (menu.matches("#menu-export, #menu-theme")) {
-      const css = getComputedStyle(menu), inset = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
-      const bottom = visibleBottom();
-      const extra = [css.paddingTop, css.paddingBottom, css.borderTopWidth, css.borderBottomWidth].reduce((sum, value) => sum + (parseFloat(value) || 0), 0);
-      menu.style.maxHeight = `${Math.max(0, Math.floor(bottom - menu.getBoundingClientRect().top - inset - 8 - extra))}px`;
+      const vv = window.visualViewport;
+      const left = (vv?.offsetLeft || 0) + 8, right = (vv?.offsetLeft || 0) + (vv?.width || innerWidth) - 8;
+      const top = (vv?.offsetTop || 0) + 8;
+      const bottom = visibleBottom() - (parseFloat(getComputedStyle(probe).paddingBottom) || 0) - 8;
+      const anchor = trigger(menu);
+      const r = anchor?.getClientRects().length ? anchor.getBoundingClientRect() : topbar?.getBoundingClientRect();
+      menu.style.setProperty("--menu-room", `${Math.max(0, right - left)}px`);
+      const width = menu.getBoundingClientRect().width;
+      const x = Math.max(left, Math.min(right - width, (r?.right ?? right) - width));
+      const y = Math.max(top, Math.min(bottom - Math.min(132, bottom - top), (r?.bottom ?? top) + 6));
+      menu.style.left = `${x}px`;
+      menu.style.top = `${y}px`;
+      menu.style.maxHeight = `${Math.max(0, bottom - y)}px`;
     }
     update(menu);
   };
@@ -91,12 +136,22 @@ export function initPhoneFit() {
   const observer = new ResizeObserver((entries) => requestAnimationFrame(() => entries.forEach(({ target }) => (target.matches(MENUS) ? cap(target) : menus.forEach(cap)))));
   menus.forEach((menu) => observer.observe(menu));
   // a menu that opens is capped at once: its last cap may be from another window size or bar layout
-  const opened = new MutationObserver((records) => records.forEach(({ target }) => cap(target)));
+  const opened = new MutationObserver((records) => records.forEach(({ target }) => {
+    if (topbarMenus.includes(target)) trigger(target)?.setAttribute("aria-expanded", String(!target.hidden));
+    cap(target);
+  }));
   menus.forEach((menu) => opened.observe(menu, { attributes: true, attributeFilter: ["hidden"] }));
-  const topbar = document.querySelector(".topbar"); if (topbar) observer.observe(topbar);
+  topbarMenus.forEach(menu => trigger(menu)?.setAttribute("aria-expanded", String(!menu.hidden)));
+  if (topbar) observer.observe(topbar);
+  // A pointer in Chisel's nested iframe cannot bubble to the host's
+  // outside-click listener. Close the host popup when that frame gains focus.
+  window.addEventListener("blur", () => setTimeout(() => {
+    if (document.activeElement?.tagName === "IFRAME") topbarMenus.forEach(menu => { menu.hidden = true; });
+  }, 0));
   document.addEventListener("scroll", (event) => { if (event.target.matches?.(MENUS)) update(event.target); }, true);
   document.addEventListener("input", refresh, true);
   window.addEventListener("resize", refresh);
   window.visualViewport?.addEventListener("resize", refresh);
+  window.visualViewport?.addEventListener("scroll", refresh);
   refresh();
 }

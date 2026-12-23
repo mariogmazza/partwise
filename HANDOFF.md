@@ -10,7 +10,15 @@
 
 Start here before changing the application. This document is for a developer or coding assistant taking over the project. The review branch contains the complete source changes, the responsive UI, regression harnesses, build and hosting scripts, and licenses. The handoff-only commit following the tested product commit does not change runtime code. The owner authorized the merge and main was fast-forwarded to the exact review commit on 2026-12-23. There were no conflicts or divergent commits. The review branch is retained for history. Start subsequent product work from current main on a new review branch; do not merge further changes without authorization. GitHub Pages automatically builds on main pushes; check the current workflow outcome before calling the public deployment verified.
 
-## Current follow-up: canvas-first mobile tools (2026-12-23)
+## Current follow-up: mobile file menu fit (2026-12-23)
+
+- Review branch `sandbox/mobile-menu-fit-20261223` is based on the published private preview's source review head `65350c733697ce035c27ec2da869e17817079ace`, preserving Architecture, Sculpting, Floor Planner and all earlier audit changes. Public main remains untouched pending owner approval.
+- The owner's Android screenshot reproduced in the native Workshop at 390×680 CSS px: Open/Export had x=-186 and width=242 because the wrapped toolbar's leftmost button still right-aligned its absolute popup. `vendor/lab/src/phonefit.js` now fits the shared file and settings menus to the visible viewport, with bounded width and height, sticky Close on touch layouts, state synchronized to their triggers, and resize/keyboard/visual viewport handling.
+- `vendor/lab/src/chisel.html` applies equivalent viewport bounds and clean dismissal to Chisel's own export popup. Native document/model logic is unchanged. No physical machining commands or cloud AI were used.
+- Native before/after: [comparison](docs/mobile-menu-fit-evidence/chisel-comparison.png) and [reproduction](docs/mobile-menu-fit-evidence/direct-repro.md). Direct tests verified the menu remains inside 320, 390, 844, 820 and 1180px viewports with horizontal overflow eliminated, scrolling reaches the last item and Close/Escape work.
+- Regression from the user's actual shell (after building): `CHROMIUM_PATH=/path/to/chromium PW_TOOLS='Sculpting|Architecture|Guided shapes|Parametric CAD' PW_PROBE=1 PW_PROBE_FIRST=1 PW_FILE_MENU_TEST=1 PW_DPR=2 PW_COLOR_SCHEME=dark PW_SIZES='[[390,740],[320,720],[844,390],[820,1180],[1180,820]]' PW_AUDIT_STRICT=1 npm run test:mobile-tools`. This explicitly opens file menus, resizes while open, checks viewport bounds, scrolls the list and dismisses with Close and Escape; also checks settings on tablet and the separate Chisel popup. Staged hosted-format shell regression passed all four modes at five viewport sizes (20 mode/size combinations, zero route, page, interaction or clipping findings). Fresh locked Studio and Workshop builds and root build succeeded; the fresh root integrated regression is being rechecked. Physical Android remains to be verified by the owner.
+
+## Previous follow-up: canvas-first mobile tools (2026-12-23)
 
 Owner references: Nomad Sculpt, CAD Studio, and Onshape Android screenshots. See [experience guidelines](docs/experience-guidelines.md) for the tool-family mapping, sources, and boundaries.
 

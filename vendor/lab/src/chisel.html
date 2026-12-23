@@ -248,8 +248,10 @@ body.easy input[type=range]{height:24px}
 .cb-acts{display:grid;gap:6px;margin-top:10px}
 .cb-acts .etoggle{margin:0}
 .etoggle[disabled]{opacity:.45;cursor:default}
-.expmenu{position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);min-width:220px}
+.expmenu{position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);min-width:min(220px,var(--exp-room,100vw));max-width:var(--exp-room,calc(100vw - 16px));box-sizing:border-box;width:max-content;overflow:auto;overscroll-behavior:contain}
 .expmenu button{display:flex;justify-content:space-between;gap:12px;border:0;background:transparent;padding:8px 10px;border-radius:6px;cursor:pointer;text-align:left;font-weight:600}
+.expmenu button,.expmenu label{overflow-wrap:anywhere}
+@media (pointer:coarse){.expmenu button,.expmenu label{min-height:44px;align-items:center}}
 .expmenu button:hover{background:var(--panel-2)}
 .expmenu em{font-style:normal;font-weight:400;color:var(--muted)}
 .expmenu label{display:flex;gap:6px;align-items:center;padding:6px 10px 2px;color:var(--muted)}
@@ -2763,25 +2765,46 @@ function zip(files) {
 }
 let downloads = null;
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
-$('#exportBtn').addEventListener('click', (e) => {
+const expButton = $('#exportBtn');
+expButton.setAttribute('aria-expanded','false');
+expButton.setAttribute('aria-controls','expMenu');
+expButton.addEventListener('click', (e) => {
   e.stopPropagation();
   let m = $('#expMenu');
-  if (m) { m.remove(); return; }
+  if (m) { m.dispatchEvent(new Event('dismiss')); return; }
   m = document.createElement('div'); m.id = 'expMenu'; m.className = 'expmenu';
   m.innerHTML = '<button data-f="stl">STL <em>for 3D printing</em></button><button data-f="obj">OBJ <em>keeps painted colors</em></button><label><input type="checkbox" id="expSel"> Selected objects only</label>';
   document.body.append(m);
-  const r = $('#exportBtn').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 4) + 'px';
+  expButton.setAttribute('aria-expanded','true');
+  const listening = new AbortController(), opts = {signal:listening.signal};
+  const close = () => { listening.abort(); m.remove(); expButton.setAttribute('aria-expanded','false'); };
+  m.addEventListener('dismiss', close, opts);
+  const place = () => {
+    const vv = window.visualViewport, r = expButton.getBoundingClientRect();
+    const left = (vv?.offsetLeft || 0) + 8, right = (vv?.offsetLeft || 0) + (vv?.width || innerWidth) - 8;
+    const top = (vv?.offsetTop || 0) + 8, bottom = (vv?.offsetTop || 0) + (vv?.height || innerHeight) - 8;
+    m.style.setProperty('--exp-room', Math.max(0,right-left) + 'px');
+    const y = Math.max(top, Math.min(bottom - Math.min(132,bottom-top), r.bottom + 4));
+    m.style.left = Math.max(left, Math.min(right-m.offsetWidth,r.left)) + 'px';
+    m.style.top = y + 'px'; m.style.maxHeight = Math.max(0,bottom-y) + 'px';
+  };
+  place();
+  window.addEventListener('resize',place,opts);
+  window.visualViewport?.addEventListener('resize',place,opts);
+  window.visualViewport?.addEventListener('scroll',place,opts);
+  $('#top').addEventListener('scroll',place,opts);
+  document.addEventListener('pointerdown',ev => { if (!m.contains(ev.target) && !expButton.contains(ev.target)) close(); },opts);
+  document.addEventListener('keydown',ev => { if(ev.key === 'Escape'){ev.preventDefault();ev.stopImmediatePropagation();close();expButton.focus();} },{...opts,capture:true});
   m.addEventListener('click', async (ev) => {
     const f = ev.target.closest('button') && ev.target.closest('button').dataset.f;
     if (!f) return;
     const list = $('#expSel').checked && sel ? selList() : objects.filter(o => o.visible);
-    m.remove();
+    close();
     if (!list.length) { toast('Nothing visible to export', true); return; }
     const base = (list.length === 1 ? list[0].name : 'sculpt').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'sculpt';
     const bytes = f === 'stl' ? buildSTL(list) : buildOBJ(list);
     await saveBytes(base + '.' + f, bytes);
   });
-  setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
 });
 async function saveBytes(name, bytes) {
   if (/\.(stl|obj|3mf)$/i.test(name)) TUT_EXP++;

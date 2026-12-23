@@ -1,0 +1,469 @@
+[
+  {
+    "tool": "Sculpting",
+    "fileMenuProbe": {
+      "status": "passed",
+      "sizes": [
+        {
+          "w": 390,
+          "h": 740,
+          "x": 8,
+          "y": 84,
+          "right": 368,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1229,
+          "clientHeight": 590
+        },
+        {
+          "w": 320,
+          "h": 720,
+          "x": 8,
+          "y": 90.5,
+          "right": 312,
+          "bottom": 656,
+          "width": 320,
+          "height": 664,
+          "scrollWidth": 302,
+          "clientWidth": 302,
+          "scrollHeight": 1229,
+          "clientHeight": 564
+        },
+        {
+          "w": 844,
+          "h": 390,
+          "x": 19,
+          "y": 91.5,
+          "right": 379,
+          "bottom": 326,
+          "width": 844,
+          "height": 334,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 233
+        },
+        {
+          "w": 820,
+          "h": 1180,
+          "x": 60,
+          "y": 91.5,
+          "right": 420,
+          "bottom": 1116,
+          "width": 820,
+          "height": 1124,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 1023
+        },
+        {
+          "w": 1180,
+          "h": 820,
+          "x": 8,
+          "y": 85,
+          "right": 418,
+          "bottom": 756,
+          "width": 1180,
+          "height": 764,
+          "scrollWidth": 408,
+          "clientWidth": 408,
+          "scrollHeight": 1015,
+          "clientHeight": 669
+        },
+        {
+          "w": 390,
+          "h": 740,
+          "x": 8,
+          "y": 84,
+          "right": 368,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1229,
+          "clientHeight": 590
+        }
+      ],
+      "openShot": true,
+      "scroll": {
+        "top": 639,
+        "remaining": 0
+      },
+      "closed": true,
+      "escape": true,
+      "settings": {
+        "x": 8,
+        "y": 91.5,
+        "right": 368,
+        "bottom": 1116,
+        "width": 820,
+        "height": 1124,
+        "scrollWidth": 358,
+        "clientWidth": 358,
+        "scrollHeight": 1662,
+        "clientHeight": 1023
+      },
+      "nativeOpen": {
+        "x": 162,
+        "y": 41.5,
+        "right": 382,
+        "bottom": 199.5,
+        "width": 390,
+        "height": 543,
+        "scrollWidth": 218,
+        "clientWidth": 218,
+        "scrollHeight": 156,
+        "clientHeight": 156
+      },
+      "localShot": true,
+      "nativeResized": {
+        "x": 92,
+        "y": 41.5,
+        "right": 312,
+        "bottom": 199.5,
+        "width": 320,
+        "height": 510,
+        "scrollWidth": 218,
+        "clientWidth": 218,
+        "scrollHeight": 156,
+        "clientHeight": 156
+      },
+      "nativeClosed": true
+    }
+  },
+  {
+    "tool": "Architecture",
+    "fileMenuProbe": {
+      "status": "passed",
+      "sizes": [
+        {
+          "w": 390,
+          "h": 740,
+          "x": 22,
+          "y": 43.5,
+          "right": 382,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1282,
+          "clientHeight": 631
+        },
+        {
+          "w": 320,
+          "h": 720,
+          "x": 8,
+          "y": 84,
+          "right": 312,
+          "bottom": 656,
+          "width": 320,
+          "height": 664,
+          "scrollWidth": 302,
+          "clientWidth": 302,
+          "scrollHeight": 1282,
+          "clientHeight": 570
+        },
+        {
+          "w": 844,
+          "h": 390,
+          "x": 8,
+          "y": 91.5,
+          "right": 368,
+          "bottom": 326,
+          "width": 844,
+          "height": 334,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 233
+        },
+        {
+          "w": 820,
+          "h": 1180,
+          "x": 8,
+          "y": 91.5,
+          "right": 368,
+          "bottom": 1116,
+          "width": 820,
+          "height": 1124,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 1023
+        },
+        {
+          "w": 1180,
+          "h": 820,
+          "x": 8,
+          "y": 85,
+          "right": 418,
+          "bottom": 756,
+          "width": 1180,
+          "height": 764,
+          "scrollWidth": 408,
+          "clientWidth": 408,
+          "scrollHeight": 1015,
+          "clientHeight": 669
+        },
+        {
+          "w": 390,
+          "h": 740,
+          "x": 22,
+          "y": 43.5,
+          "right": 382,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1282,
+          "clientHeight": 631
+        }
+      ],
+      "scroll": {
+        "top": 651,
+        "remaining": 0
+      },
+      "closed": true,
+      "escape": true,
+      "settings": {
+        "x": 8,
+        "y": 91.5,
+        "right": 368,
+        "bottom": 1116,
+        "width": 820,
+        "height": 1124,
+        "scrollWidth": 358,
+        "clientWidth": 358,
+        "scrollHeight": 1677,
+        "clientHeight": 1023
+      }
+    }
+  },
+  {
+    "tool": "Guided shapes",
+    "fileMenuProbe": {
+      "status": "passed",
+      "sizes": [
+        {
+          "w": 390,
+          "h": 740,
+          "x": 22,
+          "y": 43.5,
+          "right": 382,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1194,
+          "clientHeight": 631
+        },
+        {
+          "w": 320,
+          "h": 720,
+          "x": 8,
+          "y": 84,
+          "right": 312,
+          "bottom": 656,
+          "width": 320,
+          "height": 664,
+          "scrollWidth": 302,
+          "clientWidth": 302,
+          "scrollHeight": 1194,
+          "clientHeight": 570
+        },
+        {
+          "w": 844,
+          "h": 390,
+          "x": 8,
+          "y": 85.546875,
+          "right": 368,
+          "bottom": 326,
+          "width": 844,
+          "height": 334,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 238
+        },
+        {
+          "w": 820,
+          "h": 1180,
+          "x": 8,
+          "y": 85.546875,
+          "right": 368,
+          "bottom": 1116,
+          "width": 820,
+          "height": 1124,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 1028
+        },
+        {
+          "w": 1180,
+          "h": 820,
+          "x": 758,
+          "y": 44.765625,
+          "right": 1168,
+          "bottom": 756,
+          "width": 1180,
+          "height": 764,
+          "scrollWidth": 408,
+          "clientWidth": 408,
+          "scrollHeight": 1015,
+          "clientHeight": 709
+        },
+        {
+          "w": 390,
+          "h": 740,
+          "x": 22,
+          "y": 43.5,
+          "right": 382,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1194,
+          "clientHeight": 631
+        }
+      ],
+      "scroll": {
+        "top": 563,
+        "remaining": 0
+      },
+      "closed": true,
+      "escape": true,
+      "settings": {
+        "x": 413,
+        "y": 43.5,
+        "right": 773,
+        "bottom": 1116,
+        "width": 820,
+        "height": 1124,
+        "scrollWidth": 358,
+        "clientWidth": 358,
+        "scrollHeight": 1677,
+        "clientHeight": 1071
+      }
+    }
+  },
+  {
+    "tool": "Parametric CAD",
+    "fileMenuProbe": {
+      "status": "passed",
+      "sizes": [
+        {
+          "w": 390,
+          "h": 740,
+          "x": 22,
+          "y": 43.5,
+          "right": 382,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1194,
+          "clientHeight": 631
+        },
+        {
+          "w": 320,
+          "h": 720,
+          "x": 8,
+          "y": 84,
+          "right": 312,
+          "bottom": 656,
+          "width": 320,
+          "height": 664,
+          "scrollWidth": 302,
+          "clientWidth": 302,
+          "scrollHeight": 1194,
+          "clientHeight": 570
+        },
+        {
+          "w": 844,
+          "h": 390,
+          "x": 8,
+          "y": 85.546875,
+          "right": 368,
+          "bottom": 326,
+          "width": 844,
+          "height": 334,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 238
+        },
+        {
+          "w": 820,
+          "h": 1180,
+          "x": 8,
+          "y": 85.546875,
+          "right": 368,
+          "bottom": 1116,
+          "width": 820,
+          "height": 1124,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1141,
+          "clientHeight": 1028
+        },
+        {
+          "w": 1180,
+          "h": 820,
+          "x": 758,
+          "y": 44.765625,
+          "right": 1168,
+          "bottom": 756,
+          "width": 1180,
+          "height": 764,
+          "scrollWidth": 408,
+          "clientWidth": 408,
+          "scrollHeight": 1015,
+          "clientHeight": 709
+        },
+        {
+          "w": 390,
+          "h": 740,
+          "x": 22,
+          "y": 43.5,
+          "right": 382,
+          "bottom": 676,
+          "width": 390,
+          "height": 684,
+          "scrollWidth": 358,
+          "clientWidth": 358,
+          "scrollHeight": 1194,
+          "clientHeight": 631
+        }
+      ],
+      "scroll": {
+        "top": 563,
+        "remaining": 0
+      },
+      "closed": true,
+      "escape": true,
+      "settings": {
+        "x": 413,
+        "y": 43.5,
+        "right": 773,
+        "bottom": 1116,
+        "width": 820,
+        "height": 1124,
+        "scrollWidth": 358,
+        "clientWidth": 358,
+        "scrollHeight": 1677,
+        "clientHeight": 1071
+      }
+    }
+  }
+]

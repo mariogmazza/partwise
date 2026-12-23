@@ -496,9 +496,66 @@ async function referenceFocusProbe(tool){
  }catch(e){return {status:'failed',error:e.message.slice(0,450),...detail};}
  finally{await page.setViewportSize({width:390,height:844}).catch(()=>{});}
 }
+// Exercise the actual overflow menu, including its left-wrapped anchor in Chisel.
+async function fileMenuProbe(tool){
+ if(process.env.PW_FILE_MENU_TEST!=='1'||!['Sculpting','Architecture','Guided shapes','Parametric CAD'].includes(tool))return null;
+ const detail={sizes:[]};
+ const menuState=menu=>menu.evaluate(e=>{const r=e.getBoundingClientRect();return {
+  x:r.left,y:r.top,right:r.right,bottom:r.bottom,width:innerWidth,height:innerHeight,
+  scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight
+ };});
+ const assertFit=(r,label)=>{if(r.x<0||r.y<0||r.right>r.width+1||r.bottom>r.height+1||r.scrollWidth>r.clientWidth+1||r.clientHeight<80)throw Error(label+' outside viewport: '+JSON.stringify(r));};
+ try{
+  await page.setViewportSize({width:390,height:740});await sleep(300);
+  const host=(await getFrames()).find(f=>f.url().includes('/workshop/'));
+  if(!host)throw Error('Workshop frame missing');
+  const trigger=host.locator('#btn-export'),menu=host.locator('#menu-export');
+  await tapAndWait(trigger,menu);await sleep(250);
+  if(captureProbe(tool))detail.openShot=await shot(path.join(out,slug(tool)+'-file-menu-open.jpg'));
+  for(const [w,h] of [[390,740],[320,720],[844,390],[820,1180],[1180,820],[390,740]]){
+   await page.setViewportSize({width:w,height:h});await sleep(350);
+   const state=await menuState(menu);detail.sizes.push({w,h,...state});assertFit(state,'Host file menu');
+   if(await trigger.getAttribute('aria-expanded')!=='true')throw Error('File menu trigger lost open state');
+  }
+  // A long menu must actually scroll, and the sticky Close must still be reachable.
+  const scroll=await menu.evaluate(e=>{e.scrollTop=e.scrollHeight;return {top:e.scrollTop,remaining:e.scrollHeight-e.clientHeight-e.scrollTop};});
+  detail.scroll=scroll;
+  if(scroll.top<30||scroll.remaining>2)throw Error('Long file menu cannot reach bottom');
+  const last=menu.locator('#btn-codecad');
+  if(!await last.isVisible())throw Error('Last command unavailable');
+  const close=menu.locator('.menu-close-row button');
+  await tapReachable(close);await menu.waitFor({state:'hidden'});
+  detail.closed=await trigger.getAttribute('aria-expanded')==='false';
+  await tapAndWait(trigger,menu);await trigger.press('Escape');await menu.waitFor({state:'hidden'});
+  detail.escape=true;
+  // Settings shares the same fit logic; check a touch tablet where its trigger is visible.
+  await page.setViewportSize({width:820,height:1180});await sleep(350);
+  const settings=host.locator('#btn-theme'),settingsMenu=host.locator('#menu-theme');
+  if(await settings.isVisible()){
+   await tapAndWait(settings,settingsMenu);await sleep(200);
+   detail.settings=await menuState(settingsMenu);assertFit(detail.settings,'Settings menu');
+   await tapReachable(settingsMenu.locator('.menu-close-row button'));await settingsMenu.waitFor({state:'hidden'});
+  }
+  await page.setViewportSize({width:390,height:740});await sleep(350);
+  if(tool==='Sculpting'){
+   const sculpt=(await getFrames()).find(f=>f.url()==='about:srcdoc');
+   if(!sculpt)throw Error('Sculpt frame missing');
+   const localTrigger=sculpt.locator('#exportBtn'),localMenu=sculpt.locator('#expMenu');
+   await tapAndWait(localTrigger,localMenu);await sleep(250);
+   detail.nativeOpen=await menuState(localMenu);assertFit(detail.nativeOpen,'Chisel local export');
+   if(captureProbe(tool))detail.localShot=await shot(path.join(out,slug(tool)+'-local-export-menu.jpg'));
+   await page.setViewportSize({width:320,height:720});await sleep(350);
+   detail.nativeResized=await menuState(localMenu);assertFit(detail.nativeResized,'Resized Chisel local export');
+   await localTrigger.press('Escape');await localMenu.waitFor({state:'hidden'});detail.nativeClosed=await localTrigger.getAttribute('aria-expanded')==='false';
+  }
+  return {status:detail.closed&&detail.escape&&detail.nativeClosed!==false?'passed':'failed',...detail};
+ }catch(e){return {status:'failed',error:e.message.slice(0,600),...detail};}
+ finally{await page.setViewportSize({width:390,height:844}).catch(()=>{});}
+}
 async function interactionChecks(rec,tool){
  if(process.env.PW_SCROLL_PROBE==='1')rec.scrollProbe=await scrollProbe();
  if(process.env.PW_PROBE==='1'){
+  rec.fileMenuProbe=await fileMenuProbe(tool);
   rec.workshopFocusProbe=await workshopFocusProbe(tool);
   rec.referenceFocusProbe=await referenceFocusProbe(tool);
   if(tool==='3D modeling'&&process.env.PW_STUDIO_DELAY_TEST==='1'){
@@ -525,7 +582,7 @@ const findings=records.flatMap(r=>r.sizes.flatMap(s=>s.frames.flatMap(f=>[
   ...(f.scrollW>f.width+1?[{tool:r.tool,width:s.w,frame:f.url,reason:'horizontal document overflow'}]:[]),
   ...(f.clipped||[]).map(target=>({tool:r.tool,width:s.w,frame:f.url,reason:'clipped interactive target',target})),
 ])));
-const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe,r.workshopFocusProbe,r.referenceFocusProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
+const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe,r.workshopFocusProbe,r.referenceFocusProbe,r.fileMenuProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
 await fs.writeFile(path.join(out,'summary.json'),JSON.stringify(summary,null,2));
 console.log(JSON.stringify(summary));
 if(process.env.PW_AUDIT_STRICT==='1'&&(summary.routeFailures.length||summary.pageErrors.length||summary.probeFailures.length||summary.fixtureFailures.length||summary.findings.length))process.exitCode=1;
