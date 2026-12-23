@@ -2,11 +2,13 @@
 
 **Last updated:** 2026-12-23 UTC  
 **Repository:** https://github.com/mariogmazza/partwise  
-**Working/review branch:** `sandbox/mobile-tool-audit-20261223`  
+**Current base:** `main` (mobile review merged 2026-12-23)  
+**Retained review branch:** `sandbox/mobile-tool-audit-20261223`  
 **Last tested product commit:** `858b52e14533fb041619bcfaf548322ce8e741e6`  
-**Base main commit at handoff:** `62c539f0b5293526372e033bd85727b1f1357de2`
+**Pre-merge main:** `62c539f0b5293526372e033bd85727b1f1357de2`  
+**Verified fast-forward merge:** `4660d2839e5c9a8c204b5508a0a5e8805c87efd1`
 
-Start here before changing the application. This document is for a developer or coding assistant taking over the project. The review branch contains the complete source changes, the responsive UI, regression harnesses, build and hosting scripts, and licenses. The handoff-only commit following the tested product commit does not change runtime code. Main has not been merged or modified; retain the review branch until the owner authorizes a merge.
+Start here before changing the application. This document is for a developer or coding assistant taking over the project. The review branch contains the complete source changes, the responsive UI, regression harnesses, build and hosting scripts, and licenses. The handoff-only commit following the tested product commit does not change runtime code. The owner authorized the merge and main was fast-forwarded to the exact review commit on 2026-12-23. There were no conflicts or divergent commits. The review branch is retained for history. Start subsequent product work from current main on a new review branch; do not merge further changes without authorization. GitHub Pages automatically builds on main pushes; check the current workflow outcome before calling the public deployment verified.
 
 ## 1. What the application is
 
@@ -51,7 +53,7 @@ Use Node 24 and npm, Git, Python 3, and `zip` on Linux or WSL. The first source 
 ```sh
 git clone https://github.com/mariogmazza/partwise.git
 cd partwise
-git switch sandbox/mobile-tool-audit-20261223
+git switch main
 git pull --ff-only
 npm ci
 npm test
@@ -107,7 +109,7 @@ Inspect the actual screenshots plus JSON findings. A skipped/unavailable control
 2. Run a clean build of both vendor editors on a sufficiently provisioned machine and verify the exact release archive. If it fails, record the real error and resolve before claiming a fully reproducible release.
 3. Extend the feature-level checks beyond routing and selected controls: real local file import/export fixtures, geometry edge cases, offline updates and recovery, specialist operations (including CAD/CAM), cross-browser behavior, and performance on lower-memory phones. Never automate physical equipment.
 4. Improve only demonstrated or high-value usability issues. Maintain the existing theme and working workflows; do not redesign for its own sake. Recreate the bug using the user's screenshot and relevant state, test a focused fix in both orientations, and provide actual before/after screenshots. Red = rejected, green = verified, amber = pending or unverified. Do not assert exhaustive correctness.
-5. Keep the review branch intact; no merge to main until requested. When authorized to merge, inspect the current diff, run the required checks on the exact commit, resolve conflicts, and verify CI and deployment. This handoff is not a release-signoff.
+5. The mobile review is merged into main; retain its branch. For new work, branch from current main. When authorized to merge again, inspect the diff and required checks, resolve conflicts, and verify CI/deployment. This handoff is not a full production release-signoff.
 
 ## 7. Update this handoff at the end of each work session
 

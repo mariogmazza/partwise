@@ -2,7 +2,7 @@
 
 Read [HANDOFF.md](HANDOFF.md) before beginning work. It records the current branch, architecture, exact test commands, release/deployment state, limitations, and next steps.
 
-- Work on the designated review branch, not main, unless the owner explicitly authorizes a merge.
+- Start new work from current main on a separate review branch; do not merge into main unless the owner explicitly authorizes it. The December mobile review branch is retained as history.
 - Preserve user designs, working behavior, license notices and existing theme. Make modifications that address real user needs or verified problems.
 - Use the owner's requested cloud sandbox. Do not use paid or external AI services or the owner's personal model/API tokens for development unless separately authorized.
 - Test the actual entry point and affected workflow on appropriate phone, landscape, tablet and desktop viewports; verify interactions, not just page load. Real device behavior is distinct from an emulator.
