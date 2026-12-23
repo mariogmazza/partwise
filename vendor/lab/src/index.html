@@ -1187,7 +1187,7 @@ body.ls-on .toasts { position: fixed; z-index: 175 !important; } /* notes about 
 
 /* the Snap to menu (opens upward from the status bar) */
 .snap-menu-wrap { position: relative; display: inline-flex; }
-.snap-menu { position: fixed; right: 12px; bottom: 40px; width: 290px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px var(--shadow); padding: 8px; z-index: 70; text-align: left; }
+.snap-menu { position: fixed; right: 12px; bottom: 40px; width: 290px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px var(--shadow); padding: 8px; z-index: 70; text-align: left; }
 .snap-menu[hidden] { display: none; }
 .snap-menu .sm-h { font: 600 11px/1 var(--f-label); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 4px 6px 8px; }
 .snap-menu .sm-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-radius: 7px; cursor: pointer; }
