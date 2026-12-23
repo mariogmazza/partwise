@@ -12,8 +12,8 @@ Start here before changing the application. This document is for a developer or 
 
 ## Current follow-up: mobile Studio clean view (2026-12-23)
 
-- Active review branch: `sandbox/mobile-focus-controls-20261223` (based on main `153deee1376d7738f6251514d9ea826692851fe6`).
-- Tested product commit: `b37d145bf5488a8cb3791d3511d43bfc56189453`. Main stays on the previously merged, successfully built GitHub Pages release until the owner approves this new review.
+- Retained clean-view review branch: `sandbox/mobile-focus-controls-20261223` (based on main `153deee1376d7738f6251514d9ea826692851fe6`).
+- Tested product commit: `b37d145bf5488a8cb3791d3511d43bfc56189453`. Owner approved merging this tested update on 2026-12-23. The previous main is its ancestor; publish by fast-forward only and verify the new GitHub Pages workflow.
 - User's real Android feedback: the top tool ribbon and left camera rail should be able to disappear while modeling. The phone/tablet shell now has a persistent **Hide / Show** button. Hide removes the embedded Studio ribbon, camera rail, view cube, inspector and footer, expanding the actual canvas. Show restores all controls and the same selection without remounting or changing the model. Desktop retains its existing focus mode. The regular shell Home, Tools, download, and Send to controls remain accessible.
 - Changed source: `src/home.jsx`, `src/home.css`, `public/assets/partwise-theme.css`, `scripts/audit-mobile-tools.mjs`. The shell's actual UI state controls a same-origin presentation attribute; no vendor editor source changed.
 - Verified: real synthetic Rounded Box placement, Solid/Hole, pin, settings and camera scrolling, hide/show, selection preservation; at 390×844 the available canvas increased from 312×314 to 390×788. While hidden, portrait 390×740 and 320×720, tablet 820×1180 and landscape 844×390 all had full-width unobstructed canvas and a visible Show control; desktop mode restored original controls and returning to mobile restored the hidden state. Five-size strict check: zero route, page error, or clipping findings. Root tests, seven workspace entry tests, and the integrated mobile lesson, CAD/sign transfer, three-piece split and offline Studio test passed. This is emulated touch verification; real Android/Safari behavior still requires owner's device pass.
@@ -24,7 +24,7 @@ PW_TOOLS='3D modeling' PW_COLOR_SCHEME=dark PW_PROBE=1 PW_PROBE_FIRST=1 PW_STUDI
 ```
 
 - Build provenance: root Vite compiled fresh on this branch; reused the unchanged previously verified vendor exports for the staged review. GitHub Pages run 51354995171 had already completed `npm ci`, `npm run build` and public deployment successfully on the merged main baseline. For new work, run a full branch build in CI or a suitable environment; do not equate a staged preview with fresh full vendor verification.
-- Preview deployment: owner-private Sites version 6 published successfully on 2026-12-23; authenticated HTTP 200 confirmed the served shell bundle and theme CSS match the tested staging files. Next action: review the behavior on actual Android, then merge only on owner's authorization. The existing public site [Partwise](https://mariogmazza.github.io/partwise/) is the last merged main baseline. Do not change sharing permissions or clear browser-local designs for troubleshooting.
+- Preview deployment: owner-private Sites version 6 published successfully on 2026-12-23; authenticated HTTP 200 confirmed the served shell bundle and theme CSS match the tested staging files. Next action after the authorized merge: verify the GitHub Pages build and deployment for the new main commit, then review on physical Android. The public site is [Partwise](https://mariogmazza.github.io/partwise/). Do not change sharing permissions or clear browser-local designs for troubleshooting.
 
 ## 1. What the application is
 
