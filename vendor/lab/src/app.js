@@ -353,12 +353,21 @@ app.voxel = initVoxel(app);
   // the Snap to menu: grid and / or objects & bodies
   const smenu = $("snap-menu"), smore = $("snap-more");
   const syncSnapMenu = () => { $("snap-grid-chk").checked = app.snapOn; $("snap-obj-chk").checked = app.objectSnap; $("snap-face-chk").checked = app.faceSnap; /* face snap */ };
+  // Reposition an open menu when the viewport changes (rotation, resize).
+  // Clamp to both edges so a former wide-screen anchor never clips controls.
+  const positionSnapMenu = () => {
+    if (smenu.hidden) return;
+    const r = smore.getBoundingClientRect(), menu = smenu.getBoundingClientRect();
+    const right = Math.max(8, Math.min(innerWidth - r.right, innerWidth - menu.width - 8));
+    const bottom = Math.max(8, Math.min(innerHeight - r.top + 8, innerHeight - menu.height - 8));
+    smenu.style.right = right + "px";
+    smenu.style.bottom = bottom + "px";
+  };
   smore.onclick = (e) => {
     e.stopPropagation(); smenu.hidden = !smenu.hidden; smore.setAttribute("aria-expanded", !smenu.hidden); syncSnapMenu();
-    // it opens upward from the button (the status bar would clip it)
-    const r = smore.getBoundingClientRect();
-    smenu.style.right = Math.max(8, innerWidth - r.right) + "px"; smenu.style.bottom = (innerHeight - r.top + 8) + "px";
+    positionSnapMenu();
   };
+  window.addEventListener("resize", positionSnapMenu);
   $("snap-grid-chk").onchange = (e) => app.setSnap(e.target.checked);
   $("snap-obj-chk").onchange = (e) => app.setObjectSnap(e.target.checked);
   $("snap-face-chk").onchange = (e) => app.setFaceSnap(e.target.checked); // face snap
