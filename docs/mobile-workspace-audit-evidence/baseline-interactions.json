@@ -1,0 +1,188 @@
+{
+  "requested": 25,
+  "opened": 25,
+  "routeFailures": [],
+  "pageErrors": [],
+  "probeFailures": [],
+  "fixtureFailures": [],
+  "scrollFindings": [
+    {
+      "tool": "Floor planner",
+      "status": "not scrolled",
+      "before": 0,
+      "after": 0,
+      "max": 143
+    }
+  ],
+  "probeUnavailable": [],
+  "findings": [
+    {
+      "tool": "Parametric CAD",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-grid-chk",
+        -4,
+        393,
+        12,
+        409
+      ]
+    },
+    {
+      "tool": "Parametric CAD",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-obj-chk",
+        -4,
+        460,
+        12,
+        476
+      ]
+    },
+    {
+      "tool": "Parametric CAD",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-face-chk",
+        -4,
+        542,
+        12,
+        558
+      ]
+    },
+    {
+      "tool": "Guided shapes",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-grid-chk",
+        -4,
+        393,
+        12,
+        409
+      ]
+    },
+    {
+      "tool": "Guided shapes",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-obj-chk",
+        -4,
+        460,
+        12,
+        476
+      ]
+    },
+    {
+      "tool": "Guided shapes",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-face-chk",
+        -4,
+        542,
+        12,
+        558
+      ]
+    },
+    {
+      "tool": "Floor planner",
+      "width": 390,
+      "frame": "srcdoc",
+      "reason": "horizontal document overflow"
+    },
+    {
+      "tool": "Floor planner",
+      "width": 320,
+      "frame": "srcdoc",
+      "reason": "horizontal document overflow"
+    },
+    {
+      "tool": "Gear pair",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-grid-chk",
+        -4,
+        393,
+        12,
+        409
+      ]
+    },
+    {
+      "tool": "Gear pair",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-obj-chk",
+        -4,
+        460,
+        12,
+        476
+      ]
+    },
+    {
+      "tool": "Gear pair",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-face-chk",
+        -4,
+        542,
+        12,
+        558
+      ]
+    },
+    {
+      "tool": "Raised lettering",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-grid-chk",
+        -4,
+        393,
+        12,
+        409
+      ]
+    },
+    {
+      "tool": "Raised lettering",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-obj-chk",
+        -4,
+        460,
+        12,
+        476
+      ]
+    },
+    {
+      "tool": "Raised lettering",
+      "width": 320,
+      "frame": "/workshop/index.html",
+      "reason": "clipped interactive target",
+      "target": [
+        "snap-face-chk",
+        -4,
+        542,
+        12,
+        558
+      ]
+    }
+  ]
+}
