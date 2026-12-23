@@ -4,7 +4,7 @@
 // in camcore.js (open methods, written for JumpStart 3D).
 import * as THREE from "three";
 import { store, findBody } from "./store.js";
-import { el, mobileStudioToolbar } from "./util.js";
+import { el } from "./util.js";
 import { isInch } from "./units.js";
 import { ICON } from "./icons.js";
 import CAM_WORKER_SRC from "./camworker.bundle.txt";
@@ -129,6 +129,7 @@ export function initCam(app) {
     cancelAnimationFrame(ui.raf);
     removeEventListener("keydown", ui.onKey, true);
     ui.ro.disconnect();
+    ui.mobileQuery.removeEventListener("change", ui.onMobileChange);
     ui.renderer.dispose();
     ui.root.remove();
     document.body.classList.remove("s3d-on");
@@ -148,9 +149,11 @@ export function initCam(app) {
     const side = el("aside", { class: "bk-side cam-side", id: "cam-side" });
     const play = el("div", { class: "cam-play", id: "cam-play" });
     const busy = el("div", { class: "cam-busy", id: "cam-busy", hidden: true }, el("span", { class: "cam-spin" }), el("span", { id: "cam-busy-t" }, "Working…"));
-    const view3 = el("div", { class: "bk-view" }, canvas, play, busy);
-    panes.append(side, view3);
-    root.append(bar, panes);
+    const view3 = el("div", { class: "bk-view" }, canvas, busy);
+    const preview = el("div", { class: "cam-preview" }, view3, play);
+    const tabs = el("div", { class: "cam-mobile-tabs", role: "group", "aria-label": "CAM workspace" });
+    panes.append(side, preview);
+    root.append(bar, tabs, panes);
     document.body.append(root);
     document.body.classList.add("s3d-on");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -163,7 +166,7 @@ export function initCam(app) {
     const groups = { bed: new THREE.Group(), stock: new THREE.Group(), model: new THREE.Group(), paths: new THREE.Group(), tool: new THREE.Group() };
     for (const g of Object.values(groups)) scene.add(g);
     const box = triBox(tris);
-    ui = { s, ids, tris, box, root, bar, side, play, canvas, view3, renderer, scene, cam, groups, view: { az: -Math.PI / 2.6, el: 0.75, dist: 300, target: new THREE.Vector3() }, raf: 0, dirty: true, pointers: new Map(), prog: null, sim: null, playing: false, t: 0 };
+    ui = { s, ids, tris, box, root, bar, side, play, canvas, view3, tabs, renderer, scene, cam, groups, view: { az: -Math.PI / 2.6, el: 0.75, dist: 300, target: new THREE.Vector3() }, raf: 0, dirty: true, pointers: new Map(), prog: null, sim: null, playing: false, t: 0 };
     ui.stockH = () => (s.thick || box.max.z - box.min.z + (s.extraTop || 0));
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     ui.view.target.copy(c); ui.view.dist = Math.max(80, Math.max(size.x, size.y, size.z) * 2.4);
@@ -171,6 +174,11 @@ export function initCam(app) {
     const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.BufferAttribute(tris, 3)); mg.computeVertexNormals();
     const mm = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ color: 0x5a93db, transparent: true, opacity: 0.35, depthWrite: false, roughness: 0.6 }));
     groups.model.add(mm);
+    ui.mobileQuery = matchMedia("(max-width: 800px), (max-height: 500px) and (pointer: coarse)");
+    ui.onMobileChange = () => { renderBar(); renderSide(); resize(); };
+    ui.mobileQuery.addEventListener("change", ui.onMobileChange);
+    tabs.append(...[["preview", "Preview"], ["setup", "Cut settings"]].map(([pane, title]) => el("button", { type: "button", "data-pane": pane, "aria-pressed": "false", onclick: () => setMobilePane(pane) }, title)));
+    setMobilePane("preview");
     renderBar(); renderSide(); renderPlay();
     const ro = new ResizeObserver(() => resize()); ro.observe(view3); ui.ro = ro;
     resize(); bindPointers();
@@ -189,6 +197,7 @@ export function initCam(app) {
   function resize() {
     if (!ui) return;
     const r = ui.view3.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
     ui.renderer.setSize(r.width, r.height, false);
     ui.canvas.style.width = r.width + "px"; ui.canvas.style.height = r.height + "px";
     ui.w = r.width; ui.h = r.height;
@@ -233,17 +242,24 @@ export function initCam(app) {
   const seg = (id, items, cur, on) => el("div", { class: "seg s3d-seg", id }, ...items.map(([v, l, t]) => el("button", { "aria-pressed": String(cur === v), "data-v": v, title: t || "", onclick: () => on(v) }, l)));
   const sel = (id, items, cur, on, label) => { const e = el("select", { class: "num", id, "aria-label": label || id }, ...items.map(([v, l]) => el("option", { value: v, selected: v === cur }, l))); e.onchange = () => on(e.value); return e; };
   function set(k, v, regen = true) { ui.s[k] = v; if (k === "axes" || k === "raxis") { ui.s.ops = ui.s.level === "pro" ? null : ui.s.ops; if (k === "axes") ui.s.origin = v === "4" ? "r-left" : "fl-top"; ui.fitView = true; } if (["machine", "material", "tool", "finishTool", "level"].includes(k)) setPref(k, v); if (k === "machine" || k === "material" || k === "level") { if (k !== "level" || v === "pro") ui.s.ops = ui.s.level === "pro" && k !== "level" ? null : ui.s.ops; } renderBar(); renderSide(); if (regen) generate(); }
+  function setMobilePane(pane) {
+    ui.root.dataset.mobilePane = pane;
+    for (const button of ui.tabs.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.pane === pane));
+    if (pane === "preview") requestAnimationFrame(() => resize());
+    else if (ui.playing) { stopPlay(); renderPlay(); }
+  }
   function renderBar() {
     const s = ui.s, b = ui.bar;
-    b.replaceChildren(
-      el("div", { class: "s3d-title" }, el("b", {}, "CAM Studio"), el("small", { class: "bk-dim" }, "Cutting simulator")),
+    ui.config?.remove();
+    ui.config = el("div", { class: "cam-config" },
       grp("Mode", seg("cam-level", [["basic", "Basic", "A few choices; the numbers are worked out for you"], ["pro", "Pro", "Every operation and setting"]], s.level, (v) => { if (v === "pro" && !s.ops) s.ops = basicOps(); set("level", v); })),
       grp("Machine", machineSelect(s.machine, (v) => set("machine", v))),
       grp("Material", sel("cam-material", MATERIALS.filter((m) => mach().kind !== "laser" || m.laser).map((m) => [m.id, m.name]), s.material, (v) => set("material", v), "Material")),
       el("span", { class: "s3d-sp" }),
-      grp("", el("button", { class: "btn", id: "cam-export", onclick: () => exportDialog() }, "Save G-code"), el("button", { class: "btn", id: "cam-send", onclick: () => sendDialog() }, "Send to machine"), el("button", { class: "btn", id: "cam-close", onclick: () => close() }, "Close")),
+      grp("", el("button", { class: "btn", id: "cam-export", onclick: () => exportDialog() }, "Save G-code"), el("button", { class: "btn", id: "cam-send", onclick: () => sendDialog() }, "Send to machine")),
     );
-    mobileStudioToolbar(ui);
+    b.replaceChildren(el("div", { class: "s3d-title" }, el("b", {}, "CAM Studio"), el("small", { class: "bk-dim" }, "Cutting simulator")), ...(ui.mobileQuery.matches ? [] : [ui.config]), el("button", { class: "btn", id: "cam-close", onclick: () => close() }, "Close"));
+    if (ui.mobileQuery.matches) ui.side.prepend(ui.config);
   }
 
   // the machine list, grouped (hobby to industrial), with your own machines last
@@ -257,7 +273,7 @@ export function initCam(app) {
   // ------------------------------------------------------------ side panel
   function renderSide() {
     const s = ui.s, sd = ui.side, M = mach(), laser = M.kind === "laser";
-    sd.replaceChildren();
+    sd.replaceChildren(...(ui.mobileQuery.matches ? [ui.config] : []));
     if (s.level === "basic") {
       sd.append(el("h3", {}, "Set up the cut"));
       sd.append(el("p", { class: "bk-dim" }, `${ui.ids.length} object${ui.ids.length > 1 ? "s" : ""} · ${len(ui.box.max.x - ui.box.min.x)} × ${len(ui.box.max.y - ui.box.min.y)} × ${len(ui.box.max.z - ui.box.min.z)}`));
@@ -578,7 +594,7 @@ export function initCam(app) {
     ui.dirty = true;
   }
   // ------------------------------------------------------------ playback
-  function togglePlay() { if (ui.playing) stopPlay(); else { if (ui.t >= ui.total - 1e-6) { rebuildSegs(); resetSim(); } ui.playing = true; ui.last = performance.now(); renderPlay(); } }
+  function togglePlay() { if (ui.playing) { stopPlay(); renderPlay(); } else { if (ui.t >= ui.total - 1e-6) { rebuildSegs(); resetSim(); } ui.playing = true; ui.last = performance.now(); renderPlay(); } }
   function stopPlay() { if (ui) { ui.playing = false; } }
   function rebuildSegs() { /* the partial-move bookkeeping changes segments: rebuild them */ const r = ui.result; const M = mach(); const segs = []; let prev = null, t = 0; for (const { op, moves } of r.prog.ops) for (const m of moves) { if (prev) { const d = moveLen(prev, m, r.prog.rotary), dt = m.g === 0 ? (d / (M.rapid || 3000)) * 60 : (d / Math.max(1, m.f || 100)) * 60; segs.push({ a: prev, b: m, op, t0: t, t1: t + dt }); t += dt; } prev = m; } ui.segs = segs; ui.total = t; }
   function stepPlay() {

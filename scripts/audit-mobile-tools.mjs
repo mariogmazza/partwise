@@ -17,7 +17,7 @@ const metricsOnly=process.env.PW_METRICS_ONLY==='1';
 const screenshotWidths=process.env.PW_SCREENSHOT_WIDTHS?.split(',').map(Number);
 const probeScreens=process.env.PW_PROBE_SCREENSHOT==='1'?null:(process.env.PW_PROBE_SCREENSHOT||'').split('|');
 const captureProbe=tool=>probeScreens===null||probeScreens.includes(tool);
-async function reset(){await ctx?.close().catch(()=>{});ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:'light',serviceWorkers:'block'});page=await ctx.newPage();page.setDefaultTimeout(40000);page.on('pageerror',e=>errors.push(e.message));await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});await page.getByText('What will you make?',{exact:true}).waitFor({timeout:90000});}
+async function reset(){await ctx?.close().catch(()=>{});ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:process.env.PW_COLOR_SCHEME||'light',serviceWorkers:'block'});page=await ctx.newPage();page.setDefaultTimeout(40000);page.on('pageerror',e=>errors.push(e.message));await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});await page.getByText('What will you make?',{exact:true}).waitFor({timeout:90000});}
 async function home(){if(await page.getByText('What will you make?',{exact:true}).isVisible())return;const btn=page.getByRole('button',{name:'Home',exact:true}).filter({visible:true}).first();await btn.tap({timeout:20000});await page.getByText('What will you make?',{exact:true}).waitFor({timeout:40000});}
 async function openTool(name){await page.setViewportSize({width:390,height:844});await home();const allTools=page.getByText('All tools',{exact:true}).filter({visible:true}).first();await allTools.tap();const dialog=page.getByRole('dialog');await dialog.waitFor();const search=dialog.locator('input').first();await search.fill(name);const target=dialog.locator(".pwTools button").filter({hasText:name}).first();await target.tap();await page.locator('.pwEditor.visible').waitFor({timeout:90000});await page.waitForFunction(()=>!document.querySelector('.pwWorking'),undefined,{timeout:120000});const dialogText=await page.locator('dialog[open]').allTextContents();if(dialogText.some(s=>/couldn.t complete this action/i.test(s)))throw Error(dialogText.join(' ').slice(0,400));await sleep(600);}
 // A visible CAD shell by itself does not prove a specialist tool opened.
@@ -92,7 +92,8 @@ async function loadFixture(tool){
 }
 async function getFrames(){const result=[];for(const f of page.frames()){try{if(f!==page.mainFrame()){const el=await f.frameElement();if(!await el.isVisible())continue;const b=await el.boundingBox();if(!b||b.width<30||b.height<30)continue;}result.push(f);}catch{}}return result;}
 async function measure(f){return f.evaluate(()=>{const W=innerWidth,H=innerHeight;const rect=e=>e.getBoundingClientRect();const vis=e=>{const c=getComputedStyle(e),r=rect(e);return c.visibility==='visible'&&c.display!=='none'&&c.opacity!=='0'&&r.width>1&&r.height>1;};const label=e=>e.getAttribute('aria-label')||e.getAttribute('title')||e.getAttribute('placeholder')||(e.innerText||e.textContent||'').trim().replace(/\s+/g,' ').slice(0,60)||e.id||e.tagName;const nodes=[...document.querySelectorAll('button,input:not([type=hidden]),select,textarea,a[href],[role=button]')].filter(vis);const activeModal=[...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"], .modal-back')].filter(vis).at(-1);let visible=0,small=[],clipped=[],blocked=[];for(const e of nodes){if(activeModal&&!activeModal.contains(e))continue;const r=rect(e);if(r.bottom<0||r.top>H||r.right<0||r.left>W)continue;const x=Math.min(W-1,Math.max(0,r.left+r.width/2)),y=Math.min(H-1,Math.max(0,r.top+r.height/2));const hit=document.elementFromPoint(x,y);if(!hit)continue;if(!(e===hit||e.contains(hit)||hit.contains(e))){if(blocked.length<10)blocked.push(label(e));continue;}visible++;if(r.width<30||r.height<30){if(small.length<15)small.push([label(e),Math.round(r.width),Math.round(r.height)]);}if(r.left<-1||r.right>W+1||r.top<-1||r.bottom>H+1){const docScroll=document.scrollingElement;let scroll=(r.bottom>H+1||r.top<-1)&&r.left>=-1&&r.right<=W+1&&docScroll.scrollHeight>docScroll.clientHeight+1&&!/hidden|clip/.test(getComputedStyle(docScroll).overflowY);for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const c=getComputedStyle(a);if((/auto|scroll/.test(c.overflowX)&&a.scrollWidth>a.clientWidth+1)||(/auto|scroll/.test(c.overflowY)&&a.scrollHeight>a.clientHeight+1)){scroll=true;break;}}if(!scroll&&clipped.length<10)clipped.push([label(e),Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]);}}
-return {title:document.title,width:W,height:H,scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight,bodyW:document.body?.scrollWidth,visibleTargets:visible,small,clipped,blocked,bodyText:(document.body?.innerText||'').replace(/\s+/g,' ').slice(0,230)};});}
+const cam=document.querySelector('#cam');let camLayout=null;if(cam){const canvas=document.querySelector('#cam-canvas').getBoundingClientRect(),play=document.querySelector('#cam-play').getBoundingClientRect(),mobile=matchMedia('(max-width: 800px), (max-height: 500px) and (pointer: coarse)').matches;camLayout={mobile,canvasHeight:canvas.height,canvasWidth:canvas.width,overlap:Math.max(0,Math.min(canvas.right,play.right)-Math.max(canvas.left,play.left))*Math.max(0,Math.min(canvas.bottom,play.bottom)-Math.max(canvas.top,play.top))};}
+return {camLayout,title:document.title,width:W,height:H,scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight,bodyW:document.body?.scrollWidth,visibleTargets:visible,small,clipped,blocked,bodyText:(document.body?.innerText||'').replace(/\s+/g,' ').slice(0,230)};});}
 // Exercise a safe local control in each workspace when it is available.
 // These probes check real touch targeting, not manufacturing correctness.
 const probes={
@@ -102,7 +103,7 @@ const probes={
  'Sculpting':['#tools [data-easy="e-dig"]','#tools [data-easy="e-dig"][aria-pressed="true"]'], 'Sign maker':['#helpBtn'],
  '3D printing':['[aria-label="Reset size"]'],
  'Interactive tutorials':['.tut-tabs button:nth-child(2)','.tut-tabs button:nth-child(2)[aria-pressed="true"]'],
- 'Academy':['#ac-new','#ac-first'], 'CAM studio':['#cam-machine'],
+ 'Academy':['#ac-new','#ac-first'], 'CAM studio':['#cam-showmodel'],
  '3D sketch':['#s3d-smooth'], 'Lathe':['label:has(#lathe-snap)','#lathe-snap:not(:checked)'], 'Brick builder':['#bk-scale'],
  'Voxel modeling':['#vx-grid'], 'Neon signs':['#front'],
  'Layerscape':['#lsMode button[data-mode="puzzle"]','#pzApp:not([hidden])'],
@@ -129,6 +130,31 @@ async function tapReachable(el){
 async function tapAndWait(el,expected,timeout=15000){
  try{await tapReachable(el);}catch(error){try{await expected.waitFor({state:'visible',timeout});return 'state confirmed after slow tap';}catch{throw error;}}
  await expected.waitFor({state:'visible',timeout});return 'tapped';
+}
+async function camMobileProbe(tool){
+ if(tool!=='CAM studio')return null;
+ for(const f of await getFrames()){
+  const root=f.locator('#cam');if(!await root.isVisible().catch(()=>false))continue;
+  const detail={};
+  try{
+   const layout=()=>f.evaluate(()=>{const root=document.querySelector('#cam'),c=document.querySelector('#cam-canvas').getBoundingClientRect(),p=document.querySelector('#cam-play').getBoundingClientRect();return {width:c.width,height:c.height,frameHeight:innerHeight,overlap:Math.max(0,Math.min(c.right,p.right)-Math.max(c.left,p.left))*Math.max(0,Math.min(c.bottom,p.bottom)-Math.max(c.top,p.top)),pane:root.dataset.mobilePane};});
+   detail.preview=await layout();
+   if(detail.preview.overlap>1||detail.preview.height<240)throw Error('Canvas obstructed or too small');
+   await tapAndWait(f.getByRole('button',{name:'Cut settings',exact:true}),f.locator('#cam-machine'),15000);
+   detail.setupAccessible=await f.locator('#cam-material').isVisible()&&await f.locator('#cam-export').isVisible();
+   detail.setupShot=captureProbe(tool)?await shot(path.join(out,'cam-studio-390-settings.jpg')):null;
+   await tapAndWait(f.getByRole('button',{name:'Preview',exact:true}),f.locator('#cam-canvas'),15000);
+   await sleep(300);detail.returned=await layout();
+   detail.previewShot=captureProbe(tool)?await shot(path.join(out,'cam-studio-390-preview.jpg')):null;
+   // Use only on-screen simulation. Do not export or connect machinery.
+   const play=f.locator('#cam-playbtn');await tapReachable(play);await sleep(250);
+   detail.playing=(await play.innerText()).includes('Pause');
+   if(detail.playing)await tapReachable(play);
+   detail.paused=(await play.innerText()).includes('Play');
+   return {status:detail.setupAccessible&&detail.returned.overlap<1&&detail.returned.height>=240&&detail.playing&&detail.paused?'passed':'failed',...detail};
+  }catch(e){return {status:'failed',...detail,error:e.message.slice(0,250)};}
+ }
+ return {status:'failed',error:'CAM workspace unavailable'};
 }
 async function signNavigationProbe(tool){
  if(tool!=='Sign maker')return null;
@@ -318,7 +344,7 @@ async function interactionChecks(rec,tool){
    try{await floating.waitFor({state:'attached',timeout:60000});rec.studioInstallProbe={status:await floating.isVisible()?'failed':'passed',attached:true};}
    catch(e){rec.studioInstallProbe={status:'failed',error:e.message.slice(0,250)};}
   }
-  rec.compactProbe=await compactProbe(tool);rec.strokeProbe=await sketchStrokeProbe(tool);rec.sculptProbe=await sculptStrokeProbe(tool);rec.gameProbe=await gameMobileProbe(tool);rec.floorProbe=await floorProbe(tool);rec.signProbe=await signNavigationProbe(tool);rec.probe=await probe(tool);
+  rec.camMobileProbe=await camMobileProbe(tool);rec.compactProbe=await compactProbe(tool);rec.strokeProbe=await sketchStrokeProbe(tool);rec.sculptProbe=await sculptStrokeProbe(tool);rec.gameProbe=await gameMobileProbe(tool);rec.floorProbe=await floorProbe(tool);rec.signProbe=await signNavigationProbe(tool);rec.probe=await probe(tool);
   if(rec.probe.status==='tapped'&&captureProbe(tool))rec.probe.screenshot=await shot(path.join(out,`${slug(tool)}-390-control.jpg`));
   if(rec.compactProbe.status==='passed'&&captureProbe(tool))rec.compactProbe.screenshot=await compactEvidence(tool);
  }
@@ -330,10 +356,11 @@ const records=[];try{for(const tool of selected){const rec={tool,started:new Dat
 // optionally make unexpected route/viewport failures fail the audit command.
 const findings=records.flatMap(r=>r.sizes.flatMap(s=>s.frames.flatMap(f=>[
   ...(f.error?[{tool:r.tool,width:s.w,frame:f.url,reason:f.error}]:[]),
+  ...(f.camLayout?.mobile&&(f.camLayout.overlap>1||f.camLayout.canvasHeight<(s.h>500?240:100))?[{tool:r.tool,width:s.w,frame:f.url,reason:'CAM playback obstructs or compresses preview',layout:f.camLayout}]:[]),
   ...(f.scrollW>f.width+1?[{tool:r.tool,width:s.w,frame:f.url,reason:'horizontal document overflow'}]:[]),
   ...(f.clipped||[]).map(target=>({tool:r.tool,width:s.w,frame:f.url,reason:'clipped interactive target',target})),
 ])));
-const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
+const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
 await fs.writeFile(path.join(out,'summary.json'),JSON.stringify(summary,null,2));
 console.log(JSON.stringify(summary));
 if(process.env.PW_AUDIT_STRICT==='1'&&(summary.routeFailures.length||summary.pageErrors.length||summary.probeFailures.length||summary.fixtureFailures.length||summary.findings.length))process.exitCode=1;

@@ -1992,7 +1992,42 @@ html[data-ui="contrast"] .fl-tag { background: #000; color: #ff0; border: 2px so
 .cam-mbody p { margin: 0; font-size: 13px; line-height: 1.45; }
 .cam-log { max-height: 150px; overflow: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 11px/1.4 var(--f-mono, monospace); margin: 0; white-space: pre-wrap; }
 #cam-sendprog { width: 100%; }
-@media (max-width: 800px) { .cam .bk-panes { flex-direction: column-reverse; } .cam-side { width: auto; max-height: 45vh; border-right: 0; border-top: 1px solid var(--line); } }
+/* Keep the simulator and playback separate on a phone. The canvas always
+   measures its own actual region (not the transport controls below it). */
+.cam-preview { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.cam-preview .bk-view { min-height: 0; }
+.cam-config { display: contents; }
+.cam-mobile-tabs { display: none; }
+@media (max-width: 800px), (max-height: 500px) and (pointer: coarse) {
+  .cam .s3d-bar { align-items: center; flex: none; justify-content: space-between; gap: 6px; padding: 6px 10px; }
+  .cam .s3d-bar #cam-close { min-height: 40px; }
+  .cam .bk-panes { flex-direction: column; }
+  .cam-mobile-tabs { display: flex; flex: none; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .cam-mobile-tabs button { flex: 1; min-height: 42px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink-2); font: 600 13px var(--f-ui); }
+  .cam-mobile-tabs button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .cam[data-mobile-pane="preview"] .cam-side, .cam[data-mobile-pane="setup"] .cam-preview { display: none; }
+  .cam .cam-side { flex: 1; width: auto; max-width: none; max-height: none; min-height: 0; border: 0; overflow: auto; padding: 12px; }
+  .cam-config { display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .cam-config .s3d-sp { display: none; }
+  .cam-config .s3d-grp select.num { width: 100%; min-width: 0; max-width: none; min-height: 40px; }
+  .cam-config .s3d-grp:last-child { flex-wrap: wrap; }
+  .cam-play { position: static; flex: none; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 6px; align-items: center; }
+  .cam-play #cam-restart, .cam-play #cam-playbtn, .cam-play #cam-end { min-height: 40px; }
+  .cam-play #cam-scrub { grid-column: 1 / -1; width: 100%; min-width: 0; margin: 0; min-height: 24px; }
+  .cam-play .cam-time { grid-column: 1 / 3; min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: 11px; }
+  .cam-play .cam-speed { grid-column: 3; justify-self: end; }
+  .cam-play .check { min-height: 32px; }
+  .cam-play .check:first-of-type { grid-column: 1 / 3; }
+  .cam-play .check:has(#cam-showpaths) { grid-column: 1 / 3; }
+  .cam-play .check:has(#cam-showmodel) { grid-column: 3; }
+  .cam-play .cam-speed select { min-height: 32px; }
+}
+@media (max-height: 500px) and (pointer: coarse) and (min-width: 520px) {
+  .cam-preview { flex-direction: row; }
+  .cam-play { width: min(250px, 40%); align-content: start; overflow-y: auto; border-top: 0; border-left: 1px solid var(--line); grid-template-columns: auto 1fr auto; }
+  .cam-play .cam-time, .cam-play .cam-speed { grid-column: 1 / -1; justify-self: start; }
+  .cam-play .check:has(#cam-showpaths), .cam-play .check:has(#cam-showmodel) { grid-column: 1 / -1; }
+}
 .bk-panes { display: flex; }
 .mr-side { gap: 7px; }
 .mr-pal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
