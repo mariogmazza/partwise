@@ -9,7 +9,7 @@
 // a radius smaller, so a non-round body stays as it was until the chisel reaches it.
 import * as THREE from "three";
 import { store, findBody, nextSeq, IDENTITY } from "./store.js";
-import { el, uid, makeZip } from "./util.js";
+import { el, uid, makeZip, mobileStudioToolbar } from "./util.js";
 import { nextName } from "./ops.js";
 import { packMesh, toB64, contentId, simplify } from "./meshimport.js";
 
@@ -104,7 +104,7 @@ export function initLathe(app) {
     scene.add(spin, lathe, roll, chipsGroup);
     ui = { st, root, bar, panes, canvas, renderer, scene, cam, spin, lathe, tool, roll, chipsGroup, rpmEl, pedal, latchBtn: latch, msg,
       view: { az: -Math.PI / 2, el: 0.75, dist: 400, target: new THREE.Vector3() },
-      angle: 0, rpmNow: 0, pedalDown: false, pressed: false, tip: null, ptr: null, cutThisPress: false, chips: [], raf: 0, last: performance.now(), work: null, pointers: new Map() };
+      angle: 0, rpmNow: 0, pedalDown: false, pressed: false, tip: null, ptr: null, cutThisPress: false, chips: [], raf: 0, last: performance.now(), lastRender: 0, touchMode: matchMedia("(pointer: coarse)").matches, work: null, pointers: new Map() };
     renderBar();
     const ro = new ResizeObserver(() => resize()); ro.observe(panes); ui.ro = ro;
     resize();
@@ -178,6 +178,7 @@ export function initLathe(app) {
         el("option", { value: "" }, "Export…"), el("option", { value: "stl" }, "STL"), el("option", { value: "3mf" }, "3MF"), el("option", { value: "obj" }, "OBJ"))),
       grp("", el("button", { class: "btn", id: "lathe-cancel", onclick: () => close(false) }, "Cancel"), el("button", { class: "btn primary", id: "lathe-done", disabled: !ui.work, onclick: () => finish() }, "Done")),
     );
+    mobileStudioToolbar(ui);
   }
   const fmtAng = (a) => (a > 0 ? "+" : "") + Math.round(a) + "°";
   function setTwist(a) {
@@ -653,7 +654,7 @@ export function initLathe(app) {
       ui.workMesh.visible = !fast; ui.core.visible = ui.blur.visible = fast;
       ui.blur.material.opacity = Math.min(0.5, 0.18 + ui.rpmNow / 4000);
     }
-    if (!ui.rpmShown || Math.abs(ui.rpmShown - ui.rpmNow) > 4 || (ui.rpmNow === 0 && ui.rpmShown !== 0)) { ui.rpmShown = Math.round(ui.rpmNow); ui.rpmEl.textContent = ui.rpmShown + " rpm"; ui.rpmEl.classList.toggle("on", ui.rpmShown > 0); }
+    if (ui.rpmShown === undefined || Math.abs(ui.rpmShown - ui.rpmNow) > 4 || (ui.rpmNow === 0 && ui.rpmShown !== 0)) { ui.rpmShown = Math.round(ui.rpmNow); ui.rpmEl.textContent = ui.rpmShown + " rpm"; ui.rpmEl.classList.toggle("on", ui.rpmShown > 0); }
     ui.pedal.classList.toggle("down", !!ui.pedalDown);
     if (ui.work) {
       aim(dt);
@@ -662,8 +663,15 @@ export function initLathe(app) {
       if (ui.msg.textContent !== m) { ui.msg.textContent = m; ui.msg.hidden = !m; }
     }
     stepChips(dt);
-    placeCamera();
-    ui.renderer.render(ui.scene, ui.cam);
+    // Idle on touch screens does not need a 60 fps redraw. Keep full rate
+    // while the virtual work is spinning, a finger is on the canvas, or
+    // chips are moving; resume promptly for a toolbar or viewport change.
+    const active = want > 0 || ui.rpmNow > 0 || ui.pressed || ui.pointers.size > 0 || ui.chips.length > 0;
+    if (!ui.touchMode || active || now - ui.lastRender >= 66) {
+      placeCamera();
+      ui.renderer.render(ui.scene, ui.cam);
+      ui.lastRender = now;
+    }
   }
 
   // ------------------------------------------------------------------ pointer handling

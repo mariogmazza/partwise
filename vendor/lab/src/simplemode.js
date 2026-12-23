@@ -560,6 +560,7 @@ html[data-face="simple"] #menu-theme :is([data-layout], .layout-note) { display:
 @media (min-width: 641px) and (max-width: 920px) { html[data-face="simple"] #app:is([data-mode="beginner"], [data-mode="advanced"]) .topbar { padding-left: 6px; padding-right: 6px; } }
 .try-simple { position: absolute; left: 14px; bottom: 56px; top: auto; z-index: 30; max-width: min(320px, calc(100% - 28px)); padding: 12px 32px 12px 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid #ffd66b; border-radius: 10px; box-shadow: 0 10px 30px rgba(20,30,45,.18); font: 13px/1.45 var(--f-ui); }
 .try-simple p { margin: 0 0 10px; }
+.try-simple .ts-short-title { display: none; }
 .try-simple button { font: 600 13px/1 var(--f-ui); cursor: pointer; border: 0; border-radius: 6px; padding: 7px 10px; }
 .try-simple .ts-yes { background: #ffd66b; color: #1b1407; }
 .try-simple .ts-no { background: transparent; color: var(--ink); }
@@ -568,7 +569,8 @@ html[data-face="simple"] #menu-theme :is([data-layout], .layout-note) { display:
   .try-simple { top: 50px; left: 8px; right: 118px; bottom: auto; max-width: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 4px 28px 4px 8px; font-size: 12px; }
   .try-simple p { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .try-simple div { margin: 0; display: flex; gap: 6px; }
-  .try-simple .ts-more, .try-simple .ts-wide, .try-simple #face-card-keep { display: none; }
+  .try-simple .ts-more, .try-simple .ts-wide, .try-simple .ts-wide-title, .try-simple #face-card-keep { display: none; }
+  .try-simple .ts-short-title { display: inline; }
   .try-simple button { padding: 5px 8px; font-size: 12px; }
   .try-simple .ts-x { top: 50%; transform: translateY(-50%); }
 }
@@ -646,7 +648,7 @@ export function initSimpleMode(app) {
   app.trySimpleShown = stored === null && !hasParam && !seen;
   if (app.trySimpleShown) {
     card = document.createElement("aside"); card.className = "try-simple"; card.id = "try-simple"; card.setAttribute("role", "region"); card.setAttribute("aria-label", "Choose app look");
-    card.innerHTML = '<p><b>Prefer the full toolbar?</b><span class="ts-more"> You\'re in Simple: big tools on the left, your shape on the right.</span></p><div><button id="face-card-original" class="ts-yes"><span class="ts-wide">Switch to </span>Original</button><button id="face-card-keep" class="ts-no">Keep Simple</button></div><button id="try-simple-close" class="ts-x" aria-label="Close">×</button>';
+    card.innerHTML = '<p><b class="ts-wide-title">Prefer the full toolbar?</b><b class="ts-short-title">Simple mode</b><span class="ts-more"> You\'re in Simple: big tools on the left, your shape on the right.</span></p><div><button id="face-card-original" class="ts-yes"><span class="ts-wide">Switch to </span>Original</button><button id="face-card-keep" class="ts-no">Keep Simple</button></div><button id="try-simple-close" class="ts-x" aria-label="Close">×</button>';
     card.addEventListener("click", (e) => {
       const button = e.target.closest("button");
       if (button?.id === "face-card-original") setFace("original"); else if (button?.id === "face-card-keep" || button?.id === "try-simple-close") setFace("simple", true); else return;

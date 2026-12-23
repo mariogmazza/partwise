@@ -3,7 +3,8 @@
 import { helperPage, helperLoadingNote, helperFailText } from "./helperpages.js"; // helper pages load on demand
 
 export function initMeshStep(app) {
-  let frame = null;
+  let frame = null, popOut = null;
+  window.__JS3D_STEP_POPOUT__ = () => popOut && popOut();
   window.__JS3D_STEP_CLOSE__ = () => close();
   window.__JS3D_STEP_IMPORT__ = (bytes, filename) => {
     close();
@@ -26,21 +27,18 @@ export function initMeshStep(app) {
     const note = helperLoadingNote(() => close());
     let page = null;
     helperPage("meshstep").then((html) => { if (frame && ifr.isConnected) { page = html; note.done(); ifr.srcdoc = html; } }, (e) => { note.done(); if (frame && ifr.isConnected) { close(); app.toast(helperFailText("Mesh to STEP", e), "err"); } });
-    // a pop-out copy in its own browser tab (where allowed); downloads work there
-    const pop = document.createElement("button");
-    pop.className = "btn meshstep-pop";
-    pop.textContent = "Open in a new tab ↗";
-    pop.title = "Open the helper in its own browser tab. To bring a STEP back, download it there, then use Import in Partwise CAD.";
-    pop.onclick = () => {
-      if (!page) return; // still loading
+    // The helper places this action in its header, not over the work area.
+    // A new tab starts a fresh helper; keep the existing model open here.
+    popOut = () => {
+      if (!page) return;
       const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
       const w = window.open(url, "_blank");
       if (!w) app.toast("Your browser blocked the new tab. The helper still works right here.", "err");
-      else { close(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+      else setTimeout(() => URL.revokeObjectURL(url), 60000);
     };
-    frame.append(note, ifr, pop);
+    frame.append(note, ifr);
     document.body.append(frame);
   }
-  function close() { if (frame) { frame.remove(); frame = null; } }
+  function close() { popOut = null; if (frame) { frame.remove(); frame = null; } }
   return { open, close, get isOpen() { return !!frame; } };
 }

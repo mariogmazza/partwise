@@ -114,7 +114,8 @@ export function run(
     pins = [],
     joins = [];
   let parts = [],
-    gapVolume = 0;
+    gapVolume = 0,
+    socketVolume = 0;
   if (o.mode === "color") {
     progress("Tracing color boundaries…");
     let main = o.base;
@@ -334,6 +335,9 @@ export function run(
             )
               continue;
             let drill = tool(xyz, radius + clear, depth + 0.5);
+            // The drill is a 32-sided mesh, not an analytic cylinder.
+            // The probe above establishes that both halves contain it.
+            socketVolume += drill.volume();
             p.solid = p.solid.subtract(drill);
             q.solid = q.solid.subtract(drill);
             let pin = pack(
@@ -387,10 +391,7 @@ export function run(
       root.volume() -
         gapVolume -
         vol -
-        pins.length *
-          (o.length + 1) *
-          Math.PI *
-          ((o.diameter + o.clearance) / 2) ** 2,
+        socketVolume,
     ) > Math.max(0.01, root.volume() * 0.001)
   )
     fail("Volume check failed. Change the split settings or repair the mesh.");
@@ -403,7 +404,12 @@ export function run(
       islands +
         " part(s) contain separate shells. Check the layout in your slicer.",
     );
-  if (pins.length && o.length > space[2])
-    warnings.push("Pins exceed the available height. Use shorter pins.");
+  const oversizedPins = pins.filter((pin) =>
+    pin.dims.some((d, j) => d > space[j] + 0.001),
+  ).length;
+  if (oversizedPins)
+    warnings.push(
+      oversizedPins + " alignment pin(s) exceed the usable build volume in their upright orientation. Resize the pins or reorient them in your slicer before printing.",
+    );
   return { pieces, pins, joins, cuts, warnings };
 }

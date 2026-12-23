@@ -1,7 +1,7 @@
 import { exampleData } from "./example.js";
 import { exportMeshesTo3mf } from "./lib/threemfExport";
 const delay = (ms) => new Promise((ok) => setTimeout(ok, ms));
-export async function until(get, limit = 45000) {
+export async function until(get, limit = 90000) {
   let start = performance.now();
   while (performance.now() - start < limit) {
     let value = get();
@@ -9,7 +9,7 @@ export async function until(get, limit = 45000) {
     await delay(90);
   }
   throw Error(
-    "The editor is taking longer than expected. Check your connection or reload the workspace.",
+    "The editor is still starting. Return Home and reopen it, or reload Partwise if it stays stuck. Saved projects remain on this device.",
   );
 }
 function base64(bytes) {
@@ -104,7 +104,12 @@ export async function activateLab(win, tool) {
     tool === "beginner" ||
     tool === "advanced"
   ) {
-    app.setMode(tool);
+    if (tool === "chisel" && win.JS3D.list().length === 0) {
+      win.JS3D.add("sphere", { name: "Practice sphere" });
+      await win.JS3D.ready();
+      win.JS3D.fit();
+    }
+    await app.setMode(tool);
     return;
   }
   if (tool === "projects") {
@@ -131,6 +136,14 @@ export async function activateLab(win, tool) {
     await win.JS3D.ready();
     win.JS3D.fit();
     return;
+  }
+  // These tools operate on existing geometry. Their Home catalogue entries
+  // create a fresh practice design, rather than dropping the user back into
+  // an empty CAD canvas with a fleeting error. Never alter an existing body.
+  if (["cam", "bricks", "voxel"].includes(tool) && win.JS3D.list().length === 0) {
+    win.JS3D.add("box", { name: "Practice block", size: [40, 32, 18] });
+    await win.JS3D.ready();
+    win.JS3D.fit();
   }
   if (tool) {
     if (!app[tool]?.open) throw Error("Choose this tool in the CAD workshop.");

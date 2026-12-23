@@ -33,8 +33,8 @@ Partwise is a free 3D design and fabrication workspace. You can model something 
 - **Sign maker.** Channel letters with fonts or your own artwork, wall, face and back settings, LED planning and neon-style builders.
 - **Print prep.** Check your model against your printer's bed, split oversized models into parts with alignment pins, separate colors into inserts, estimate material and export.
 - **Works with your files.** Import and export STL, 3MF, OBJ and STEP. Use **Send to** to move a copy of your model from one workspace to the next.
-- **Search every tool.** Press Ctrl K (or ⌘ K) to find any tool by name.
-- **Private by default.** Your designs are saved in your browser on your own device.
+- **Find tools quickly.** Open All tools to browse categories or search the complete catalogue. On a phone the catalogue opens as a touch-friendly sheet. Ctrl K (or ⌘ K) opens the shell search; CAD workshop has its own in-editor tool search.
+- **Private by default.** Your designs are saved in your browser on your own device. Projects are not synchronized between devices; download and import a copy to move a design.
 - **Works offline.** Install it as an app and keep working without a connection on the tools you have already opened.
 
 ## Screenshots
@@ -117,3 +117,22 @@ Then open <http://127.0.0.1:4173/>. The first build compiles the bundled editors
 ## License
 
 Partwise is licensed under AGPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+
+### Mobile tool audit
+
+After `npm run build`, run `npm run test:mobile-tools` to visit every catalogue
+entry in a fresh touch-enabled browser context. The default viewports are
+320×720, 390×844, 820×1180, and landscape 844×390 and 1180×820; each route verifies its actual tool workspace,
+records document widths, clipped and small targets, page errors, and captures
+screenshots in `mobile-audit-results/`. Set `PW_PROBE=1` to attempt an additional
+safe local touch interaction in each tool. Example for a focused repeat:
+
+```sh
+PW_TOOLS='Parametric CAD|Architecture|CAM studio' PW_PROBE=1 PW_AUDIT_STRICT=1 npm run test:mobile-tools
+```
+
+No AI services, customer data, machine connections or manufacturing actions are
+needed. These checks are browser-emulated responsiveness and navigation checks,
+not a certificate of physical touch-device behavior or the correctness of every
+CAD, fabrication, drawing, or game feature. The audit records any unavailable
+control rather than treating it as passed.

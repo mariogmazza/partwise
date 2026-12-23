@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "build:all": "node build.mjs --all",
     "test:browser": "node integration.mjs",
-    "release": "node release.mjs"
+    "release": "node release.mjs",
+    "test:mobile-tools": "node scripts/audit-mobile-tools.mjs"
   },
   "keywords": [],
   "author": "",

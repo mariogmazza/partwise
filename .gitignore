@@ -12,3 +12,5 @@ vendor/studio/apps/web/public/store.php
 release/
 
 /hosted-dist/
+
+/mobile-audit-results/

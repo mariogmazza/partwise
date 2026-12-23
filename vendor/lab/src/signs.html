@@ -266,6 +266,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
 .slice-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; border: 1px solid var(--card-border); background: var(--input-bg); vertical-align: -1px; }
 
 /* ---------- Mobile ---------- */
+.signs-mobile-jump { display: none; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
   .panel { max-height: none; order: 2; border-right: none; border-top: 1px solid var(--card-border); }
@@ -273,7 +274,9 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
   #viewport { min-height: 52vh; }
   .brand h1 { font-size: 17px; }
   .tagline { display: none; }
+  .signs-mobile-jump { display: inline-flex; align-items: center; min-height: 44px; }
 }
+@media (max-width: 600px) { #viewport { min-height: 42vh; } }
 
 </style>
 <script>/*!
@@ -311,6 +314,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <option value="light">Light Daylight</option>
       <option value="blueprint">CAD Blueprint</option>
     </select>
+    <button id="jumpSettings" type="button" class="btn signs-mobile-jump">Edit settings</button>
     <button id="helpBtn" class="btn" title="Open the quick-start guide">? Help</button>
     <button id="signsCloseBtn" class="btn" title="Close the Signs builder and return to Partwise CAD">✕ Close</button>
     <button id="installBtn" class="btn accent" hidden>⬇ Install App</button>
@@ -319,6 +323,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <div class="layout">
   <aside class="panel">
+    <button id="jumpPreview" type="button" class="btn signs-mobile-jump">Back to preview</button>
     <section class="card">
       <h2>Step 1 · Text &amp; Font</h2>
       <p class="step-hint">Type the words for your sign and choose a font — or drop in your own artwork or font file below.</p>
@@ -4507,5 +4512,6 @@ document.getElementById('signsCloseBtn').addEventListener('click', () => {
   if (window.parent && window.parent.__JS3D_SIGNS_CLOSE__) window.parent.__JS3D_SIGNS_CLOSE__();
 });
 </script>
+<script>(function(){const settings=document.getElementById('jumpSettings'),preview=document.getElementById('jumpPreview');const jump=(selector)=>{const target=document.querySelector(selector),header=document.querySelector('.topbar');if(target)window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||0)-8),behavior:'auto'});};if(settings)settings.addEventListener('click',()=>jump('.panel'));if(preview)preview.addEventListener('click',()=>jump('.stage'));})();</script>
 </body>
 </html>

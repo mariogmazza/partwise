@@ -474,17 +474,23 @@ export function initChisel(app) {
     // the sculpting frame may grab focus as it loads: keep it on the notice
     const f = () => ok.focus({ preventScroll: true }); f(); setTimeout(f, 60); setTimeout(f, 400);
   }
+  // A background save may have captured the sculpt before the most recent
+  // stroke. Wait for it, then collect the final visible geometry once more.
+  async function flush() {
+    if (busySync) await busySync;
+    return sync();
+  }
   async function leave() {
     dismissIntro?.();
     if (!host) return;
     host.hidden = true;
     showLevel(false);
-    await sync();
+    await flush();
   }
   // unsaved sculpting when the page closes
   window.addEventListener("beforeunload", (e) => { if (app.mode === "chisel" && win() && win().dirty()) { e.preventDefault(); e.returnValue = ""; } });
   return {
-    enter, leave, sync, load,
+    enter, leave, sync, flush, load,
     // the sculpts (with skeletons and animations) for Game Studio
     gameAssets: () => { const w = ifr && ifr.contentWindow; return w && w.__chiselGame ? w.__chiselGame() : null; },
     undo: () => win() && win().undo(),

@@ -30,6 +30,7 @@ for (const path of [
   "NOTICE.md",
   "README.md",
   "ANALYSIS.md",
+  "docs/experience-guidelines.md",
 ])
   if (existsSync(path)) add(path);
 for (const dir of ["src", "public", "scripts"])

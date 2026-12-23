@@ -96,6 +96,7 @@ import {
 } from "./transfer";
 import "./style.css";
 import "./home.css";
+import { toolCategories, filterTools } from "./toolLibrary.js";
 
 const Print = lazy(() => import("./app.jsx"));
 const tasks = [
@@ -118,7 +119,7 @@ const tasks = [
   [
     "chisel",
     "Sculpting",
-    "Shape clay with brushes, sculpt and pose a character.",
+    "Shape a practice sphere with brushes, or sculpt your own model.",
     Brush,
     "bunny",
     "#f0e8ff",
@@ -168,7 +169,7 @@ const tasks = [
   [
     "cam",
     "CAM studio",
-    "Simulate CNC, mill, router and laser toolpaths. Inspect G-code before use.",
+    "Explore a practice block and simulate toolpaths. Review G-code before use.",
     Settings2,
   ],
   [
@@ -178,11 +179,11 @@ const tasks = [
     Waypoints,
   ],
   ["lathe", "Lathe", "Turn a profile into a rotational solid.", RotateCw],
-  ["bricks", "Brick builder", "Create interlocking brick models.", Blocks],
+  ["bricks", "Brick builder", "Turn a practice block into interlocking bricks.", Blocks],
   [
     "voxel",
     "Voxel modeling",
-    "Build with a 3D grid of colored blocks.",
+    "Turn a practice block into a grid of colored cubes.",
     Grid3X3,
   ],
   [
@@ -335,7 +336,7 @@ function Brand({ onClick }) {
     </button>
   );
 }
-function Frame({ title, close, children }) {
+function Frame({ title, close, variant, children }) {
   const d = useRef();
   useEffect(() => {
     let n = d.current;
@@ -345,7 +346,8 @@ function Frame({ title, close, children }) {
   return (
     <dialog
       ref={d}
-      className="pwDialog"
+      aria-label={title}
+      className={"pwDialog" + (variant === "tools" ? " pwToolDialog" : "")}
       onCancel={close}
       onClick={(e) => {
         if (e.target === d.current) close();
@@ -410,6 +412,7 @@ function Shell() {
     [error, fail] = useState(""),
     [notice, tell] = useState(""),
     [query, search] = useState(""),
+    [toolCategory, selectToolCategory] = useState("all"),
     [projects, setProjects] = useState([]),
     [lesson, teach] = useState(null),
     [step, advance] = useState(0),
@@ -429,6 +432,7 @@ function Shell() {
     show("");
     menu(false);
     search("");
+    selectToolCategory("all");
     destination("");
   };
   const panel = !editors[page];
@@ -492,10 +496,29 @@ function Shell() {
       }, 100);
     }
   }
-  function back(p = "home") {
-    request.current++;
+  async function back(p = "home") {
+    const id = ++request.current;
+    const workshop = page === "lab" ? win("lab")?.__app : null;
+    if (workshop?.mode === "chisel") {
+      // The sculpt editor is an embedded document. Its latest strokes must
+      // reach the workshop project before the shell hides that document.
+      status("Saving your sculpt…");
+      try {
+        await workshop.chisel.flush();
+        if (id !== request.current) return;
+        if (!(await workshop.projects.saveNow()))
+          throw Error("Could not save the sculpt on this device. Export a copy before leaving.");
+      } catch (e) {
+        if (id === request.current) {
+          status("");
+          fail(e.message || String(e));
+          show("error");
+        }
+        return;
+      }
+    } else if (workshop) workshop.projects?.saveNow();
+    if (id !== request.current) return;
     status("");
-    if (page === "lab") win("lab")?.__app?.projects?.saveNow();
     to(p);
     if (p === "projects" || p === "home") setTimeout(projectList, 480);
   }
@@ -575,7 +598,8 @@ function Shell() {
         const app = w.__app;
         if (task || id || f) {
           if (app.mode === "arch" || app.mode === "chisel")
-            app.setMode("advanced");
+            await app.setMode("advanced");
+          if (!current()) return;
           for (const k of [
             "signs",
             "layerscape",
@@ -633,7 +657,8 @@ function Shell() {
       }
     });
   function launch(k) {
-    go(k === "studio" || k === "print" ? k : "lab", k);
+    const practice = ["cam", "bricks", "voxel", "chisel"].includes(k);
+    go(k === "studio" || k === "print" ? k : "lab", k, practice ? { title: `${kinds[k][1]} practice` } : {});
   }
   async function starter(s) {
     let [id, title, , , I, , steps] = s;
@@ -671,7 +696,7 @@ function Shell() {
         throw Error(
           "Use Export inside this tool. Open the resulting model through Import file on Home to continue.",
         );
-      if (a.mode === "arch" || a.mode === "chisel") a.setMode("advanced");
+      if (a.mode === "arch" || a.mode === "chisel") await a.setMode("advanced");
       await w.JS3D.ready();
       const data = await w.JS3D.export(f === "native" ? "json" : f);
       return new File(
@@ -709,6 +734,7 @@ function Shell() {
   const showTools = () => {
     menu(false);
     search("");
+    selectToolCategory("all");
     show("tools");
   };
   function sidebar() {
@@ -849,6 +875,7 @@ function Shell() {
       </div>
     </>
   );
+  const matchedTools = filterTools(tasks, toolCategory, query);
   const popups = {
     tools: "All tools",
     guide: "Partwise guide",
@@ -1008,15 +1035,13 @@ function Shell() {
                       <BookMarked />
                       Academy
                     </button>
-                    <a
+                    <button
                       className="pwOutline"
-                      target="_blank"
-                      rel="noreferrer"
-                      href="/guide/index.html"
+                      onClick={() => show("guide")}
                     >
                       <BookOpen />
-                      Design reference
-                    </a>
+                      Quick start guide
+                    </button>
                   </div>
                   {lessons}
                 </>
@@ -1030,15 +1055,17 @@ function Shell() {
           <button className="pwSquare" aria-label="Home" onClick={() => back()}>
             <Home />
           </button>
-          <button className="pwSpace" onClick={showTools}>
+          <button className="pwSpace" aria-label="All tools" onClick={showTools}>
             <LayoutGrid />
-            {editors[page]}
+            <span className="pwSpaceTitle">{editors[page]}</span>
+            <span className="pwSpaceCompact">Tools</span>
             <ChevronDown />
           </button>
           <div className="pwRight">
             {lesson?.src === page && (
               <button
                 className="pwSquare"
+                aria-label="Lesson"
                 title="Lesson"
                 onClick={() => minimize(!mini)}
               >
@@ -1070,14 +1097,15 @@ function Shell() {
               <Download />
             </button>
             <button
-              className="pwBlue"
+              className="pwBlue pwSend"
+              aria-label="Send to"
               onClick={() => {
                 destination(page === "print" ? "studio" : "print");
                 format("3mf");
                 show("send");
               }}
             >
-              Send to <ArrowRight />
+              <span>Send to</span> <ArrowRight />
             </button>
           </div>
         </div>
@@ -1149,26 +1177,28 @@ function Shell() {
       )}
       {notice && <output>{notice}</output>}
       {modal && (
-        <Frame title={popups[modal]} close={close}>
+        <Frame title={popups[modal]} close={close} variant={modal}>
           {modal === "tools" && (
             <>
               <label className="search">
                 <Search size={18} />
                 <input
                   placeholder="Find a workspace or tool"
-                  autoFocus
+                  autoFocus={!window.matchMedia("(pointer: coarse)").matches}
                   value={query}
-                  onChange={(e) => search(e.target.value)}
+                  aria-label="Search all tools"
+                  onChange={(e) => { search(e.target.value); selectToolCategory("all"); }}
                 />
               </label>
+              <div className="pwToolFilters" role="group" aria-label="Tool categories">
+                {toolCategories.map((category) => (
+                  <button key={category.id} aria-pressed={toolCategory === category.id}
+                    onClick={() => selectToolCategory(category.id)}>{category.label}</button>
+                ))}
+              </div>
+              <p className="pwToolCount" role="status">{matchedTools.length} {matchedTools.length === 1 ? 'tool' : 'tools'}</p>
               <div className="pwTools">
-                {tasks
-                  .filter(([k, t, d]) =>
-                    (k + " " + t + " " + d)
-                      .toLowerCase()
-                      .includes(query.toLowerCase()),
-                  )
-                  .map(([k, t, d, I]) => (
+                {matchedTools.map(([k, t, d, I]) => (
                     <button key={k} onClick={() => launch(k)}>
                       <I />
                       <div>
@@ -1178,9 +1208,9 @@ function Shell() {
                       <ChevronRight />
                     </button>
                   ))}
-                <div className="pwNothing">
-                  No matching tools. Try “sketch” or “print”.
-                </div>
+                {!matchedTools.length && <div className="pwNothing">
+                  No matching tools. Try “sketch” or “print”, or choose All tools.
+                </div>}
               </div>
             </>
           )}

@@ -4,7 +4,7 @@
 // in camcore.js (open methods, written for JumpStart 3D).
 import * as THREE from "three";
 import { store, findBody } from "./store.js";
-import { el } from "./util.js";
+import { el, mobileStudioToolbar } from "./util.js";
 import { isInch } from "./units.js";
 import { ICON } from "./icons.js";
 import CAM_WORKER_SRC from "./camworker.bundle.txt";
@@ -243,6 +243,7 @@ export function initCam(app) {
       el("span", { class: "s3d-sp" }),
       grp("", el("button", { class: "btn", id: "cam-export", onclick: () => exportDialog() }, "Save G-code"), el("button", { class: "btn", id: "cam-send", onclick: () => sendDialog() }, "Send to machine"), el("button", { class: "btn", id: "cam-close", onclick: () => close() }, "Close")),
     );
+    mobileStudioToolbar(ui);
   }
 
   // the machine list, grouped (hobby to industrial), with your own machines last

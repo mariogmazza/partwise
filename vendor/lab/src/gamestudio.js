@@ -60,6 +60,11 @@ export function initGameStudio(app) {
     <div class="gs-menu"><button id="gs-theme" aria-haspopup="true" title="Theme and performance" aria-label="Theme and performance">◐ ▾</button><div class="gs-pop gs-themepop" id="gs-theme-pop" hidden></div></div>
     <button id="gs-close" title="Back to Partwise CAD (the game stays with your design)">✕ Close</button>
   </div>
+  <div class="gs-mobile-tabs" role="group" aria-label="Mobile game workspace">
+    <button type="button" data-mobile-pane="scene" aria-pressed="true">Scene</button>
+    <button type="button" data-mobile-pane="assets" aria-pressed="false">Assets</button>
+    <button type="button" data-mobile-pane="inspector" aria-pressed="false">Inspector</button>
+  </div>
   <div class="gs-body">
     <div class="gs-lib"><div class="gs-cats" id="gs-cats"></div><input id="gs-search" placeholder="Search assets…" aria-label="Search assets"><div class="gs-grid" id="gs-grid"></div>
       <p class="gs-tip">Drag into the world, or tap to drop in the middle.</p></div>
@@ -76,6 +81,15 @@ export function initGameStudio(app) {
   </div>
   <div class="gs-dlg" id="gs-dlg" hidden></div>`;
   document.body.append(root);
+  const mobileLayout = () => matchMedia("(max-width: 640px), (max-height: 500px) and (pointer: coarse)").matches;
+  function setMobilePane(pane) {
+    root.dataset.mobilePane = pane;
+    root.querySelectorAll('[data-mobile-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mobilePane===pane)));
+  }
+  setMobilePane("scene");
+  root.querySelector('.gs-mobile-tabs').addEventListener('click',e=>{
+    const b=e.target.closest('[data-mobile-pane]');if(b)setMobilePane(b.dataset.mobilePane);
+  });
   const $ = (s) => root.querySelector(s);
 
   // ---------------------------------------------------------------- the 3D view
@@ -307,6 +321,7 @@ export function initGameStudio(app) {
     const del = ev.target.closest("[data-delasset]");
     if (del) { ev.stopPropagation(); const id = del.dataset.delasset; if (game.entities.some((e) => e.asset === "mine:" + id) && !confirm("Things in the game use this asset. Remove them too?")) return; pushUndo(); game.entities = game.entities.filter((e) => e.asset !== "mine:" + id); delete game.assets[id]; changed(); buildAll(); renderLib(); return; }
     const t = ev.target.closest(".gs-tile"); if (!t) return;
+    if(mobileLayout())return; // native scrolling and single-click placement in the asset pane
     ld = { id: t.dataset.asset, x: ev.clientX, y: ev.clientY, moved: false, pid: ev.pointerId };
     t.setPointerCapture(ev.pointerId);
   });
@@ -325,6 +340,11 @@ export function initGameStudio(app) {
     if (!moved) { addEntity(id, null); return; }
     if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) addEntity(id, ev);
   };
+  $("#gs-grid").addEventListener("click", (ev)=>{
+    if(!mobileLayout() || ev.target.closest('[data-delasset]'))return;
+    const tile=ev.target.closest('.gs-tile');if(!tile)return;
+    addEntity(tile.dataset.asset,null);setMobilePane('scene');
+  });
   $("#gs-grid").addEventListener("pointerup", libUp); $("#gs-grid").addEventListener("pointercancel", () => { ld = null; if (ghost) { ghost.remove(); ghost = null; } });
 
   function defaultB(asset) {
@@ -575,6 +595,7 @@ export function initGameStudio(app) {
   // ---------------------------------------------------------------- play
   function play() {
     if (playing) { stopPlay(); return; }
+    setMobilePane("scene");
     keep();
     if (!game.entities.some((e) => behaviours(game, e).player)) toast("Tip: add a player (the Hero, or any thing with the Player behaviour) so there's someone to control", "err");
     const box = $("#gs-playbox"); box.hidden = false; box.innerHTML = "";
@@ -890,7 +911,7 @@ export function initGameStudio(app) {
   function toast(m, kind) { app.toast ? app.toast(m, kind) : console.log(m); }
   function openStudio(quiet) {
     if (open) return;
-    open = true; root.hidden = false; document.body.classList.add("gs-open");
+    open = true; root.hidden = false; setMobilePane("scene"); document.body.classList.add("gs-open");
     ensureRenderer();
     if (!game) {
       const g = store.doc && store.doc.game;

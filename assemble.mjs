@@ -58,7 +58,12 @@ const css =
 modify("dist/workshop/index.html", (s) =>
   s
     .replace('<link rel="manifest" href="manifest.webmanifest">', "")
-    .replace("</head>", css + "</head>"),
+    .replace("<html", '<html data-partwise-editor="workshop"')
+    .replace("</head>", css + '<link rel="stylesheet" href="../assets/partwise-theme.css" />' + "</head>"),
 );
 cpSync(design + "/index.html", "dist/studio.html");
+modify("dist/studio.html", (s) =>
+  s.replace("<html", '<html data-partwise-editor="studio"')
+   .replace("</head>", '<link rel="stylesheet" href="./assets/partwise-theme.css" /></head>'),
+);
 writeFileSync("dist/.nojekyll", "");

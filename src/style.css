@@ -1,23 +1,14 @@
-@font-face {
-  font-family: Inter;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
-    format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
 * {
   box-sizing: border-box;
 }
 :root {
   font:
-    14px Inter,
-    system-ui,
-    sans-serif;
-  color: #192234;
-  --blue: #2463ef;
-  --pale: #eaf1ff;
-  --line: #e3e7ed;
-  --muted: #687589;
+    14px var(--pw-font);
+  color: var(--pw-ink);
+  --blue: var(--pw-accent);
+  --pale: var(--pw-selection);
+  --line: var(--pw-line);
+  --muted: var(--pw-muted);
   --border: #d9dfe8;
   --side: clamp(354px, 27vw, 406px);
   --pad: clamp(22px, 1.9vw, 30px);
@@ -53,8 +44,8 @@ button {
   gap: 8px;
   border-radius: 9px;
   transition:
-    background 0.15s,
-    color 0.15s;
+    background var(--pw-motion) var(--pw-ease),
+    color var(--pw-motion) var(--pw-ease);
 }
 button:disabled {
   opacity: 0.45;
@@ -63,7 +54,7 @@ button:disabled {
 button:focus-visible,
 summary:focus-visible,
 input:focus-visible {
-  outline: 3px solid #80b2ff;
+  outline: 3px solid var(--pw-focus);
   outline-offset: 1px;
 }
 button:not(:disabled):hover {
@@ -709,7 +700,7 @@ footer {
   width: 18px;
 }
 button.primary:not(:disabled):hover {
-  background: #174fd2;
+  background: var(--pw-accent-hover);
 }
 .method.chosen,
 .part.chosen,
@@ -1269,4 +1260,15 @@ output {
   .actions {
     gap: 0;
   }
+}
+
+/* The print workflow is often driven from a touch screen. Keep numeric
+   editing and the reset/fit actions easy to reach without crowding the canvas. */
+@media (pointer: coarse) {
+  .number { min-height: 44px; }
+  .number input { min-height: 40px; font-size: 16px; }
+  .scale .number { min-height: 44px; }
+  .scale .icon, .unit button { width: 44px; height: 44px; flex-shrink: 0; }
+  .notice button { min-height: 40px; padding-block: 8px; }
+  .zoom .icon { min-width: 40px; min-height: 40px; }
 }

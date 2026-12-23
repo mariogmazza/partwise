@@ -478,13 +478,15 @@ app.setMode = function (mode, initial) {
     app.refreshUI("mode");
     return;
   }
-  if (wasChisel) app.chisel.leave();
+  // Keep the UI switch synchronous, but let callers await the pending sculpt save
+  // before replacing the project or exporting geometry.
+  const chiselSave = wasChisel ? app.chisel.leave() : undefined;
   // Architect: its own tools and panels in the same 3D view
   if (mode === "arch") {
     document.querySelectorAll(".popover").forEach((p) => p.remove());
     app.arch.enter();
     app.refreshUI("mode");
-    return;
+    return chiselSave;
   }
   // panels that belong to the other mode
   $("inspector").hidden = true;
@@ -502,6 +504,7 @@ app.setMode = function (mode, initial) {
   app.vp.handler = app.sketcher.active ? app.sketcher.handler : mode === "beginner" ? app.beginner.handler : app.advanced.handler;
   app.refreshUI("mode");
   requestAnimationFrame(() => app.vp.resize());
+  return chiselSave;
 };
 
 // The top-bar switch: change modes while working. The design remembers the

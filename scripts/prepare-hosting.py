@@ -3,6 +3,7 @@ import gzip,base64,argparse,shutil
 parser=argparse.ArgumentParser(description="Prepare the complete Partwise build for Sites static hosting.")
 parser.add_argument('--source',default='dist')
 parser.add_argument('--output',default='hosted-dist')
+parser.add_argument('--source-url',default='https://github.com/mariogmazza/partwise',help='Public corresponding source URL for this deployment')
 args=parser.parse_args()
 src=Path(args.source).resolve();r=Path(args.output).resolve()
 if not (src/'app.html').is_file():raise SystemExit('Run npm run build first.')
@@ -33,13 +34,13 @@ window.fetch=async(...args)=>{
 };
 document.addEventListener('click',e=>{
  const anchor=e.target.closest?.('a');
- if(anchor&&new URL(anchor.href,location.href).pathname==='/source.zip')anchor.href='https://github.com/mariogmazza/partwise/releases/download/v1.0.0/Partwise-1.0.0-source.zip';
+ if(anchor&&new URL(anchor.href,location.href).pathname==='/source.zip')anchor.href=SOURCE_URL;
 },true);
-})();\n''')
+})();\n'''.replace('SOURCE_URL',repr(args.source_url)))
 for name in ['app.html','studio.html']:
  p=r/name;data=p.read_text();temp=p.with_name(p.name+'.new');temp.write_text(data.replace('</head>','<script src="/hosted-assets.js"></script></head>'));temp.replace(p)
 for name in ['index.html','licenses.html']:
- p=r/name;data=p.read_text();temp=p.with_name(p.name+'.new');temp.write_text(data.replace('href="/source.zip"','href="https://github.com/mariogmazza/partwise/releases/download/v1.0.0/Partwise-1.0.0-source.zip"').replace('href="./source.zip"','href="https://github.com/mariogmazza/partwise/releases/download/v1.0.0/Partwise-1.0.0-source.zip"'));temp.replace(p)
+ p=r/name;data=p.read_text();temp=p.with_name(p.name+'.new');temp.write_text(data.replace('href="/source.zip"',f'href="{args.source_url}"').replace('href="./source.zip"',f'href="{args.source_url}"'));temp.replace(p)
 p=r/'sw.js';data=p.read_text();temp=p.with_name(p.name+'.new');temp.write_text(data.replace("const id='partwise-'","const id='partwise-hosted2-'").replace('const app=[','const app=["./hosted-assets.js",'));temp.replace(p)
 (r/'_headers').write_text('')
 (r/'_redirects').write_text('')

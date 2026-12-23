@@ -859,7 +859,6 @@ body.ls-on .toasts { position: fixed; z-index: 175 !important; } /* notes about 
 .pstools { font-size: 11.5px; line-height: 1.35; }
 .mirror-axes { display: flex; flex-direction: column; gap: 5px; }
 .mirror-axes .btn { width: 100%; text-align: left; padding: 7px 10px; }
-.meshstep-pop { position: fixed; left: 14px; bottom: 14px; z-index: 151; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 /* ---------------------------------------------------------------- loft */
 .loft-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .loft-list li { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 5px; padding: 3px 4px 3px 6px; background: var(--panel-2); font-size: 12px; }
@@ -1364,6 +1363,11 @@ body.ps-orca .psvbar { position: absolute; right: 74px; top: 120px; bottom: 60px
 .clitho .cl-glow.on { background: radial-gradient(circle, #fffef6 0%, #f3efe0 70%, #d9d2bd 100%); box-shadow: 0 0 60px rgba(255,248,220,.35); }
 .clitho .cl-pic { display: block; width: min(820px, 58vw); max-height: calc(100vh - 220px); object-fit: contain; height: auto; image-rendering: auto; border-radius: 2px; }
 .clitho .cl-tabs { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; background: var(--panel); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+@media (max-width: 600px) {
+  .clitho .cl-tabs { left: 8px; right: 8px; top: 8px; transform: none; width: auto; }
+  .clitho .cl-tabs button { flex: 1 1 0; min-width: 0; min-height: 40px; padding-inline: 4px; }
+  .clitho .cl-flat { padding-top: 64px; }
+}
 .clitho .cl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .clitho .cl-num { display: flex; align-items: center; gap: 6px; }
 .clitho .cl-num input { width: 70px; }
@@ -1415,6 +1419,12 @@ body.s3d-on { overflow: hidden; }
 .s3d { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--panel); color: var(--ink); }
 .s3d-bar { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .s3d-title { display: flex; flex-direction: column; gap: 2px; margin-right: 6px; }
+.s3d-mobile-toggle { display: none; }
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  .s3d-mobile-bar .s3d-mobile-toggle { display: inline-flex; align-items: center; min-height: 40px; margin-left: auto; font-weight: 600; }
+  .s3d-mobile-bar.s3d-bar-compact > .s3d-grp:not(:last-child):not(:has(#s3d-undo,#lathe-undo,#s3d-node-done)), .s3d-mobile-bar.s3d-bar-compact > .s3d-sp, .s3d-mobile-bar.s3d-bar-compact > .s3d-chk { display: none; }
+  .s3d-mobile-bar.s3d-bar-compact > .s3d-grp:last-child { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
+}
 .s3d-title b { font: 700 15px var(--f-label); letter-spacing: .06em; text-transform: uppercase; }
 .s3d-exp { font-size: 10px; font-weight: 700; color: #8a5a00; background: #ffe8b3; border-radius: 6px; padding: 1px 6px; align-self: flex-start; }
 .s3d-grp { display: flex; flex-direction: column; gap: 3px; }
@@ -1424,12 +1434,22 @@ body.s3d-on { overflow: hidden; }
 .s3d-seg button { padding: 6px 10px; font-size: 12px; }
 .s3d-grp .num { width: 74px; }
 .s3d-colors { display: flex; gap: 4px; }
+@media (max-width: 600px) {
+  .s3d-grp:has(.s3d-colors) { max-width: 100%; min-width: 0; }
+  .s3d-colors { flex-wrap: wrap; max-width: 100%; }
+  .s3d-colors input[type="color"] { width: 40px; min-width: 40px; min-height: 32px; }
+  .s3d-colors .s3d-col { width: 28px; height: 28px; }
+}
 .s3d-col { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line-2); padding: 0; cursor: pointer; }
 .s3d-col.on { box-shadow: 0 0 0 2px var(--ink); }
 .s3d-chk { align-self: center; margin: 0; }
 .s3d-sp { flex: 1; }
 /* Scan Studio */
 .scan .sc-sub { font-size: 10.5px; color: var(--muted); }
+@media (max-width: 600px) {
+  .scan .s3d-bar > .s3d-grp:last-child { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .scan .s3d-bar > .s3d-grp:last-child .btn { white-space: normal; min-width: 0; min-height: 44px; justify-content: center; }
+}
 .sc-side { width: 330px; flex: none; position: relative; z-index: 2; }
 /* the 3D view stays inside its box at any screen scaling (125%, 150%…) and never covers the tools */
 .scan .bk-view { overflow: hidden; }
@@ -1464,7 +1484,7 @@ body.s3d-on { overflow: hidden; }
 .sc-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .sc-bar i { display: block; height: 100%; width: 0; background: var(--accent, #1f4fa8); transition: width .2s; }
 .sc-printframe { position: fixed; width: 1px; height: 1px; left: -10px; top: -10px; border: 0; }
 .sc-cov { align-self: center; }
-.s3d-panes { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.s3d-panes { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: auto; }
 .s3d-canvas { position: absolute; inset: 0; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .s3d-div { position: absolute; top: 0; bottom: 0; left: var(--split, 42%); width: 3px; margin-left: -1px; background: var(--ink); opacity: .55; pointer-events: none; }
 .s3d-lab { position: absolute; top: 8px; display: flex; gap: 8px; align-items: baseline; max-width: calc(var(--split, 42%) - 20px); padding: 4px 9px; border-radius: 8px; background: rgba(255,255,255,.86); color: #1b1f24; font-size: 11.5px; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
@@ -1472,7 +1492,7 @@ body.s3d-on { overflow: hidden; }
 .s3d-lab.l { left: 10px; }
 .s3d-lab.r { left: calc(var(--split, 42%) + 12px); max-width: calc(100% - var(--split, 42%) - 24px); }
 .s3d-modal-back { position: absolute; inset: 0; background: rgba(15,20,30,.35); display: flex; align-items: center; justify-content: center; z-index: 5; padding: 16px; }
-.s3d-modal { background: var(--panel); color: var(--ink); border-radius: 12px; padding: 16px 18px; width: min(440px, 100%); box-shadow: 0 16px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 10px; }
+.s3d-modal { background: var(--panel); color: var(--ink); border-radius: 12px; padding: 16px 18px; width: min(440px, 100%); max-height: 100%; overflow-y: auto; box-shadow: 0 16px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 10px; }
 .s3d-modal h3 { margin: 0; font-size: 16px; }
 .s3d-bases { display: flex; flex-direction: column; gap: 4px; }
 .s3d-base-opt { display: flex; gap: 8px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
@@ -1483,6 +1503,16 @@ body.s3d-on { overflow: hidden; }
 .s3d-modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .lathe-row { display: flex; gap: 6px; align-items: center; }
 .lathe-sel { min-width: 150px; }
+@media (max-width: 600px) {
+  #lathe-tool { min-width: 172px; }
+  #lathe-export { min-width: 92px; }
+}
+@media (max-width: 360px) {
+  .lathe .s3d-grp:has(#lathe-angle) { width: 100%; min-width: 0; }
+  .lathe-row:has(#lathe-angle) { flex-wrap: wrap; }
+  #lathe-angle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 1px; background: var(--line); }
+  #lathe-angle button { min-height: 36px; border-right: 0; }
+}
 .lathe-ang, .lathe-spd { font: 600 12px var(--f-mono, monospace); min-width: 44px; }
 #lathe-speed { width: 120px; }
 .lathe-tray { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; }
@@ -1857,7 +1887,24 @@ html[data-ui="contrast"] .fl-tag { background: #000; color: #ff0; border: 2px so
 #gs-dlg h3 small { font-weight: 400; font-size: 12px; color: var(--ink-2); margin-left: 6px; }
 .gs-card .gs-like { font-size: 11px; color: var(--ink-3, #888); font-style: italic; }
 @media (max-width: 900px) { .gs-lib { width: 170px; } .gs-grid { grid-template-columns: repeat(2, 1fr); } .gs-side { width: 240px; } .gs-name { width: 110px; } }
-@media (max-width: 640px) { .gs-body { flex-direction: column; } .gs-lib { width: auto; height: 150px; border-right: 0; } .gs-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); } .gs-side { width: auto; height: 34vh; } .gs-view { min-height: 240px; } }
+/* On a phone, the previous stacked library left almost no space for its
+   assets. Give each editing pane real working space instead of shrinking all
+   three. Tapping a library item adds it to the scene; desktop drag is unchanged. */
+.gs-mobile-tabs { display: none; }
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .gs-mobile-tabs { display: flex; flex: none; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .gs-mobile-tabs button { flex: 1; min-height: 44px; padding: 6px; border: 0; border-bottom: 3px solid transparent; background: transparent; font-weight: 600; }
+  .gs-mobile-tabs button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .gs-body { flex-direction: column; min-height: 0; overflow: hidden; }
+  .gs-lib, .gs-side, .gs-view { flex: 1 1 0; width: auto; height: auto; min-height: 0; border: 0; }
+  .gstudio[data-mobile-pane="scene"] .gs-lib, .gstudio[data-mobile-pane="scene"] .gs-side,
+  .gstudio[data-mobile-pane="assets"] .gs-view, .gstudio[data-mobile-pane="assets"] .gs-side,
+  .gstudio[data-mobile-pane="inspector"] .gs-view, .gstudio[data-mobile-pane="inspector"] .gs-lib { display: none; }
+  .gs-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); min-height: 0; touch-action: pan-y; }
+  .gs-grid .gs-tile { touch-action: pan-y; }
+  .gs-cats button { min-height: 34px; }
+  .gstudio.playing .gs-mobile-tabs { display: none; }
+}
 .cam-photo { margin: 0; border: 1px solid var(--line, #ccd3da); border-radius: 8px; overflow: hidden; background: var(--bg2, #f4f6f8); }
 .cam-photo img { display: block; width: 100%; height: auto; }
 .cam-photo figcaption { display: flex; align-items: center; gap: 4px; padding: 4px; font-size: 11.5px; }
@@ -1900,6 +1947,20 @@ html[data-ui="contrast"] .fl-tag { background: #000; color: #ff0; border: 2px so
 .arch-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
 .modal.arch-send { width: min(520px, 100%); }
 @media (max-width: 900px) { .arch-elev { right: 10px; bottom: 10px; height: 200px; } .arch-panel { width: 250px; } }
+.arch-collapse { display: none; }
+@media (max-width: 600px) {
+  .arch-panel { left: 8px !important; right: 8px !important; top: auto !important; bottom: 8px !important; width: auto !important; max-width: none; max-height: 38vh; overflow-y: auto; }
+  .arch-panel > header { position: sticky; top: 0; z-index: 2; background: var(--panel); cursor: default; touch-action: manipulation; }
+  .arch-panel .panel-grip { display: none; }
+  .arch-panel .arch-collapse { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 5px 10px; flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--accent); font: 600 12px var(--f-ui); }
+  .arch-panel.arch-collapsed > :not(header) { display: none !important; }
+  .arch-panel.arch-collapsed { max-height: none; }
+  #app > .status { min-width: 0; height: auto; min-height: 38px; flex-wrap: wrap; gap: 4px 6px; overflow: visible; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); white-space: normal; }
+  #app > .status .snapctl { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; gap: 4px; }
+  #app > .status .nb-dock, #app > .status button, #app > .status select { min-height: 40px; }
+  #app > .status .snap-menu { width: min(290px, calc(100vw - 24px)); max-height: 52vh; overflow-y: auto; bottom: 48px; }
+}
+
 /* CAM Studio */
 .cam .bk-panes { flex-direction: row; }
 .cam .s3d-bar select.num { width: auto; min-width: 150px; max-width: 280px; }
@@ -1975,6 +2036,14 @@ body.s3d-on .tut-bubble { z-index: 97; }
 .bk-parts td.n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bk-sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); vertical-align: middle; }
 @media (max-width: 700px) { .bk-panes { flex-direction: column; } .bk-side { width: auto; max-width: none; max-height: 40vh; border-left: 0; border-top: 1px solid var(--line); } }
+/* Keep the canvas gesture-controlled, but let a finger scroll the settings and
+   reach common editing controls inside the specialist panels. */
+@media (pointer: coarse) {
+  .bk-side, .s3d-modal { touch-action: pan-y; overscroll-behavior-y: contain; }
+  .bk-side .seg button, .bk-side .btn, .bk-side select, .bk-side input.num { min-height: 40px; }
+  .bk-side label.check { min-height: 36px; }
+  .s3d-modal .s3d-base-opt, .s3d-modal-btns button { min-height: 44px; }
+}
 @media (max-width: 700px) { .s3d-lab span { display: none; } .s3d-grp .num { width: 60px; } }
 .tpi-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tpi-wrap .hint { font-size: 11px; }
@@ -2006,7 +2075,12 @@ body.s3d-on .tut-bubble { z-index: 97; }
 .tut-intro { color: var(--ink-2); margin: 0 0 10px; }
 .tut-remind { background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid #e8a317; border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; color: var(--ink-2); line-height: 1.5; }
 .tut-eg { color: var(--ink-3); }
-.tut-tabs { max-width: 320px; margin-bottom: 12px; }
+.tut-tabs { max-width: 480px; margin-bottom: 12px; }
+@media (max-width: 600px) {
+  .tut-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); }
+  .tut-tabs button { min-height: 44px; border-right: 0; overflow-wrap: anywhere; }
+  .tut-cards { grid-template-columns: minmax(0, 1fr); }
+}
 .tut-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .tut-card { text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; color: var(--ink); font: inherit; }
 .tut-card:hover { border-color: var(--accent); box-shadow: 0 4px 14px var(--shadow, rgba(0,0,0,.12)); }

@@ -181,3 +181,20 @@ export function el(tag, attrs = {}, ...kids) {
   for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
   return e;
 }
+
+// On phones, long specialist toolbars can use most of the drawing area. A
+// visible toggle keeps settings discoverable and preserves the final action
+// group (Close/Add/Save) while giving the 3D canvas room. Desktop is unchanged.
+export function mobileStudioToolbar(ui) {
+  const bar=ui.bar;
+  bar.classList.add("s3d-mobile-bar");
+  const toggle=el("button",{class:"btn s3d-mobile-toggle",type:"button","aria-label":"Tool settings"});
+  const update=()=>{
+    bar.classList.toggle("s3d-bar-compact",!!ui.toolbarCollapsed);
+    toggle.setAttribute("aria-expanded",String(!ui.toolbarCollapsed));
+    toggle.textContent=ui.toolbarCollapsed?"Show settings":"Hide settings";
+  };
+  toggle.addEventListener("click",()=>{ui.toolbarCollapsed=!ui.toolbarCollapsed;update();});
+  bar.firstElementChild?.after(toggle);
+  update();
+}

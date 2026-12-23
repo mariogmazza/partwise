@@ -11,7 +11,7 @@
 // ends), so Advanced and Beginner can move, combine, split and slice it like any other part.
 import * as THREE from "three";
 import { store, findBody, nextSeq, IDENTITY } from "./store.js";
-import { el, uid, nextColor, fmt } from "./util.js";
+import { el, uid, nextColor, fmt, mobileStudioToolbar } from "./util.js";
 import { nextName } from "./ops.js";
 import { withUnit } from "./units.js";
 
@@ -96,7 +96,10 @@ export function initSketch3D(app) {
     ui.renderer.setSize(r.width, r.height, false);
     ui.canvas.style.width = r.width + "px"; ui.canvas.style.height = r.height + "px";
     ui.w = r.width; ui.h = r.height;
-    const xl = Math.round(r.width * ui.split);
+    // A narrow phone needs most of its width for drawing, not the overview.
+    const split = r.width <= 600 ? 0.30 : ui.split;
+    const xl = Math.round(r.width * split);
+    ui.overviewScale = ui.split / split;
     ui.xl = xl;
     ui.root.style.setProperty("--split", xl + "px");
     ui.camL.aspect = xl / Math.max(1, r.height); ui.camL.updateProjectionMatrix();
@@ -106,7 +109,7 @@ export function initSketch3D(app) {
   function placeCameras() {
     const v = ui.view, dir = new THREE.Vector3(Math.cos(v.el) * Math.cos(v.az), Math.cos(v.el) * Math.sin(v.az), Math.sin(v.el));
     ui.camR.position.copy(v.target).addScaledVector(dir, v.dist); ui.camR.lookAt(v.target);
-    const dl = Math.max(v.dist, ui.fitDist || v.dist) * ui.overview;
+    const dl = Math.max(v.dist, ui.fitDist || v.dist) * ui.overview * (ui.overviewScale || 1);
     ui.camL.position.copy(v.target).addScaledVector(dir, dl); ui.camL.lookAt(v.target);
   }
   function loop() {
@@ -145,6 +148,7 @@ export function initSketch3D(app) {
       grp("", el("button", { class: "btn", id: "s3d-cancel", onclick: () => close(false) }, "Cancel"), el("button", { class: "btn primary", id: "s3d-done", disabled: !st.strokes.length, onclick: () => finishAll() }, `Done (${st.strokes.length})`)),
     );
     hint();
+    mobileStudioToolbar(ui);
   }
   function hint() {
     const h = document.getElementById("s3d-hint"); if (!h) return;

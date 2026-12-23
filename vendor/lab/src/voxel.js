@@ -4,7 +4,7 @@
 // you press "Add to design".
 import * as THREE from "three";
 import { store, findBody, nextSeq, IDENTITY } from "./store.js";
-import { el, uid, makeZip } from "./util.js";
+import { el, uid, makeZip, mobileStudioToolbar } from "./util.js";
 import { nextName } from "./ops.js";
 import { packMesh, toB64, contentId } from "./meshimport.js";
 
@@ -288,6 +288,7 @@ export function initVoxel(app) {
       el("div", { class: "s3d-grp" }, el("small", {}, "Export"), el("div", { style: { display: "flex", gap: "6px" } }, el("button", { class: "btn", id: "vx-stl", onclick: () => exportFile("stl") }, "STL"), el("button", { class: "btn", id: "vx-3mf", title: "3MF keeps the colors", onclick: () => exportFile("3mf") }, "3MF"))),
       grp("", el("button", { class: "btn", id: "vx-cancel", onclick: () => close() }, "Close"), el("button", { class: "btn primary", id: "vx-add", onclick: () => addToDesign() }, "Add to design")),
     );
+    mobileStudioToolbar(ui);
   }
   function renderSide() {
     const st = ui.st, s = ui.side, g = ui.g;

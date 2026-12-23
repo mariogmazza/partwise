@@ -1148,6 +1148,7 @@ export function initArch(app) {
   st.railT = { style: "wood", h: 914 };
   st.porch = { post: "square", roof: "shed", pitch: 14, deck: 450, postH: 2438, rail: "wood", steps: true };
   let active = false;
+  let panelCollapsed = false;
   const pref = (k, d) => { try { const v = JSON.parse(localStorage.getItem("jumpstart3d.arch." + k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
   // ------------------------------------------------------------ data
   const A = () => store.view.arch;
@@ -2772,6 +2773,20 @@ export function initArch(app) {
     }
     renderPanelNow();
     panel.dataset.tool = st.tool;
+    // A narrow viewport needs a stable, dismissible controls sheet rather
+    // than a floating inspector covering the drawing. Desktop dragging stays.
+    const heading = panel.querySelector(":scope > header");
+    if (active && heading) {
+      const toggle = el("button", { id: "arch-panel-toggle", type: "button", class: "arch-collapse", "aria-label": "Architecture controls", "aria-expanded": String(!panelCollapsed) }, panelCollapsed ? "Show controls" : "Hide controls");
+      panel.classList.toggle("arch-collapsed", panelCollapsed);
+      toggle.addEventListener("click", () => {
+        panelCollapsed = !panelCollapsed;
+        panel.classList.toggle("arch-collapsed", panelCollapsed);
+        toggle.textContent = panelCollapsed ? "Show controls" : "Hide controls";
+        toggle.setAttribute("aria-expanded", String(!panelCollapsed));
+      });
+      heading.append(toggle);
+    }
     if (!keep) return;
     for (const [sel, top, left, isPanel] of keep.lists) { const e = isPanel ? panel : panel.querySelector(sel); if (e) { e.scrollTop = top; e.scrollLeft = left; } }
     if (keep.focus) { const e = panel.querySelector(keep.focus); if (e && !e.disabled) e.focus({ preventScroll: true }); }

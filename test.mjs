@@ -13,6 +13,31 @@ try {
   const { run } = await server.ssrLoadModule("/src/engine.js");
   const rt = await Module();
   rt.setup();
+  // Tiny solids make the difference between the real polygonal drill and an
+  // analytic cylinder measurable. Also verify the full XYZ size of loose pins.
+  const splitBox = (dims, bed, diameter, length) => {
+    const solid = rt.Manifold.cube(dims, true);
+    try {
+      const mesh = solid.getMesh();
+      const model = normalize({ p: mesh.vertProperties, t: mesh.triVerts, palette: ["#444444"] });
+      return run(rt, { model, bed, options: {
+        mode: "manual", margin: 0, pins: true, diameter, length, clearance: 0.4,
+        counts: [2, 1, 1], shift: [0, 0, 0], smart: false,
+      } });
+    } finally { solid.delete(); }
+  };
+  const small = splitBox([20, 12, 12], [11, 12, 15], 6, 14);
+  assert.equal(small.pieces.length, 2);
+  assert.equal(small.pins.length, 1);
+  assert(small.pieces.every((part) => part.fits));
+  assert.equal(small.warnings.length, 0);
+  const narrow = splitBox([18, 40, 40], [10, 41, 41], 16, 8);
+  assert(narrow.pieces.every((part) => part.fits));
+  assert.equal(narrow.pins.length, 1);
+  assert(narrow.warnings.some((warning) => /alignment pin.*exceed the usable build volume/.test(warning)));
+  const short = splitBox([20, 12, 12], [11, 12, 12], 6, 14);
+  assert(short.warnings.some((warning) => /alignment pin.*exceed the usable build volume/.test(warning)));
+  console.log("Passed small-joint volume and full XYZ pin fit regressions.");
   let model = normalize(
     JSON.parse(gunzipSync(readFileSync("public/orbit.gz"))),
   );

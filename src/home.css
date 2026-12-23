@@ -1,14 +1,14 @@
 .shell {
   --dock: 56px;
-  --primary: #245fef;
-  --ink: #172339;
+  --primary: var(--pw-accent);
+  --ink: var(--pw-ink);
   color: var(--ink);
 }
 .pwHome {
   height: 100vh;
   height: 100dvh;
   display: flex;
-  background: #f7f9fc;
+  background: var(--pw-surface);
   overflow: hidden;
 }
 .rail,
@@ -223,7 +223,7 @@ button.pwBrand:hover {
   color: white;
 }
 button.pwBlue:not(:disabled):hover {
-  background: #144dda;
+  background: var(--pw-accent-hover);
 }
 .pwOutline {
   background: white;
@@ -775,4 +775,56 @@ button.pwRobot:active {
   .pwTiles strong {
     font-size: 12px;
   }
+}
+/* Canva-inspired tool discovery: a single searchable catalogue, clear sections,
+   and a phone-sized sheet instead of dense, miniature toolbar labels. */
+.pwSpaceCompact { display: none; }
+.pwToolDialog { width: min(740px, 94vw); }
+.pwToolDialog .pwTools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: min(50dvh, 440px); padding: 2px; }
+.pwToolDialog .pwTools button { min-height: 78px; border: 1px solid var(--pw-line); border-radius: 12px; align-items: flex-start; background: #fff; }
+.pwToolDialog .pwTools button:hover { background: var(--pw-selection); border-color: #becdf2; }
+.pwToolDialog .pwTools button > div { flex: 1; min-width: 0; }
+.pwToolDialog .pwTools button > svg:last-child { align-self: center; }
+.pwToolDialog .pwTools button > svg:first-child { margin-top: 2px; }
+.pwToolFilters { display: flex; flex-wrap: wrap; gap: 7px; }
+.pwToolFilters button { border: 1px solid var(--pw-line); min-height: 40px; padding: 7px 12px; font-size: 13px; color: var(--pw-muted); }
+.pwToolFilters button[aria-pressed="true"] { background: var(--pw-selection); color: var(--pw-accent); border-color: #bdcef8; font-weight: 650; }
+.pwToolDialog p.pwToolCount { font-size: 12px; font-weight: 600; margin: 13px 0 8px; }
+.pwToolDialog .pwNothing { grid-column: 1 / -1; padding: 20px 12px; color: var(--pw-muted); }
+.pwDialog[open] { animation: pw-dialog-in var(--pw-motion) var(--pw-ease) both; }
+@keyframes pw-dialog-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (pointer: coarse) {
+  .pwToolFilters button, .pwSquare, .pwSpace, .pwRight .pwBlue { min-height: 44px; }
+  .pwSquare { min-width: 44px; }
+  .pwNav button { min-height: 44px; }
+  .pwToolDialog .search input { font-size: 16px; }
+}
+@media (max-width: 655px) {
+  .pwToolDialog { margin: auto auto 0; width: 100%; max-width: 100%; max-height: 88dvh; border-radius: 20px 20px 0 0; }
+  .pwToolDialog > div { padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .pwToolDialog .pwTools { grid-template-columns: 1fr; max-height: 48dvh; }
+  .pwToolFilters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pwToolFilters button { white-space: nowrap; padding: 6px 4px; font-size: 12px; }
+  .shell { --dock: 56px; }
+  .pwDock { padding-inline: max(5px, env(safe-area-inset-left, 0px)) max(5px, env(safe-area-inset-right, 0px)); }
+  .pwDock .pwSquare { width: 44px; height: 44px; min-width: 44px; }
+  .pwSpace { height: 44px; }
+  .pwDock .pwSend { height: 44px; }
+}
+@media (max-width: 460px) {
+  .pwSpaceTitle { display: none; }
+  .pwSpaceCompact { display: inline; }
+  .pwSpace { min-width: 61px; padding: 0 7px; }
+  .pwDock .pwSend { min-width: 44px; width: 44px; padding: 0; }
+  .pwDock .pwSend span { display: none; }
+  .pwDock .pwSend svg { display: block; }
+}
+@media (min-width: 361px) and (max-width: 460px) {
+  .pwDock .pwSend { min-width: 78px; width: auto; padding: 0 8px; gap: 4px; }
+  .pwDock .pwSend span { display: inline; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwDialog[open], .pwWorking svg { animation: none; }
+  .pwTiles button, .pip img, button { transition: none; }
+  .pwTiles button:hover, .pwLessons button:hover, .designList button:hover, .pwRobot:hover img { transform: none; }
 }

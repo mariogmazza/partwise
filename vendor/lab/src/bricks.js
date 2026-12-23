@@ -8,7 +8,7 @@
 // bricks go into the design either built (where the objects were) or laid out flat for printing.
 import * as THREE from "three";
 import { store, findBody, nextSeq } from "./store.js";
-import { el, uid } from "./util.js";
+import { el, uid, mobileStudioToolbar } from "./util.js";
 
 const SIZES = [[2, 6], [2, 4], [2, 3], [2, 2], [1, 6], [1, 4], [1, 3], [1, 2], [1, 1]]; // long × short, in studs
 const SYSTEMS = {
@@ -300,6 +300,7 @@ export function initBricks(app) {
       el("span", { class: "s3d-sp" }),
       grp("", el("button", { class: "btn", id: "bk-cancel", onclick: () => close() }, "Cancel"), el("button", { class: "btn primary", id: "bk-done", onclick: () => finish() }, "Add to design")),
     );
+    mobileStudioToolbar(ui);
   }
 
   // ------------------------------------------------------------------ preview

@@ -1,0 +1,68 @@
+/* Partwise UI identity. Inter is SIL OFL; its bundled license is adjacent.
+   These are interface colours, not object/material colours. Keep native dark,
+   high-contrast, and alternative Studio palettes available. */
+@font-face {
+  font-family: Inter;
+  src: url("./partwise-inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --pw-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pw-accent: #245fef;
+  --pw-accent-hover: #174fd2;
+  --pw-selection: #eaf1ff;
+  --pw-ink: #172339;
+  --pw-muted: #526481;
+  --pw-surface: #f7f9fc;
+  --pw-panel: #ffffff;
+  --pw-line: #e3e8f0;
+  --pw-focus: #80b2ff;
+  --pw-radius: 10px;
+  --pw-motion: 150ms;
+  --pw-ease: cubic-bezier(.2,.75,.25,1);
+}
+html[data-partwise-editor="studio"] { --font-ui: var(--pw-font); }
+html[data-partwise-editor="studio"]:not([data-theme="dark"]):not([data-palette]) {
+  --background: var(--pw-surface);
+  --foreground: var(--pw-ink);
+  --subbar: #f0f4fa;
+  --panel: var(--pw-panel);
+  --tile: #f4f7fc;
+  --tile-hover: #fff;
+  --border: var(--pw-line);
+  --border-strong: #d1daea;
+  --muted: #d0d9e8;
+  --muted-strong: var(--pw-muted);
+  --primary: var(--pw-accent);
+  --active-tab: var(--pw-accent-hover);
+  --shadow: 0 2px 6px rgba(23,35,57,.12);
+  --toolbar-bg: #f7f9fc;
+  --toolbar-edge: var(--pw-line);
+  --toolbar-icon: var(--pw-ink);
+  --toolbar-icon-disabled: #dfe5ed;
+  --toolbar-hover-ring: #b9c9ee;
+  --group-neutral: var(--pw-muted);
+}
+html[data-partwise-editor="workshop"] { --f-ui: var(--pw-font); }
+html[data-partwise-editor="workshop"]:not([data-ui="dark"]):not([data-ui="contrast"]) {
+  --paper: var(--pw-surface);
+  --panel: var(--pw-panel);
+  --panel-2: #f4f7fc;
+  --ink: var(--pw-ink);
+  --ink-2: var(--pw-muted);
+  --line: #d8e0ed;
+  --line-2: var(--pw-line);
+  --accent: var(--pw-accent);
+  --accent-2: var(--pw-accent-hover);
+  --accent-soft: var(--pw-selection);
+  --focus: var(--pw-accent);
+}
+
+/* The combined Partwise shell already has an Install app action and guide.
+   Its embedded Studio must not cover the drawing with a second, delayed
+   install prompt (particularly on a narrow or landscape touchscreen). */
+html[data-partwise-editor="studio"] .install-app-hint.install-app-hint-floating {
+  display: none;
+}
