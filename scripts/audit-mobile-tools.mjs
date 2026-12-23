@@ -458,6 +458,7 @@ const findings=records.flatMap(r=>r.sizes.flatMap(s=>s.frames.flatMap(f=>[
   ...(f.error?[{tool:r.tool,width:s.w,frame:f.url,reason:f.error}]:[]),
   ...(f.camLayout?.mobile&&(f.camLayout.overlap>1||f.camLayout.canvasHeight<(s.h>500?240:100))?[{tool:r.tool,width:s.w,frame:f.url,reason:'CAM playback obstructs or compresses preview',layout:f.camLayout}]:[]),
   ...((f.studioLayout?.portrait||f.studioLayout?.landscape)&&(f.studioLayout.inspectorOverlap>1||f.studioLayout.cameraOverlap>1||f.studioLayout.canvasHeight<(f.studioLayout.portrait?180:100))?[{tool:r.tool,width:s.w,frame:f.url,reason:'Studio inspector or camera obstructs drawing',layout:f.studioLayout}]:[]),
+  ...(r.tool==='Floor planner'&&f.url==='srcdoc'&&s.w<=900&&!f.canvasFootprints?.some(c=>c.id==='cv'&&c.visibleWidth>=220&&c.visibleHeight>=140)?[{tool:r.tool,width:s.w,frame:f.url,reason:'Floor Planner 2D drawing area is hidden or too small',canvasFootprints:f.canvasFootprints}]:[]),
   ...(f.scrollW>f.width+1?[{tool:r.tool,width:s.w,frame:f.url,reason:'horizontal document overflow'}]:[]),
   ...(f.clipped||[]).map(target=>({tool:r.tool,width:s.w,frame:f.url,reason:'clipped interactive target',target})),
 ])));
