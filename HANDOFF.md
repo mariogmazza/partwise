@@ -10,7 +10,15 @@
 
 Start here before changing the application. This document is for a developer or coding assistant taking over the project. The review branch contains the complete source changes, the responsive UI, regression harnesses, build and hosting scripts, and licenses. The handoff-only commit following the tested product commit does not change runtime code. The owner authorized the merge and main was fast-forwarded to the exact review commit on 2026-12-23. There were no conflicts or divergent commits. The review branch is retained for history. Start subsequent product work from current main on a new review branch; do not merge further changes without authorization. GitHub Pages automatically builds on main pushes; check the current workflow outcome before calling the public deployment verified.
 
-## Current follow-up: mobile Studio clean view (2026-12-23)
+## Current follow-up: all-tool mobile layout audit (2026-12-23)
+
+- Review branch: `sandbox/mobile-workspace-audit-20261223` from published main `cedc15d33b1283630900658ab9232b2d2c5dc579`. The preceding mobile Hide/Show release was fast-forwarded with owner approval; GitHub Pages run 51407901506 completed its full build and deploy successfully. Do not merge this new review without approval.
+- Confirmed shared Snap menu defect: open Snap to in Parametric CAD or Guided Shapes at 390px, then resize to 320px. All three checkbox left edges were at -4px because the popup retained the old right offset. Reposition on resize and clamp all edges; preserve the menu state and snapping behavior. In the matched test, 6 clipped targets became 0; both workspaces opened with zero page/probe failures. Tested on staged artifact using equivalent targeted source patch to compiled workshop, not a newly rebuilt vendor bundle. Fresh branch build remains required before release.
+- Targeted reproduction/test (after building): `PW_TOOLS='Parametric CAD|Guided shapes' PW_PROBE=1 PW_PROBE_FIRST=1 PW_COLOR_SCHEME=dark PW_SIZES='[[390,740],[320,720],[844,390],[390,740]]' PW_SCREENSHOT_WIDTHS=320 PW_AUDIT_STRICT=1 npm run test:mobile-tools`.
+- Extended audit captures visible canvas dimensions and sampled hit targets, to distinguish a technically loaded page from a usable drawing area; these heuristics require visual confirmation, especially for modals and nested iframe editors.
+- Remaining audit is running across 25 tools in ordinary and interacted states. Record results and verify candidate fixes before release. Preserve physical-device distinction; do not operate external equipment.
+
+## Previous follow-up: mobile Studio clean view (2026-12-23)
 
 - Retained clean-view review branch: `sandbox/mobile-focus-controls-20261223` (based on main `153deee1376d7738f6251514d9ea826692851fe6`).
 - Tested product commit: `b37d145bf5488a8cb3791d3511d43bfc56189453`. Owner approved merging this tested update on 2026-12-23. The previous main is its ancestor; publish by fast-forward only and verify the new GitHub Pages workflow.
