@@ -12,11 +12,13 @@ Start here before changing the application. This document is for a developer or 
 
 ## Current follow-up: all-tool mobile layout audit (2026-12-23)
 
+- Latest source includes Snap viewport clamp, whole-plate button placement and Floor Planner responsive header/toolbar/panels. These fixes are on the new review branch only; public main remains the already-approved Studio Hide/Show release.
+
 - Review branch: `sandbox/mobile-workspace-audit-20261223` from published main `cedc15d33b1283630900658ab9232b2d2c5dc579`. The preceding mobile Hide/Show release was fast-forwarded with owner approval; GitHub Pages run 51407901506 completed its full build and deploy successfully. Do not merge this new review without approval.
 - Confirmed shared Snap menu defect: open Snap to in Parametric CAD or Guided Shapes at 390px, then resize to 320px. All three checkbox left edges were at -4px because the popup retained the old right offset. Reposition on resize and clamp all edges; preserve the menu state and snapping behavior. In the matched test, 6 clipped targets became 0; both workspaces opened with zero page/probe failures. Tested on staged artifact using equivalent targeted source patch to compiled workshop, not a newly rebuilt vendor bundle. Fresh branch build remains required before release.
 - Targeted reproduction/test (after building): `PW_TOOLS='Parametric CAD|Guided shapes' PW_PROBE=1 PW_PROBE_FIRST=1 PW_COLOR_SCHEME=dark PW_SIZES='[[390,740],[320,720],[844,390],[390,740]]' PW_SCREENSHOT_WIDTHS=320 PW_AUDIT_STRICT=1 npm run test:mobile-tools`.
 - Extended audit captures visible canvas dimensions and sampled hit targets, to distinguish a technically loaded page from a usable drawing area; these heuristics require visual confirmation, especially for modals and nested iframe editors.
-- Remaining audit is running across 25 tools in ordinary and interacted states. Record results and verify candidate fixes before release. Preserve physical-device distinction; do not operate external equipment.
+- All-tool audit finished: 25×5 interacted viewport combinations plus 25×2 default-state combinations; zero route or uncaught page errors. Targeted staged regressions passed for the shared Snap menu (four tools), landscape whole-plate focus (Guided Shapes and Parametric CAD), and Floor Planner (five sizes). Architecture landscape still has a 108px drawing area and needs a focused follow-up. Full branch build, real device checks, and source generation verification remain pending. See [audit report](docs/mobile-workspace-audit-20261223.md) and its evidence. Do not operate external equipment.
 
 ## Previous follow-up: mobile Studio clean view (2026-12-23)
 
