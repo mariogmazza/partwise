@@ -24,7 +24,7 @@ PW_TOOLS='3D modeling' PW_COLOR_SCHEME=dark PW_PROBE=1 PW_PROBE_FIRST=1 PW_STUDI
 ```
 
 - Build provenance: root Vite compiled fresh on this branch; reused the unchanged previously verified vendor exports for the staged review. GitHub Pages run 51354995171 had already completed `npm ci`, `npm run build` and public deployment successfully on the merged main baseline. For new work, run a full branch build in CI or a suitable environment; do not equate a staged preview with fresh full vendor verification.
-- Next action: review the new behavior in the owner-private preview and on actual Android, then merge only on owner's authorization. The existing public site [Partwise](https://mariogmazza.github.io/partwise/) is the last merged main baseline. Do not change sharing permissions or clear browser-local designs for troubleshooting.
+- Preview deployment: owner-private Sites version 6 published successfully on 2026-12-23; authenticated HTTP 200 confirmed the served shell bundle and theme CSS match the tested staging files. Next action: review the behavior on actual Android, then merge only on owner's authorization. The existing public site [Partwise](https://mariogmazza.github.io/partwise/) is the last merged main baseline. Do not change sharing permissions or clear browser-local designs for troubleshooting.
 
 ## 1. What the application is
 
