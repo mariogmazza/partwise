@@ -1,0 +1,38 @@
+{
+  "requested": 25,
+  "opened": 25,
+  "routeFailures": [],
+  "pageErrors": [],
+  "probeFailures": [],
+  "fixtureFailures": [],
+  "scrollFindings": [],
+  "probeUnavailable": [],
+  "findings": [
+    {
+      "tool": "Sculpting",
+      "width": 320,
+      "frame": "srcdoc",
+      "reason": "clipped interactive target",
+      "target": [
+        "Rotate view right",
+        296,
+        78,
+        324,
+        106
+      ]
+    },
+    {
+      "tool": "Sculpting",
+      "width": 820,
+      "frame": "srcdoc",
+      "reason": "clipped interactive target",
+      "target": [
+        "Rotate view right",
+        796,
+        78,
+        824,
+        106
+      ]
+    }
+  ]
+}

@@ -686,7 +686,7 @@ function detectPerf() {
 // from the sharpest to the lightest (Auto steps along this when things get slow)
 const PERF_ORDER = ["ultra", "high", "normal"];
 app.perfLevel = "ultra";
-app.setPerf = function (pref, quiet) {
+app.setPerf = function (pref, quiet, feedback = true) {
   if (!["auto", "normal", "high", "ultra"].includes(pref)) pref = "auto";
   app.perfPref = pref;
   let auto = null;
@@ -702,7 +702,7 @@ app.setPerf = function (pref, quiet) {
   app.labels && app.labels.refresh && app.labels.refresh();
   document.querySelectorAll("#menu-theme button[data-perf]").forEach((b) => b.setAttribute("aria-checked", b.dataset.perf === pref));
   const note = document.getElementById("perf-auto-note"); if (note) note.textContent = "now " + PERF_NAMES[autoLevel];
-  if (!quiet) { try { localStorage.setItem(PERF_KEY, pref); } catch (e) {} app.toast(PERF_NAMES[level] + (pref === "auto" ? " (Auto)" : "") + ": " + (level === "ultra" ? "the sharpest picture, for powerful computers." : level === "high" ? "fewer pixels and lighter shadows, for most laptops and Chromebooks." : "the lightest drawing, for slower computers.")); }
+  if (!quiet) { try { localStorage.setItem(PERF_KEY, pref); } catch (e) {} if (feedback) app.toast(PERF_NAMES[level] + (pref === "auto" ? " (Auto)" : "") + ": " + (level === "ultra" ? "the sharpest picture, for powerful computers." : level === "high" ? "fewer pixels and lighter shadows, for most laptops and Chromebooks." : "the lightest drawing, for slower computers.")); }
 };
 let slowTold = false;
 function onSlow() {

@@ -195,6 +195,9 @@ export function initChisel(app) {
     theme: () => document.documentElement.dataset.ui || "light",
     // performance mode (Normal = lightest, High, Ultra = sharpest): how many pixels Chisel draws
     perf: () => app.perfLevel || "ultra",
+    perfPreference: () => app.perfPref || "auto",
+    setPerfPreference: (pref) => app.setPerf(pref, false, false),
+    focusView: (on) => document.documentElement.toggleAttribute("data-partwise-sculpt-focus", !!on && app.mode === "chisel"),
   };
   app.chiselPerf = (l) => { const w = win(); if (w && w.setPerf) w.setPerf(l); };
   app.chiselTheme = () => { const w = win(); if (w && w.setTheme) w.setTheme(document.documentElement.dataset.ui || "light"); };
@@ -483,6 +486,8 @@ export function initChisel(app) {
   async function leave() {
     dismissIntro?.();
     if (!host) return;
+    win()?.setFocusView?.(false);
+    document.documentElement.removeAttribute("data-partwise-sculpt-focus");
     host.hidden = true;
     showLevel(false);
     await flush();

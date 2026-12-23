@@ -17,7 +17,7 @@ const metricsOnly=process.env.PW_METRICS_ONLY==='1';
 const screenshotWidths=process.env.PW_SCREENSHOT_WIDTHS?.split(',').map(Number);
 const probeScreens=process.env.PW_PROBE_SCREENSHOT==='1'?null:(process.env.PW_PROBE_SCREENSHOT||'').split('|');
 const captureProbe=tool=>probeScreens===null||probeScreens.includes(tool);
-async function reset(){await ctx?.close().catch(()=>{});ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:process.env.PW_COLOR_SCHEME||'light',serviceWorkers:'block'});page=await ctx.newPage();page.setDefaultTimeout(40000);page.on('pageerror',e=>errors.push(e.message));await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});await page.getByText('What will you make?',{exact:true}).waitFor({timeout:90000});}
+async function reset(){await ctx?.close().catch(()=>{});ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:Number(process.env.PW_DPR||1),colorScheme:process.env.PW_COLOR_SCHEME||'light',serviceWorkers:'block'});page=await ctx.newPage();page.setDefaultTimeout(40000);page.on('pageerror',e=>errors.push(e.message));await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});await page.getByText('What will you make?',{exact:true}).waitFor({timeout:90000});}
 async function home(){if(await page.getByText('What will you make?',{exact:true}).isVisible())return;const btn=page.getByRole('button',{name:'Home',exact:true}).filter({visible:true}).first();await btn.tap({timeout:20000});await page.getByText('What will you make?',{exact:true}).waitFor({timeout:40000});}
 async function openTool(name){await page.setViewportSize({width:390,height:844});await home();const allTools=page.getByText('All tools',{exact:true}).filter({visible:true}).first();await allTools.tap();const dialog=page.getByRole('dialog');await dialog.waitFor();const search=dialog.locator('input').first();await search.fill(name);const target=dialog.locator(".pwTools button").filter({hasText:name}).first();await target.tap();await page.locator('.pwEditor.visible').waitFor({timeout:90000});await page.waitForFunction(()=>!document.querySelector('.pwWorking'),undefined,{timeout:120000});const dialogText=await page.locator('dialog[open]').allTextContents();if(dialogText.some(s=>/couldn.t complete this action/i.test(s)))throw Error(dialogText.join(' ').slice(0,400));await sleep(600);}
 // A visible CAD shell by itself does not prove a specialist tool opened.
@@ -434,10 +434,73 @@ async function workshopFocusProbe(tool){
  }catch(e){return {status:'failed',error:e.message.slice(0,250)};}
  finally{await page.setViewportSize({width:390,height:844}).catch(()=>{});}
 }
+// Real native controls, not detached mockups. Optional because it exercises
+// tool category selection, repeated focus restore and render quality changes.
+async function referenceFocusProbe(tool){
+ if(process.env.PW_REFERENCE_FOCUS_TEST!=='1'||!['Architecture','Sculpting'].includes(tool))return null;
+ const isArch=tool==='Architecture';
+ const detail={};
+ try{
+  await page.setViewportSize({width:844,height:390});await sleep(450);
+  const f=(await getFrames()).find(f=>isArch?f.url().includes('/workshop/'):f.url()==='about:srcdoc'&&f.locator);
+  if(!f)throw Error('Native workspace frame missing');
+  const view=f.locator(isArch?'#viewport':'#view'),toggle=f.locator(isArch?'#ar-focus-view':'#sculpt-focus-view');
+  if(isArch){
+    const group=f.locator('#ar-category');
+    await group.selectOption('openings');await sleep(150);
+    const openings=await f.locator('#ar-door').isVisible()&&!await f.locator('#ar-wall').isVisible();
+    await tapReachable(f.locator('#ar-door'));await sleep(150);
+    const doorActive=await f.locator('#ar-door').getAttribute('aria-pressed')==='true';
+    await group.selectOption('style'); const style=await f.locator('#ar-furn-tool').isVisible();
+    await group.selectOption('site'); const site=await f.locator('#ar-land').isVisible();
+    await group.selectOption('view'); const viewTools=await f.locator('#ar-plan').isVisible();
+    await group.selectOption('output'); const output=await f.locator('#ar-floorplanner').isVisible();
+    await group.selectOption('all'); const all=await f.locator('#ar-wall').isVisible()&&await f.locator('#ar-floorplanner').isVisible();
+    await group.selectOption('build');await tapReachable(f.locator('#ar-select'));
+    detail.groups={openings,doorActive,style,site,viewTools,output,all};
+    if(Object.values(detail.groups).some(v=>!v))throw Error('A context group or native tool did not work');
+  }else{
+    const quality=f.locator('#sculpt-quality');
+    const pixelState=()=>f.evaluate(()=>{const c=document.querySelector('#gl');return {width:c.width,height:c.height,cssW:c.clientWidth,cssH:c.clientHeight,objects:window.__chisel?.tut()?.objs?.map(o=>({name:o.name,triangles:o.tris??o.triangles??null}))};});
+    await quality.selectOption('normal');await sleep(250);const fast=await pixelState();
+    await quality.selectOption('ultra');await sleep(250);const sharp=await pixelState();
+    const same=JSON.stringify(fast.objects)===JSON.stringify(sharp.objects);
+    const ratio=(sharp.width*sharp.height)/Math.max(1,fast.width*fast.height);
+    await quality.selectOption('auto');await sleep(250);
+    detail.quality={fast,sharp,ratio,same,restored:await quality.inputValue()};
+    if(!same||detail.quality.restored!=='auto'||(Number(process.env.PW_DPR||1)>=2&&ratio<3.8))throw Error('Quality change did not preserve the sculpt or adjust the pixel budget');
+  }
+  const before=await view.boundingBox();
+  if(captureProbe(tool))await shot(path.join(out,slug(tool)+'-reference-controls.jpg'));
+  await toggle.tap({timeout:8000});await sleep(500);
+  const focused=await view.boundingBox(),pressed=await toggle.getAttribute('aria-pressed');
+  if(captureProbe(tool))await shot(path.join(out,slug(tool)+'-reference-focus.jpg'));
+  await toggle.tap({timeout:8000});await sleep(400);
+  const restored=await view.boundingBox(),restoredPressed=await toggle.getAttribute('aria-pressed');
+  detail.landscape={before,focused,restored,pressed,restoredPressed};
+  if(pressed!=='true'||restoredPressed!=='false'||focused.width<800||focused.height<290||focused.height<=before.height+40||Math.abs(restored.height-before.height)>5)throw Error('Landscape focus did not expand and restore the real canvas');
+  const portrait=[];detail.portrait=portrait;
+  for(const [w,h] of [[320,720],[390,740],[820,1180]]){
+    await page.setViewportSize({width:w,height:h});await sleep(450);
+    const b=await view.boundingBox();await toggle.tap({timeout:8000});await sleep(450);
+    const a=await view.boundingBox(),shown=await toggle.getAttribute('aria-pressed')==='true';
+    await toggle.tap({timeout:8000});await sleep(350);
+    const r=await view.boundingBox();portrait.push({w,h,before:b,focused:a,restored:r,shown});
+    if(!shown||a.width<w-10||a.height<h-75||Math.abs(r.height-b.height)>5)throw Error('Portrait focus did not expand and restore at '+w);
+  }
+  detail.portrait=portrait;
+  await page.setViewportSize({width:1180,height:820});await sleep(450);
+  detail.desktopNative=!(await toggle.isVisible());
+  if(!detail.desktopNative)throw Error('Compact control leaked into desktop');
+  return {status:'passed',...detail};
+ }catch(e){return {status:'failed',error:e.message.slice(0,450),...detail};}
+ finally{await page.setViewportSize({width:390,height:844}).catch(()=>{});}
+}
 async function interactionChecks(rec,tool){
  if(process.env.PW_SCROLL_PROBE==='1')rec.scrollProbe=await scrollProbe();
  if(process.env.PW_PROBE==='1'){
   rec.workshopFocusProbe=await workshopFocusProbe(tool);
+  rec.referenceFocusProbe=await referenceFocusProbe(tool);
   if(tool==='3D modeling'&&process.env.PW_STUDIO_DELAY_TEST==='1'){
    const studio=(await getFrames()).find(f=>f.url().includes('/studio.html'));
    const floating=studio.locator('.install-app-hint-floating');
@@ -462,7 +525,7 @@ const findings=records.flatMap(r=>r.sizes.flatMap(s=>s.frames.flatMap(f=>[
   ...(f.scrollW>f.width+1?[{tool:r.tool,width:s.w,frame:f.url,reason:'horizontal document overflow'}]:[]),
   ...(f.clipped||[]).map(target=>({tool:r.tool,width:s.w,frame:f.url,reason:'clipped interactive target',target})),
 ])));
-const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe,r.workshopFocusProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
+const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe,r.workshopFocusProbe,r.referenceFocusProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
 await fs.writeFile(path.join(out,'summary.json'),JSON.stringify(summary,null,2));
 console.log(JSON.stringify(summary));
 if(process.env.PW_AUDIT_STRICT==='1'&&(summary.routeFailures.length||summary.pageErrors.length||summary.probeFailures.length||summary.fixtureFailures.length||summary.findings.length))process.exitCode=1;

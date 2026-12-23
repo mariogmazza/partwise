@@ -352,11 +352,28 @@ html.ios input[type=number],html.ios input[type=text],html.ios input[type=search
 .fig-sl{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;margin:6px 0}.fig-sl input[type=number]{width:80px}
 .fig-note{color:var(--muted);font-size:12px;line-height:1.4;margin:6px 0}
 .fig-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+
+/* Compact sculpting canvas. All existing tools remain available when restored. */
+#sculpt-focus-view {display:none;}
+.sculpt-quality {display:inline-flex;flex-shrink:0;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:12px;}
+.sculpt-quality select {min-height:34px;padding:3px 6px;max-width:130px;border:1px solid var(--line-2);border-radius:6px;background:var(--panel-2);color:var(--text);}
+@media (max-width:820px), (max-width:900px) and (pointer:coarse), (max-height:500px) and (pointer:coarse) {
+ body {margin:0;}
+ /* Keep the cube and its 28px rotation arrows inside the expanded canvas. */
+ .viewcube,.cube-arrows {top:20px;right:28px;}
+ #sculpt-focus-view {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:31;background:var(--panel);color:var(--text);border:1px solid var(--line-2);border-radius:8px;font-weight:600;cursor:pointer;touch-action:manipulation;}
+ #view:has(#busy:not([hidden])) #sculpt-focus-view {display:none;}
+ body[data-partwise-sculpt-view] #app {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"view"!important;}
+ body[data-partwise-sculpt-view] #top,body[data-partwise-sculpt-view] #tools,body[data-partwise-sculpt-view] #panel,body[data-partwise-sculpt-view] #status,body[data-partwise-sculpt-view] #panelTab {display:none!important;}
+ body[data-partwise-sculpt-view] #view {grid-area:view;}
+ .sculpt-quality select {min-height:40px;}
+}
 </style>
 
 <div id="app">
   <header id="top">
     <div class="brand"><b>Chisel<i>.</i></b><span>sculpt + cut</span></div>
+    <label class="sculpt-quality" title="Preview quality; lower settings draw fewer pixels.">Quality <select id="sculpt-quality" aria-label="Sculpt preview quality"><option value="auto">Auto</option><option value="normal">Fast</option><option value="high">Balanced</option><option value="ultra">Sharp</option></select></label>
     <div class="tb">
       <label class="btn" title="Import an STL or OBJ file" for="importFile"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></svg><span class="hide-sm">Import</span></label>
       <input id="importFile" type="file" accept=".stl,.obj" hidden>
@@ -384,6 +401,7 @@ html.ios input[type=number],html.ios input[type=text],html.ios input[type=search
     <canvas id="gl"></canvas>
     <canvas id="overlay"></canvas>
     <div id="hud"></div>
+    <button id="sculpt-focus-view" type="button" aria-pressed="false">Hide controls</button>
     <div id="rubber" hidden></div>
     <div id="busy" hidden><div id="busyText">Working</div></div>
     <div id="toast" hidden></div>
@@ -4093,23 +4111,53 @@ const PERF = (() => {
   let lv = LV.ultra, name = 'ultra', userDetail = false;
   const ds = $('#detailSeg'); if (ds) ds.addEventListener('click', () => { userDetail = true; });
   const want = () => Math.min(window.devicePixelRatio || 1, 2, lv.dpr);
-  (function tick() {
-    requestAnimationFrame(tick);
+  // Quality changes are events, not a per-frame poll. Resize and density
+  // changes still update the renderer, including moving between displays.
+  function syncPixels() {
     const w = want();
     if (Math.abs(w - renderer.getPixelRatio()) > 1e-3) { renderer.setPixelRatio(w); renderer.setSize(view.clientWidth || 1, view.clientHeight || 1, false); req(); }
-  })();
+  }
+  let resolution;
+  function watchResolution() {
+    resolution?.removeEventListener("change", watchResolution);
+    resolution = matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)");
+    resolution.addEventListener("change", watchResolution);
+    syncPixels();
+  }
+  window.addEventListener("resize", syncPixels);
+  watchResolution();
   function set(n) {
     if (!LV[n]) n = 'ultra';
     name = n; lv = LV[n];
+    syncPixels();
+    const quality = $('#sculpt-quality');
+    if (quality) {
+      quality.value = host?.perfPreference?.() || n;
+      quality.title = "Current preview quality: " + (n === "normal" ? "Fast" : n === "high" ? "Balanced" : "Sharp");
+    }
     if (!userDetail) {
       S.detail = n === 'normal' ? 0 : 1;
       if (ds) { ds.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === S.detail)); const note = $('#detailNote'); if (note) note.textContent = ['fast', 'balanced', 'dense'][S.detail]; }
     }
     req();
   }
-  if (host && host.perf) set(host.perf());
+  if (host && host.perf) set(host.perf()); else $("#sculpt-quality").value = "ultra";
+  $('#sculpt-quality')?.addEventListener("change", e => {
+    const pref = e.target.value;
+    if (host?.setPerfPreference) host.setPerfPreference(pref);
+    else set(pref === "auto" ? (matchMedia("(pointer:coarse)").matches ? "high" : "ultra") : pref);
+  });
   return { set, get name() { return name; } };
 })();
+const sculptFocus = $('#sculpt-focus-view');
+function setFocusView(on) {
+  document.body.toggleAttribute("data-partwise-sculpt-view", !!on);
+  sculptFocus.setAttribute("aria-pressed", String(!!on));
+  sculptFocus.textContent = on ? "Show controls" : "Hide controls";
+  host?.focusView?.(!!on);
+  req();
+}
+sculptFocus.addEventListener("click", () => setFocusView(!document.body.hasAttribute("data-partwise-sculpt-view")));
 
 // ---- Characters: human bodies, heads, animals and aliens to start sculpting from.
 // Each is built from smoothly blended capsules, cones and ellipsoids (a signed-distance model),
@@ -6044,6 +6092,7 @@ window.__chisel = {
   el: (s) => document.querySelector(s),
   setTheme: (name) => applyTheme(name),
   setPerf: (name) => PERF.set(name),
+  setFocusView,
   setLevel: (level) => setLevel(level),
   // the tool search in the design's top bar: every tool, and picking one
   tools: () => TOOLS.map((t) => ({ id: t.id, name: t.name, hint: t.hint || '', cat: t.cat || ({ sculpt: 'Brush', edit: 'Edit', cut: 'Cut', easy: 'Edit' })[t.g] || '' })),

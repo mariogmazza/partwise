@@ -1,0 +1,238 @@
+[
+  {
+    "Architecture": {
+      "status": "passed",
+      "groups": {
+        "openings": true,
+        "doorActive": true,
+        "style": true,
+        "site": true,
+        "viewTools": true,
+        "output": true,
+        "all": true
+      },
+      "landscape": {
+        "before": {
+          "x": 0,
+          "y": 207,
+          "width": 844,
+          "height": 108
+        },
+        "focused": {
+          "x": 0,
+          "y": 56,
+          "width": 844,
+          "height": 334
+        },
+        "restored": {
+          "x": 0,
+          "y": 207,
+          "width": 844,
+          "height": 108
+        },
+        "pressed": "true",
+        "restoredPressed": "false"
+      },
+      "portrait": [
+        {
+          "w": 320,
+          "h": 720,
+          "before": {
+            "x": 0,
+            "y": 226,
+            "width": 320,
+            "height": 441
+          },
+          "focused": {
+            "x": 0,
+            "y": 56,
+            "width": 320,
+            "height": 664
+          },
+          "restored": {
+            "x": 0,
+            "y": 226,
+            "width": 320,
+            "height": 441
+          },
+          "shown": true
+        },
+        {
+          "w": 390,
+          "h": 740,
+          "before": {
+            "x": 0,
+            "y": 192,
+            "width": 390,
+            "height": 495
+          },
+          "focused": {
+            "x": 0,
+            "y": 56,
+            "width": 390,
+            "height": 684
+          },
+          "restored": {
+            "x": 0,
+            "y": 192,
+            "width": 390,
+            "height": 495
+          },
+          "shown": true
+        },
+        {
+          "w": 820,
+          "h": 1180,
+          "before": {
+            "x": 0,
+            "y": 207,
+            "width": 820,
+            "height": 898
+          },
+          "focused": {
+            "x": 0,
+            "y": 56,
+            "width": 820,
+            "height": 1124
+          },
+          "restored": {
+            "x": 0,
+            "y": 207,
+            "width": 820,
+            "height": 898
+          },
+          "shown": true
+        }
+      ],
+      "desktopNative": true
+    }
+  },
+  {
+    "Sculpting": {
+      "status": "passed",
+      "quality": {
+        "fast": {
+          "width": 458,
+          "height": 168,
+          "cssW": 458,
+          "cssH": 168,
+          "objects": [
+            {
+              "name": "Practice sphere",
+              "triangles": 4794
+            }
+          ]
+        },
+        "sharp": {
+          "width": 916,
+          "height": 336,
+          "cssW": 458,
+          "cssH": 168,
+          "objects": [
+            {
+              "name": "Practice sphere",
+              "triangles": 4794
+            }
+          ]
+        },
+        "ratio": 4,
+        "same": true,
+        "restored": "auto"
+      },
+      "landscape": {
+        "before": {
+          "x": 86,
+          "y": 194,
+          "width": 458,
+          "height": 168
+        },
+        "focused": {
+          "x": 0,
+          "y": 56,
+          "width": 844,
+          "height": 334
+        },
+        "restored": {
+          "x": 86,
+          "y": 194,
+          "width": 458,
+          "height": 168
+        },
+        "pressed": "true",
+        "restoredPressed": "false"
+      },
+      "portrait": [
+        {
+          "w": 320,
+          "h": 720,
+          "before": {
+            "x": 0,
+            "y": 256,
+            "width": 320,
+            "height": 364
+          },
+          "focused": {
+            "x": 0,
+            "y": 56,
+            "width": 320,
+            "height": 664
+          },
+          "restored": {
+            "x": 0,
+            "y": 256,
+            "width": 320,
+            "height": 364
+          },
+          "shown": true
+        },
+        {
+          "w": 390,
+          "h": 740,
+          "before": {
+            "x": 0,
+            "y": 243,
+            "width": 390,
+            "height": 397
+          },
+          "focused": {
+            "x": 0,
+            "y": 56,
+            "width": 390,
+            "height": 684
+          },
+          "restored": {
+            "x": 0,
+            "y": 243,
+            "width": 390,
+            "height": 397
+          },
+          "shown": true
+        },
+        {
+          "w": 820,
+          "h": 1180,
+          "before": {
+            "x": 0,
+            "y": 194,
+            "width": 820,
+            "height": 886
+          },
+          "focused": {
+            "x": 0,
+            "y": 56,
+            "width": 820,
+            "height": 1124
+          },
+          "restored": {
+            "x": 0,
+            "y": 194,
+            "width": 820,
+            "height": 886
+          },
+          "shown": true
+        }
+      ],
+      "desktopNative": true
+    }
+  }
+]

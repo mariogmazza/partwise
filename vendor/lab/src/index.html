@@ -2420,6 +2420,43 @@ details.chat-msg.hint > summary { cursor: pointer; color: var(--ink-2); }
 .cf-hm-angles { gap: 3px; }
 .cf-hm-angles .cf-chip { font-size: 10.5px; padding: 2px 6px; }
 .cf-hm-ph .cf-btnrow .btn { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; }
+
+/* Canvas-first controls for Partwise's compact architecture and sculpt views. */
+.arch-category,.arch-focus-view { display:none; }
+@media (max-width:640px), (max-width:900px) and (pointer:coarse), (max-height:500px) and (pointer:coarse) {
+  #app[data-mode="arch"] .arch-category {
+    display:inline-flex; align-items:center; min-height:44px; max-width:150px; flex:none;
+    position:sticky; left:0; z-index:3; background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    font-weight:600; margin:4px 6px;
+  }
+  #app[data-mode="arch"] .archbar > .sep {display:none;}
+  #app[data-mode="arch"] .try-simple {display:none!important;}
+  #app[data-mode="arch"] .archbar[data-arch-category="build"] > [data-arch-group]:not([data-arch-group="build"]):not([data-arch-group="all"]) {display:none;}
+  #app[data-mode="arch"] .archbar[data-arch-category="openings"] > [data-arch-group]:not([data-arch-group="openings"]):not([data-arch-group="all"]) {display:none;}
+  #app[data-mode="arch"] .archbar[data-arch-category="style"] > [data-arch-group]:not([data-arch-group="style"]):not([data-arch-group="all"]) {display:none;}
+  #app[data-mode="arch"] .archbar[data-arch-category="site"] > [data-arch-group]:not([data-arch-group="site"]):not([data-arch-group="all"]) {display:none;}
+  #app[data-mode="arch"] .archbar[data-arch-category="view"] > [data-arch-group]:not([data-arch-group="view"]):not([data-arch-group="all"]) {display:none;}
+  #app[data-mode="arch"] .archbar[data-arch-category="output"] > [data-arch-group]:not([data-arch-group="output"]):not([data-arch-group="all"]) {display:none;}
+  #app[data-mode="arch"] .arch-focus-view:not([hidden]) {
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 10px;
+    position:absolute; left:8px; top:8px; z-index:42; background:var(--panel); color:var(--ink);
+    border:1px solid var(--line); border-radius:8px; font:600 12px var(--f-ui); cursor:pointer; touch-action:manipulation;
+  }
+  #app[data-mode="arch"][data-arch-focus] {grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);}
+  #app[data-mode="arch"][data-arch-focus] > .topbar,
+  #app[data-mode="arch"][data-arch-focus] > .ribbon,
+  #app[data-mode="arch"][data-arch-focus] > .status,
+  #app[data-mode="arch"][data-arch-focus] #arch-panel,
+  #app[data-mode="arch"][data-arch-focus] #arch-elev {display:none!important;}
+  #app[data-mode="arch"][data-arch-focus] > .work {grid-area:1 / 1 / 2 / 2;grid-template-columns:0 minmax(0,1fr) 0;grid-template-rows:minmax(0,1fr);}
+  html[data-partwise-sculpt-focus] #app[data-mode="chisel"] > .topbar {display:none!important;}
+  html[data-partwise-sculpt-focus]:has(#app[data-mode="chisel"]) #chisel-host {top:0!important;padding-top:0!important;}
+}
+@media (min-width:641px) and (max-height:500px) and (pointer:coarse) {
+  #app[data-mode="arch"] .arch-panel {max-height:65%;overflow:auto;}
+  #app[data-mode="arch"] .arch-panel .arch-collapse {display:inline-flex;min-height:40px;align-items:center;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);}
+  #app[data-mode="arch"] .arch-panel.arch-collapsed > :not(header) {display:none!important;}
+}
 </style>
 
 <div id="app" data-mode="beginner">

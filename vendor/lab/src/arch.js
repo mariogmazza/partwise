@@ -1141,14 +1141,23 @@ export function initArch(app) {
   const panel = el("div", { class: "float inspector arch-panel", id: "arch-panel", hidden: true });
   const elev = el("div", { class: "float arch-elev", id: "arch-elev", hidden: true });
   const labels = el("div", { class: "vp-labels arch-labels" });
-  vpEl.append(panel, elev, labels);
+  // Presentation only: keep the building, active tool and selection mounted.
+  const focusButton = el("button", { id: "ar-focus-view", type: "button", class: "arch-focus-view", hidden: true, "aria-pressed": "false" }, "Hide controls");
+  function setFocusView(on) {
+    $("app").toggleAttribute("data-arch-focus", !!on);
+    focusButton.setAttribute("aria-pressed", String(!!on));
+    focusButton.textContent = on ? "Show controls" : "Hide controls";
+    requestAnimationFrame(() => vp.resize());
+  }
+  focusButton.addEventListener("click", () => setFocusView(!$("app").hasAttribute("data-arch-focus")));
+  vpEl.append(panel, elev, labels, focusButton);
   movablePanel(panel, "arch-panel");
   const st = { tool: "select", sel: null, level: "L1", draft: null, hover: null, preset: { door: "int32", window: "sh3648" }, roof: { kind: "gable", pitch: 26.6, over: 300, dir: "y", flip: false, thick: 200 }, xray: true, others: true, show: "level", autoRaise: false, drag: null, typed: "", plan: false };
   st.stair = { kind: "straight", rail: "wood", flip: false, r: 0, cut: true, w: null };
   st.railT = { style: "wood", h: 914 };
   st.porch = { post: "square", roof: "shed", pitch: 14, deck: 450, postH: 2438, rail: "wood", steps: true };
   let active = false;
-  let panelCollapsed = false;
+  let panelCollapsed = false, ribbonCategory = "build";
   const pref = (k, d) => { try { const v = JSON.parse(localStorage.getItem("jumpstart3d.arch." + k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
   // ------------------------------------------------------------ data
   const A = () => store.view.arch;
@@ -2777,12 +2786,12 @@ export function initArch(app) {
     // than a floating inspector covering the drawing. Desktop dragging stays.
     const heading = panel.querySelector(":scope > header");
     if (active && heading) {
-      const toggle = el("button", { id: "arch-panel-toggle", type: "button", class: "arch-collapse", "aria-label": "Architecture controls", "aria-expanded": String(!panelCollapsed) }, panelCollapsed ? "Show controls" : "Hide controls");
+      const toggle = el("button", { id: "arch-panel-toggle", type: "button", class: "arch-collapse", "aria-label": "Architecture properties panel", "aria-expanded": String(!panelCollapsed) }, panelCollapsed ? "Show panel" : "Hide panel");
       panel.classList.toggle("arch-collapsed", panelCollapsed);
       toggle.addEventListener("click", () => {
         panelCollapsed = !panelCollapsed;
         panel.classList.toggle("arch-collapsed", panelCollapsed);
-        toggle.textContent = panelCollapsed ? "Show controls" : "Hide controls";
+        toggle.textContent = panelCollapsed ? "Show panel" : "Hide panel";
         toggle.setAttribute("aria-expanded", String(!panelCollapsed));
       });
       heading.append(toggle);
@@ -3217,12 +3226,27 @@ export function initArch(app) {
   function renderRibbon() {
     if (!active) return;
     ribbon.innerHTML = "";
-    const bar = el("div", { class: "bbar archbar" });
+    const bar = el("div", { class: "bbar archbar", "data-arch-category": ribbonCategory });
+    // Keep native commands and handlers; on a compact touchscreen the category
+    // selector reduces the ribbon to the relevant commands without losing any.
+    const groups = {
+      build: ["ar-wall", "ar-room", "ar-raise", "ar-roof", "ar-floor"],
+      openings: ["ar-door", "ar-window", "ar-hole", "ar-stairs", "ar-rail", "ar-porch"],
+      style: ["ar-finish", "ar-furn-tool"],
+      site: ["ar-land", "ar-sim"],
+      view: ["ar-plan", "ar-xray", "ar-camera", "ar-level", "ar-units", "ar-show"],
+      output: ["ar-send", "ar-export", "ar-planexp", "ar-floorplanner"],
+    };
+    const categories = [["build", "Build"], ["openings", "Openings & stairs"], ["style", "Finishes & furniture"], ["site", "Site & simulation"], ["view", "View & levels"], ["output", "Drawings & export"], ["all", "All tools"]];
+    const group = el("select", { class: "num arch-category", id: "ar-category", "aria-label": "Architecture tool group" }, ...categories.map(([value, label]) => el("option", { value, selected: value === ribbonCategory }, label)));
+    group.onchange = () => { ribbonCategory = group.value; bar.dataset.archCategory = ribbonCategory; ribbon.scrollLeft = 0; };
+    bar.append(group);
+    const categorize = (element, id) => { element.dataset.archGroup = Object.keys(groups).find(k => groups[k].includes(id)) || "all"; return element; };
     const btn = (icon, label, title, fn, id, pressed) => {
       const b = el("button", { class: "ibtn", title, id, "aria-label": label, html: ICON[icon] || ICON.box });
       b.append(el("span", { class: "lbl" }, label));
       if (pressed !== undefined) b.setAttribute("aria-pressed", String(!!pressed));
-      b.onclick = fn; bar.append(b); return b;
+      b.onclick = fn; bar.append(categorize(b, id)); return b;
     };
     const sep = () => bar.append(el("span", { class: "sep" }));
     const T = st.tool;
@@ -3250,18 +3274,18 @@ export function initArch(app) {
     const a = A();
     const lv = el("select", { class: "num arch-level", id: "ar-level", "aria-label": "Level", title: "The level (floor) you are working on" }, ...a.levels.map((l) => el("option", { value: l.id, selected: l.id === st.level }, l.name)), el("option", { value: "+" }, "+ Add a level above"));
     lv.onchange = () => { if (lv.value === "+") { addLevel(); return; } st.level = lv.value; st.sel = null; st.draft = null; if (vp.fpv) { cam.lvl = st.level; vp.fpv.eye.z = eyeZ(); vp.request(); } renderPanel(); rebuild(); };
-    bar.append(lv);
+    bar.append(categorize(lv, "ar-level"));
     // units: imperial (feet and inches) or metric, for every size shown and typed
     const un = el("div", { class: "seg arch-units", id: "ar-units", role: "group", "aria-label": "Units", title: "Units for sizes: feet and inches, or metric (mm)" },
       el("button", { "aria-pressed": String(isInch()), "data-u": "in", onclick: () => setUnits("in") }, "ft · in"),
       el("button", { "aria-pressed": String(!isInch()), "data-u": "mm", onclick: () => setUnits("mm") }, "Metric"));
-    bar.append(un);
+    bar.append(categorize(un, "ar-units"));
     btn("archPlan", st.plan ? "3D view" : "Plan view", "Look straight down at the floor plan, or back to 3D (P)", () => togglePlan(), "ar-plan", st.plan);
     btn("archXray", "See-through", "When you edit a wall, make the rest of the building see-through (X)", () => { st.xray = !st.xray; renderRibbon(); rebuild(); }, "ar-xray", st.xray);
     // how the other levels and the roof are shown (A goes through them)
     const sh = el("select", { class: "num arch-level", id: "ar-show", "aria-label": "Show", title: "What to show: this level with the others faded, the whole house solid, or cut away above this level (no roof, no floors above) to look down into the rooms (A)" }, ...SHOW_OPTS.map(([v, l]) => el("option", { value: v, selected: v === st.show }, l)));
     sh.onchange = () => setShow(sh.value);
-    bar.append(sh);
+    bar.append(categorize(sh, "ar-show"));
     btn("archCamera", "Staging camera", "Walk inside the house at eye height and take photos of the rooms (C)", () => setTool(st.tool === "camera" ? "select" : "camera"), "ar-camera", T === "camera");
     sep();
     btn("archSend", "Send to design", "Turn the building into shapes in Beginner or Advanced, at a scale you pick", () => sendDialog(), "ar-send");
@@ -3711,6 +3735,7 @@ export function initArch(app) {
     // making them in the outside unit and switching afterwards logged a "Feet and inches" Undo step on every first entry
     ensure(archUnit() === "in");
     active = true;
+    focusButton.hidden = false; setFocusView(false); ribbonCategory = "build";
     outsideUnit = getUnit();
     if (archUnit() !== getUnit()) { quietUnits = true; try { setUnit(archUnit()); } finally { quietUnits = false; } }
     root.visible = ov.visible = true;
@@ -3741,6 +3766,7 @@ export function initArch(app) {
     try { box = autoSync(); } catch (e) { console.warn("house transfer failed", e); }
     homeView(box);
     active = false;
+    focusButton.hidden = true; setFocusView(false);
     root.visible = ov.visible = false;
     landRoot.visible = false; vp.grid.visible = true;
     if (LB.shown) { LB.shown = false; WX.show(false); }

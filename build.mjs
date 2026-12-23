@@ -29,6 +29,9 @@ for (const path of [
   "LICENSE",
   "NOTICE.md",
   "README.md",
+  "HANDOFF.md",
+  "AGENTS.md",
+  "docs/mobile-workspace-audit-20261223.md",
   "ANALYSIS.md",
   "docs/experience-guidelines.md",
 ])
