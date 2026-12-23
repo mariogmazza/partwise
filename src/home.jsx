@@ -423,11 +423,29 @@ function Shell() {
     [offline, setOffline] = useState(
       navigator.onLine ? "Device storage" : "Offline",
     ),
-    [focus, fullscreen] = useState(false);
+    [focus, fullscreen] = useState(false),
+    [studioControlsHidden, setStudioControlsHidden] = useState(false),
+    [compactStudio, setCompactStudio] = useState(() =>
+      window.matchMedia("(max-width: 640px), (max-width: 900px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse)").matches,
+    );
   const frames = useRef({}),
     upload = useRef(),
     request = useRef(0);
   const win = (key) => frames.current[key]?.contentWindow;
+  const mobileStudio = page === "studio" && compactStudio;
+  const syncStudioControls = () => {
+    // Both embedded editors are same-origin. This is only a presentation flag;
+    // the Studio's selection, history, native toolbar and project stay mounted.
+    const root = frames.current.studio?.contentDocument?.documentElement;
+    if (root) root.toggleAttribute("data-partwise-clean-view", mobileStudio && studioControlsHidden);
+  };
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 640px), (max-width: 900px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse)");
+    const change = () => setCompactStudio(query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  useEffect(syncStudioControls, [mobileStudio, studioControlsHidden]);
   const close = () => {
     show("");
     menu(false);
@@ -487,6 +505,7 @@ function Shell() {
   function to(p) {
     close();
     fullscreen(false);
+    setStudioControlsHidden(false);
     move(p);
     if (editors[p]) {
       mount((v) => ({ ...v, [p]: true }));
@@ -1072,14 +1091,22 @@ function Shell() {
                 <GraduationCap />
               </button>
             )}
-            <button
-              className="pwSquare"
-              title="Focus mode"
-              aria-label="Focus mode"
-              onClick={() => fullscreen(true)}
-            >
-              <Maximize2 />
-            </button>
+            {mobileStudio ? (
+              <button
+                className="pwSquare pwControlToggle"
+                title={studioControlsHidden ? "Show editor controls" : "Hide editor controls"}
+                aria-label={studioControlsHidden ? "Show editor controls" : "Hide editor controls"}
+                aria-pressed={studioControlsHidden}
+                onClick={() => setStudioControlsHidden((hidden) => !hidden)}
+              >
+                {studioControlsHidden ? <Minimize2 /> : <Maximize2 />}
+                <span>{studioControlsHidden ? "Show" : "Hide"}</span>
+              </button>
+            ) : (
+              <button className="pwSquare" title="Focus mode" aria-label="Focus mode" onClick={() => fullscreen(true)}>
+                <Maximize2 />
+              </button>
+            )}
             <button
               className="pwSquare"
               aria-label="Download design"
@@ -1134,6 +1161,7 @@ function Shell() {
             <iframe
               ref={(e) => (frames.current[k] = e)}
               data-workspace={k}
+              onLoad={k === "studio" ? syncStudioControls : undefined}
               src={k === "studio" ? "/studio.html" : "/workshop/index.html"}
               title={editors[k]}
               allow="fullscreen; clipboard-read; clipboard-write; camera; serial; usb"

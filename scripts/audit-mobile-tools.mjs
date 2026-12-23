@@ -175,6 +175,40 @@ async function studioSelectionProbe(tool){
    return {status:detail.hole&&detail.solid&&detail.pin&&detail.collapsed.canvasHeight>detail.expanded.canvasHeight+40&&detail.reopened.inspectorOverlap<1&&scrollOK(detail.settingsScroll)&&scrollOK(detail.cameraScroll)?'passed':'failed',...detail};
  }catch(e){detail.failureShot=await shot(path.join(out,'studio-inspector-failure.jpg'));return {status:'failed',...detail,error:e.message.slice(0,300)};}
 }
+async function studioCleanViewProbe(tool){
+ if(tool!=='3D modeling'||process.env.PW_STUDIO_CLEAN_VIEW_TEST!=='1')return null;
+ const f=(await getFrames()).find(f=>f.url().includes('/studio.html'));
+ if(!f)return {status:'failed',error:'Studio unavailable'};
+ const detail={};
+ try{
+  const panel=f.locator('.workplane-stage > .shape-inspector').first();
+  const ribbon=f.locator('.secondary-toolbar').first(),rail=f.locator('.workplane-stage > .camera-controls:not(.measure-bar)').first(),view=f.locator('.workplane-stage > .workplane-wrap');
+  const metrics=()=>f.evaluate(()=>{const el=document.querySelector('.workplane-stage > .workplane-wrap'),r=el.getBoundingClientRect();return {width:r.width,height:r.height,hidden:document.documentElement.hasAttribute('data-partwise-clean-view'),selected:!!document.querySelector('.workplane-stage > .shape-inspector')};});
+  await panel.waitFor({state:'visible',timeout:15000});
+  detail.before=await metrics();
+  const hide=page.getByRole('button',{name:'Hide editor controls',exact:true});
+  await tapReachable(hide);await ribbon.waitFor({state:'hidden',timeout:15000});await rail.waitFor({state:'hidden',timeout:15000});
+  await sleep(350);detail.clean=await metrics();
+  detail.ribbonHidden=!await ribbon.isVisible();detail.railHidden=!await rail.isVisible();detail.panelHidden=!await panel.isVisible();
+  detail.shellStillVisible=await page.getByRole('button',{name:'All tools',exact:true}).isVisible();
+  detail.cleanShot=captureProbe(tool)?await shot(path.join(out,'studio-clean-view.jpg')):null;
+  detail.orientations=[];
+  for(const [w,h] of [[390,740],[320,720],[820,1180],[844,390]]){
+    await page.setViewportSize({width:w,height:h});await sleep(350);
+    const state=await metrics(),showButton=page.getByRole('button',{name:'Show editor controls',exact:true});
+    const shellFits=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+    detail.orientations.push({w,h,...state,ribbonHidden:!await ribbon.isVisible(),railHidden:!await rail.isVisible(),showVisible:await showButton.isVisible(),shellFits});
+  }
+  await page.setViewportSize({width:1180,height:820});await sleep(350);
+  detail.desktopRestored=!(await metrics()).hidden&&await ribbon.isVisible()&&await rail.isVisible();
+  await page.setViewportSize({width:390,height:844});await sleep(350);
+  const show=page.getByRole('button',{name:'Show editor controls',exact:true});await tapReachable(show);
+  await ribbon.waitFor({state:'visible',timeout:15000});await rail.waitFor({state:'visible',timeout:15000});await panel.waitFor({state:'visible',timeout:15000});
+  await sleep(350);detail.restored=await metrics();
+  detail.restoredShot=captureProbe(tool)?await shot(path.join(out,'studio-controls-restored.jpg')):null;
+  return {status:detail.clean.hidden&&detail.clean.selected&&detail.ribbonHidden&&detail.railHidden&&detail.panelHidden&&detail.shellStillVisible&&detail.clean.height>detail.before.height+100&&detail.orientations.every(x=>x.hidden&&x.ribbonHidden&&x.railHidden&&x.showVisible&&x.shellFits&&x.width>=x.w-1)&&detail.desktopRestored&&!detail.restored.hidden&&detail.restored.selected?'passed':'failed',...detail};
+ }catch(e){detail.failureShot=await shot(path.join(out,'studio-clean-view-failure.jpg'));return {status:'failed',...detail,error:e.message.slice(0,300)};}
+}
 async function camMobileProbe(tool){
  if(tool!=='CAM studio')return null;
  for(const f of await getFrames()){
@@ -388,7 +422,7 @@ async function interactionChecks(rec,tool){
    try{await floating.waitFor({state:'attached',timeout:60000});rec.studioInstallProbe={status:await floating.isVisible()?'failed':'passed',attached:true};}
    catch(e){rec.studioInstallProbe={status:'failed',error:e.message.slice(0,250)};}
   }
-  rec.camMobileProbe=await camMobileProbe(tool);rec.compactProbe=await compactProbe(tool);rec.strokeProbe=await sketchStrokeProbe(tool);rec.sculptProbe=await sculptStrokeProbe(tool);rec.gameProbe=await gameMobileProbe(tool);rec.floorProbe=await floorProbe(tool);rec.signProbe=await signNavigationProbe(tool);rec.probe=await probe(tool);rec.studioSelectionProbe=await studioSelectionProbe(tool);
+  rec.camMobileProbe=await camMobileProbe(tool);rec.compactProbe=await compactProbe(tool);rec.strokeProbe=await sketchStrokeProbe(tool);rec.sculptProbe=await sculptStrokeProbe(tool);rec.gameProbe=await gameMobileProbe(tool);rec.floorProbe=await floorProbe(tool);rec.signProbe=await signNavigationProbe(tool);rec.probe=await probe(tool);rec.studioSelectionProbe=await studioSelectionProbe(tool);rec.studioCleanViewProbe=await studioCleanViewProbe(tool);
   if(rec.probe.status==='tapped'&&captureProbe(tool))rec.probe.screenshot=await shot(path.join(out,`${slug(tool)}-390-control.jpg`));
   if(rec.compactProbe.status==='passed'&&captureProbe(tool))rec.compactProbe.screenshot=await compactEvidence(tool);
  }
@@ -405,7 +439,7 @@ const findings=records.flatMap(r=>r.sizes.flatMap(s=>s.frames.flatMap(f=>[
   ...(f.scrollW>f.width+1?[{tool:r.tool,width:s.w,frame:f.url,reason:'horizontal document overflow'}]:[]),
   ...(f.clipped||[]).map(target=>({tool:r.tool,width:s.w,frame:f.url,reason:'clipped interactive target',target})),
 ])));
-const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
+const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
 await fs.writeFile(path.join(out,'summary.json'),JSON.stringify(summary,null,2));
 console.log(JSON.stringify(summary));
 if(process.env.PW_AUDIT_STRICT==='1'&&(summary.routeFailures.length||summary.pageErrors.length||summary.probeFailures.length||summary.fixtureFailures.length||summary.findings.length))process.exitCode=1;

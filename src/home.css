@@ -828,3 +828,21 @@ button.pwRobot:active {
   .pwTiles button, .pip img, button { transition: none; }
   .pwTiles button:hover, .pwLessons button:hover, .designList button:hover, .pwRobot:hover img { transform: none; }
 }
+
+/* A clear, persistent phone control for the embedded Studio's clean canvas.
+   The shell's other commands remain visible; a second tap restores every tool. */
+.pwRight .pwControlToggle {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--pw-accent);
+}
+.pwControlToggle[aria-pressed="true"] { background: var(--pw-selection); }
+@media (max-width: 360px) {
+  .pwControlToggle span { display: none; }
+  .pwRight .pwControlToggle { padding: 0; }
+}

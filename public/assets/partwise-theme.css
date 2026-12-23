@@ -283,3 +283,24 @@ html[data-partwise-editor="studio"] .install-app-hint.install-app-hint-floating 
     transform-origin: top left;
   }
 }
+
+/* Clean view is controlled by the Partwise shell's persistent Show/Hide
+   button. This never unmounts the Studio or changes its document. The CSS
+   overrides the native measured toolbar height while the ribbon is hidden. */
+@media (max-width: 640px), (max-width: 900px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
+  html[data-partwise-editor="studio"][data-partwise-clean-view] {
+    --editor-toolbar-height: 0px !important;
+    --editor-footer-height: 0px !important;
+  }
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .layerling-editor .secondary-toolbar,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .layerling-editor .dashboard-legal.editor-legal,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .camera-controls,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .view-cube,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .shape-inspector,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .grid-settings {
+    display: none !important;
+  }
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .workplane-wrap {
+    inset: 0 !important;
+  }
+}
