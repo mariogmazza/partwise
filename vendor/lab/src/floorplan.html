@@ -34,6 +34,26 @@ header .b.fp-mobile-tools{display:none}
 }
 
 @media(max-width:800px){main{flex-direction:column}#left,#right{width:auto;max-height:28vh}#wrap{min-height:300px}}
+/* Compact touch screens need a real drawing area, even with both tool groups open.
+   Keep all header and drawing actions reachable in independently scrollable rows. */
+@media(max-width:640px),(max-height:500px) and (pointer:coarse){
+ body > header{flex:0 0 auto; min-width:0; max-height:min(26vh,150px); overflow:auto; gap:4px 8px; padding:6px 8px; box-sizing:border-box; touch-action:pan-y; overscroll-behavior:contain}
+ body > header > .g{min-width:0;max-width:100%}
+ body > header > .fp-mobile-tools{order:-1;margin-left:0;position:sticky;top:0;z-index:2;background:var(--bg2)}
+ body > #tb{flex:0 0 auto;min-width:0;max-height:min(25vh,148px);overflow:auto;gap:4px 8px;box-sizing:border-box;touch-action:pan-y;overscroll-behavior:contain}
+ body > #tb .tg,body > #tb .tgs{min-width:0;max-width:100%}
+ body > main{min-height:0;min-width:0;overflow:auto}
+ body > main > aside{min-width:0}
+ body > main #wrap{min-width:0;min-height:0}
+}
+@media(max-width:640px){
+ body > main #wrap{min-height:min(220px,33vh)}
+ body > main > #left,body > main > #right{max-height:min(18vh,120px) !important}
+}
+@media(min-width:641px) and (max-height:500px) and (pointer:coarse){
+ body > main > #left,body > main > #right{width:min(22vw,190px)}
+}
+
 </style></head><body>
 <header><b class="t">▦ BLUEPRINT FLOORPLANNER</b>
 <div class="g"><button class="b" id="m-tut">Tutorial</button><button class="b" id="m-sketch">1 · Basic Sketch</button><button class="b" id="m-design">2 · Design 2D</button><button class="b" id="m-space">3 · Real Space 3D</button></div><div class="g"><button class="b" id="m-arch">Be an Architect</button><button class="b" id="m-dsgn">Be a Designer</button><span id="earn">💰 $0</span></div>
