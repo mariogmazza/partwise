@@ -10,6 +10,22 @@
 
 Start here before changing the application. This document is for a developer or coding assistant taking over the project. The review branch contains the complete source changes, the responsive UI, regression harnesses, build and hosting scripts, and licenses. The handoff-only commit following the tested product commit does not change runtime code. The owner authorized the merge and main was fast-forwarded to the exact review commit on 2026-12-23. There were no conflicts or divergent commits. The review branch is retained for history. Start subsequent product work from current main on a new review branch; do not merge further changes without authorization. GitHub Pages automatically builds on main pushes; check the current workflow outcome before calling the public deployment verified.
 
+## Current follow-up: mobile Studio clean view (2026-12-23)
+
+- Active review branch: `sandbox/mobile-focus-controls-20261223` (based on main `153deee1376d7738f6251514d9ea826692851fe6`).
+- Tested product commit: `b37d145bf5488a8cb3791d3511d43bfc56189453`. Main stays on the previously merged, successfully built GitHub Pages release until the owner approves this new review.
+- User's real Android feedback: the top tool ribbon and left camera rail should be able to disappear while modeling. The phone/tablet shell now has a persistent **Hide / Show** button. Hide removes the embedded Studio ribbon, camera rail, view cube, inspector and footer, expanding the actual canvas. Show restores all controls and the same selection without remounting or changing the model. Desktop retains its existing focus mode. The regular shell Home, Tools, download, and Send to controls remain accessible.
+- Changed source: `src/home.jsx`, `src/home.css`, `public/assets/partwise-theme.css`, `scripts/audit-mobile-tools.mjs`. The shell's actual UI state controls a same-origin presentation attribute; no vendor editor source changed.
+- Verified: real synthetic Rounded Box placement, Solid/Hole, pin, settings and camera scrolling, hide/show, selection preservation; at 390×844 the available canvas increased from 312×314 to 390×788. While hidden, portrait 390×740 and 320×720, tablet 820×1180 and landscape 844×390 all had full-width unobstructed canvas and a visible Show control; desktop mode restored original controls and returning to mobile restored the hidden state. Five-size strict check: zero route, page error, or clipping findings. Root tests, seven workspace entry tests, and the integrated mobile lesson, CAD/sign transfer, three-piece split and offline Studio test passed. This is emulated touch verification; real Android/Safari behavior still requires owner's device pass.
+- Reproduce the focused test after building:
+
+```sh
+PW_TOOLS='3D modeling' PW_COLOR_SCHEME=dark PW_PROBE=1 PW_PROBE_FIRST=1 PW_STUDIO_SELECTION_TEST=1 PW_STUDIO_CLEAN_VIEW_TEST=1 PW_PROBE_SCREENSHOT='3D modeling' PW_AUDIT_STRICT=1 PW_SIZES='[[390,740],[320,720],[820,1180],[844,390],[1180,820]]' PW_AUDIT_OUT=studio-clean-view npm run test:mobile-tools
+```
+
+- Build provenance: root Vite compiled fresh on this branch; reused the unchanged previously verified vendor exports for the staged review. GitHub Pages run 51354995171 had already completed `npm ci`, `npm run build` and public deployment successfully on the merged main baseline. For new work, run a full branch build in CI or a suitable environment; do not equate a staged preview with fresh full vendor verification.
+- Next action: review the new behavior in the owner-private preview and on actual Android, then merge only on owner's authorization. The existing public site [Partwise](https://mariogmazza.github.io/partwise/) is the last merged main baseline. Do not change sharing permissions or clear browser-local designs for troubleshooting.
+
 ## 1. What the application is
 
 Partwise is a local-first browser-based 3D design, CAD and print/fabrication workspace. The main shell exposes 25 catalogue workspaces, including specialist helpers. Users should be able to discover the tools and complete normal workflows on a phone, tablet or desktop without assistance.
