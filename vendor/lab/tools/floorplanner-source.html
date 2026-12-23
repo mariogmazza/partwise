@@ -22,9 +22,36 @@ label{display:block;margin:8px 0 2px}input,select{background:#082647;color:var(-
 .card{max-width:760px;background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:18px}.card h2{margin:0 0 8px;color:var(--ac)}.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
 [hidden]{display:none!important}
 @media(max-width:800px){main{flex-direction:column}#left,#right{width:auto;max-height:28vh}#wrap{min-height:300px}}
+header .b.fp-mobile-tools{display:none}
+@media(max-width:640px),(max-height:500px) and (pointer:coarse){
+  header .b.fp-mobile-tools{display:inline-flex;min-height:40px;align-items:center;margin-left:auto}
+  body.fp-tools-compact #tb{display:none!important}
+}
+
+/* Compact touch screens need a real drawing area, even with both tool groups open.
+   Keep all header and drawing actions reachable in independently scrollable rows. */
+@media(max-width:640px),(max-height:500px) and (pointer:coarse){
+ body > header{flex:0 0 auto; min-width:0; max-height:min(26vh,150px); overflow:auto; gap:4px 8px; padding:6px 8px; box-sizing:border-box; touch-action:pan-y; overscroll-behavior:contain}
+ body > header > .g{min-width:0;max-width:100%}
+ body > header > .fp-mobile-tools{order:-1;margin-left:0;position:sticky;top:0;z-index:2;background:var(--bg2)}
+ body > #tb{flex:0 0 auto;min-width:0;max-height:min(25vh,148px);overflow:auto;gap:4px 8px;box-sizing:border-box;touch-action:pan-y;overscroll-behavior:contain}
+ body > #tb .tg,body > #tb .tgs{min-width:0;max-width:100%}
+ body > main{min-height:0;min-width:0;overflow:auto}
+ body > main > aside{min-width:0}
+ body > main #wrap{min-width:0;min-height:0}
+}
+@media(max-width:640px){
+ body > main #wrap{min-height:min(220px,33vh)}
+ body > main > #left,body > main > #right{max-height:min(18vh,120px) !important}
+}
+@media(min-width:641px) and (max-height:500px) and (pointer:coarse){
+ body > main > #left,body > main > #right{width:min(22vw,190px)}
+}
+
 </style></head><body>
 <header><b class="t">▦ BLUEPRINT FLOORPLANNER</b>
 <div class="g"><button class="b" id="m-tut">Tutorial</button><button class="b" id="m-sketch">1 · Basic Sketch</button><button class="b" id="m-design">2 · Design 2D</button><button class="b" id="m-space">3 · Real Space 3D</button></div><div class="g"><button class="b" id="m-arch">Be an Architect</button><button class="b" id="m-dsgn">Be a Designer</button><span id="earn">💰 $0</span></div>
+<button class="b fp-mobile-tools" id="fp-tools-toggle" type="button" aria-expanded="true" aria-controls="tb">Hide drawing tools</button>
 </header>
 <div id="tb">
 <div id="ts" class="tgs">
@@ -1552,4 +1579,5 @@ $('#opt').addEventListener('click',e=>{const b=e.target.closest('[data-sgb],[dat
 {const _l=list;list=function(){items.forEach(t=>{if(t.k==='sign'&&t.txt!=null&&t.pb!=null)t.p=t.pb+6*String(t.txt).trim().length});_l()}}
 
 </script>
+<script>(function(){const toggle=document.getElementById('fp-tools-toggle');if(!toggle)return;toggle.addEventListener('click',()=>{const compact=document.body.classList.toggle('fp-tools-compact');toggle.setAttribute('aria-expanded',String(!compact));toggle.textContent=compact?'Show drawing tools':'Hide drawing tools';requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));});})();</script>
 </body></html>
