@@ -415,9 +415,29 @@ async function shot(file){
    if(client)await Promise.race([client.detach().catch(()=>{}),sleep(1500)]);
  }
 }
+async function workshopFocusProbe(tool){
+ if(process.env.PW_WORKSHOP_FOCUS_TEST!=='1'||!['Guided shapes','Parametric CAD'].includes(tool))return null;
+ try{
+  await page.setViewportSize({width:844,height:390});await sleep(500);
+  const f=(await getFrames()).find(f=>f.url().includes('/workshop/'));if(!f)throw Error('Workshop frame missing');
+  const whole=f.locator('#simple-whole-plate').first(),viewport=f.locator('#viewport');
+  const before=await viewport.boundingBox();await whole.tap({timeout:5000});await sleep(400);
+  const after=await viewport.boundingBox(),pressed=await whole.getAttribute('aria-pressed');
+  if(captureProbe(tool))await shot(path.join(out,slug(tool)+'-landscape-focus.jpg'));
+  await whole.tap({timeout:5000});await sleep(400);
+  const restored=await viewport.boundingBox(),restoredPressed=await whole.getAttribute('aria-pressed');
+  await page.setViewportSize({width:390,height:740});await sleep(500);
+  const portraitRestored=await whole.evaluate(e=>e.parentElement.id!=='viewport');
+  await page.setViewportSize({width:844,height:390});await sleep(400);
+  const landscapeReapplied=await whole.evaluate(e=>e.parentElement.id==='viewport');
+  return {status:pressed==='true'&&restoredPressed==='false'&&after.width>=800&&after.height>=300&&after.height>before.height+100&&Math.abs(restored.height-before.height)<2&&portraitRestored&&landscapeReapplied?'passed':'failed',before,after,restored,pressed,restoredPressed,portraitRestored,landscapeReapplied};
+ }catch(e){return {status:'failed',error:e.message.slice(0,250)};}
+ finally{await page.setViewportSize({width:390,height:844}).catch(()=>{});}
+}
 async function interactionChecks(rec,tool){
  if(process.env.PW_SCROLL_PROBE==='1')rec.scrollProbe=await scrollProbe();
  if(process.env.PW_PROBE==='1'){
+  rec.workshopFocusProbe=await workshopFocusProbe(tool);
   if(tool==='3D modeling'&&process.env.PW_STUDIO_DELAY_TEST==='1'){
    const studio=(await getFrames()).find(f=>f.url().includes('/studio.html'));
    const floating=studio.locator('.install-app-hint-floating');
@@ -441,7 +461,7 @@ const findings=records.flatMap(r=>r.sizes.flatMap(s=>s.frames.flatMap(f=>[
   ...(f.scrollW>f.width+1?[{tool:r.tool,width:s.w,frame:f.url,reason:'horizontal document overflow'}]:[]),
   ...(f.clipped||[]).map(target=>({tool:r.tool,width:s.w,frame:f.url,reason:'clipped interactive target',target})),
 ])));
-const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
+const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe,r.workshopFocusProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
 await fs.writeFile(path.join(out,'summary.json'),JSON.stringify(summary,null,2));
 console.log(JSON.stringify(summary));
 if(process.env.PW_AUDIT_STRICT==='1'&&(summary.routeFailures.length||summary.pageErrors.length||summary.probeFailures.length||summary.fixtureFailures.length||summary.findings.length))process.exitCode=1;
