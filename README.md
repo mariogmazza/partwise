@@ -136,3 +136,7 @@ needed. These checks are browser-emulated responsiveness and navigation checks,
 not a certificate of physical touch-device behavior or the correctness of every
 CAD, fabrication, drawing, or game feature. The audit records any unavailable
 control rather than treating it as passed.
+
+### Development handoff
+
+See [HANDOFF.md](HANDOFF.md) for the tested review branch, build/deployment instructions, test commands, limits, and remaining work. Coding assistants should also read [AGENTS.md](AGENTS.md).

@@ -1,0 +1,114 @@
+# Partwise — development handoff
+
+**Last updated:** 2026-12-23 UTC  
+**Repository:** https://github.com/mariogmazza/partwise  
+**Working/review branch:** `sandbox/mobile-tool-audit-20261223`  
+**Last tested product commit:** `858b52e14533fb041619bcfaf548322ce8e741e6`  
+**Base main commit at handoff:** `62c539f0b5293526372e033bd85727b1f1357de2`
+
+Start here before changing the application. This document is for a developer or coding assistant taking over the project. The review branch contains the complete source changes, the responsive UI, regression harnesses, build and hosting scripts, and licenses. The handoff-only commit following the tested product commit does not change runtime code. Main has not been merged or modified; retain the review branch until the owner authorizes a merge.
+
+## 1. What the application is
+
+Partwise is a local-first browser-based 3D design, CAD and print/fabrication workspace. The main shell exposes 25 catalogue workspaces, including specialist helpers. Users should be able to discover the tools and complete normal workflows on a phone, tablet or desktop without assistance.
+
+- Root React/Vite shell: `src/home.jsx`, `src/home.css`, `src/app.jsx`, `src/style.css`
+- Catalogue and transfer: `src/toolLibrary.js`, `src/transfer.js`
+- Geometry/print prep: `src/engine.js`, `test.mjs`
+- Embedded Studio (modeling/sketch): `vendor/studio/apps/web/`
+- Embedded CAD workshop and specialists: `vendor/lab/src/`
+- Shared interface CSS: `public/assets/partwise-theme.css` (applied via `assemble.mjs`)
+- Build and source archive: `build.mjs`, `assemble.mjs`, `release.mjs`
+- Mobile test harness: `scripts/audit-mobile-tools.mjs`
+- Integrated browser workflow: `integration.mjs`
+- Hosting adaptation: `scripts/prepare-hosting.py`
+- Design rules: `docs/experience-guidelines.md`
+
+## 2. Delivered work and verification
+
+The three product commits on the review branch contain the following:
+
+| Commit | Change |
+| --- | --- |
+| `176c1892d289e15d67d90b178cae0d021886d7ba` | Mobile audit, consistent shell, responsive specialist panels, touch workflows, practice starters, fixes for print/CAD transfer and other workspace entry points. |
+| `3eae6c725f73cdbc27790d21c3f572dce53cb488` | CAM preview and playback no longer overlap; separate Preview and Cut settings, including narrow landscape; correct Play/Pause label. |
+| `858b52e14533fb041619bcfaf548322ce8e741e6` | Studio properties and camera controls dock away from the model on phone/tablet; minimized inspector frees drawing space; dimension pins remain in bounds; desktop layout unchanged. |
+
+Measured in a touch-enabled Chromium environment, not claimed to be physical device certification:
+
+- All 25 catalogue workspaces opened at **five sizes**, for 125 route/viewport combinations (320×720, 390×844, 820×1180, 844×390, 1180×820).
+- Root tests, entry-workspace tests, specialist unit tests (one transient timing assertion passed on isolated rerun), integrated mobile lesson, CAD/sign transfers, three-piece print split and offline Studio passed.
+- CAM follow-up: actual Preview/Cut settings switching, simulated Play/Pause and model toggle passed; zero mobile playback/canvas overlap. Five-size regression passed, including 390×740 with a 433px drawing area. No machine was connected.
+- Studio follow-up: placed a Rounded Box using touch, selected Hole/Solid, pinned a dimension, collapsed/reopened inspector, and swiped both settings and camera rails. Five-size regression passed, no page errors, clipped targets or inspector/camera overlap in touch layouts. Desktop retains the existing movable inspector.
+- Review site version 5 was published successfully, with the live theme CSS byte-for-byte matching the tested CSS. It is an owner-private preview; obtain the link or authorized access from the owner. Do not change sharing permissions without authorization.
+
+**Build provenance:** the staged integrated preview used the verified unchanged prebuilt Studio export, rebuilt workshop assets and updated shell/theme. A full clean Studio export was attempted earlier but did not complete its type-check under the constrained cloud environment. The Studio follow-up is a CSS integration change, not a modification of the vendor Studio source. Do not represent the staged build as proof that a fresh full vendor build succeeded.
+
+## 3. Run locally from source
+
+Use Node 24 and npm, Git, Python 3, and `zip` on Linux or WSL. The first source build compiles the bundled editors and may take significant time and memory. Use a writable npm cache if the default cache is restricted.
+
+```sh
+git clone https://github.com/mariogmazza/partwise.git
+cd partwise
+git switch sandbox/mobile-tool-audit-20261223
+git pull --ff-only
+npm ci
+npm test
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
+```
+
+Open http://127.0.0.1:4173/app.html. The browser must be a modern version supporting WebGL 2 and WebAssembly. Do not use a file:// URL. A published release zip may predate the review branch; build the branch to get its current source. To package a normal release, use `npm run release` after the build and verify archive checksums.
+
+## 4. Reproduce the tests
+
+After building, install the Playwright Chromium binary when it is not already available:
+
+```sh
+cd vendor/lab
+npx playwright install chromium
+cd ../..
+node --test scripts/mobile-tool-entry.test.mjs
+npm run test:browser
+PW_PROBE=1 PW_AUDIT_STRICT=1 npm run test:mobile-tools
+```
+
+Set `CHROMIUM_PATH` to an installed compatible Chromium executable if necessary. The audit writes screenshots, `report.json`, and `summary.json` to `mobile-audit-results/` or the directory named by `PW_AUDIT_OUT`. A full audit can take several minutes. It exercises representative safe local controls, not every operation of every tool.
+
+Focused CAM and Studio checks:
+
+```sh
+PW_TOOLS='CAM studio' PW_COLOR_SCHEME=dark PW_PROBE=1 PW_PROBE_FIRST=1 PW_PROBE_SCREENSHOT='CAM studio' PW_AUDIT_STRICT=1 PW_SIZES='[[390,740],[320,720],[820,1180],[844,390],[1180,820]]' PW_AUDIT_OUT=cam-regression npm run test:mobile-tools
+
+PW_TOOLS='3D modeling' PW_COLOR_SCHEME=dark PW_PROBE=1 PW_PROBE_FIRST=1 PW_STUDIO_SELECTION_TEST=1 PW_PROBE_SCREENSHOT='3D modeling' PW_AUDIT_STRICT=1 PW_SIZES='[[390,740],[320,720],[820,1180],[844,390],[1180,820]]' PW_AUDIT_OUT=studio-regression npm run test:mobile-tools
+```
+
+Inspect the actual screenshots plus JSON findings. A skipped/unavailable control, route error, failed action or clipping finding must not be silently recategorized as a pass.
+
+## 5. Deployment and data safety
+
+- Build `dist/` from the intended branch and verify the source archive contains the matching source changes. The `build.mjs` service-worker cache key must change when deployed assets change.
+- Standard static hosting: publish the entire `dist/` directory to an HTTPS host; preserve directory structure and PWA/service-worker assets.
+- For the owner's private Sites preview, stage using the existing hosting helper:
+
+  ```sh
+  python3 scripts/prepare-hosting.py --source dist --output hosted-dist --source-url https://github.com/mariogmazza/partwise/tree/sandbox/mobile-tool-audit-20261223
+  ```
+
+  Use an empty output directory and the authorized hosting workflow; preserve the site's access policy, verify the deployed version, and only replace the existing build after validation. Do not unpublish or widen access as a troubleshooting shortcut. Retain rollback to the previous confirmed version.
+- Keep customer files, credentials, API keys, cookies, personal screenshots, access tokens, and local browser designs out of Git. Track all relevant source, fixtures that are safe to distribute, tests, assets/licenses, and documentation. Generated build output and dependencies are reproducible artifacts, not source files; use the release packaging workflow rather than committing node_modules or duplicate large binaries to the source branch.
+- Designs are browser-local. Export/back up important designs before clearing data, and do not clear user storage just to refresh. An Android in-app link-opening failure was observed even while the authenticated demo server returned HTTP 200; opening via normal Chrome recovered access. Keep private-site sign-in and PWA update behavior in mind.
+- CAD/CAM simulation is not proof that a machine output is safe or production-ready. Do not connect or send commands to physical equipment during automated testing.
+
+## 6. What remains / next steps
+
+1. Perform a real device pass on the owner's Android phone, iPhone/iPad Safari, and tablet landscape; test multiple selections, inspector scrolling, camera popovers, numeric edits with the on-screen keyboard, and menus under dynamic browser bars and larger font settings. The owner identified real-phone problems after the initial emulated audit; use that feedback as stronger evidence where it conflicts.
+2. Run a clean build of both vendor editors on a sufficiently provisioned machine and verify the exact release archive. If it fails, record the real error and resolve before claiming a fully reproducible release.
+3. Extend the feature-level checks beyond routing and selected controls: real local file import/export fixtures, geometry edge cases, offline updates and recovery, specialist operations (including CAD/CAM), cross-browser behavior, and performance on lower-memory phones. Never automate physical equipment.
+4. Improve only demonstrated or high-value usability issues. Maintain the existing theme and working workflows; do not redesign for its own sake. Recreate the bug using the user's screenshot and relevant state, test a focused fix in both orientations, and provide actual before/after screenshots. Red = rejected, green = verified, amber = pending or unverified. Do not assert exhaustive correctness.
+5. Keep the review branch intact; no merge to main until requested. When authorized to merge, inspect the current diff, run the required checks on the exact commit, resolve conflicts, and verify CI and deployment. This handoff is not a release-signoff.
+
+## 7. Update this handoff at the end of each work session
+
+Record the branch and exact product commit, what changed, tested commands with actual results, any failures and limitations, last deploy/version and access requirements, and the next actionable items. Commit the source and handoff together with any reusable safe test fixtures or documentation, verify the remote ref, then report the verified result. An unfinished item must stay explicitly open, not disappear into a chat history.
