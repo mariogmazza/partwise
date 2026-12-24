@@ -1,0 +1,306 @@
+/* Partwise UI identity. Inter is SIL OFL; its bundled license is adjacent.
+   These are interface colours, not object/material colours. Keep native dark,
+   high-contrast, and alternative Studio palettes available. */
+@font-face {
+  font-family: Inter;
+  src: url("./partwise-inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --pw-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pw-accent: #245fef;
+  --pw-accent-hover: #174fd2;
+  --pw-selection: #eaf1ff;
+  --pw-ink: #172339;
+  --pw-muted: #526481;
+  --pw-surface: #f7f9fc;
+  --pw-panel: #ffffff;
+  --pw-line: #e3e8f0;
+  --pw-focus: #80b2ff;
+  --pw-radius: 10px;
+  --pw-motion: 150ms;
+  --pw-ease: cubic-bezier(.2,.75,.25,1);
+}
+html[data-partwise-editor="studio"] { --font-ui: var(--pw-font); }
+html[data-partwise-editor="studio"]:not([data-theme="dark"]):not([data-palette]) {
+  --background: var(--pw-surface);
+  --foreground: var(--pw-ink);
+  --subbar: #f0f4fa;
+  --panel: var(--pw-panel);
+  --tile: #f4f7fc;
+  --tile-hover: #fff;
+  --border: var(--pw-line);
+  --border-strong: #d1daea;
+  --muted: #d0d9e8;
+  --muted-strong: var(--pw-muted);
+  --primary: var(--pw-accent);
+  --active-tab: var(--pw-accent-hover);
+  --shadow: 0 2px 6px rgba(23,35,57,.12);
+  --toolbar-bg: #f7f9fc;
+  --toolbar-edge: var(--pw-line);
+  --toolbar-icon: var(--pw-ink);
+  --toolbar-icon-disabled: #dfe5ed;
+  --toolbar-hover-ring: #b9c9ee;
+  --group-neutral: var(--pw-muted);
+}
+html[data-partwise-editor="workshop"] { --f-ui: var(--pw-font); }
+html[data-partwise-editor="workshop"]:not([data-ui="dark"]):not([data-ui="contrast"]) {
+  --paper: var(--pw-surface);
+  --panel: var(--pw-panel);
+  --panel-2: #f4f7fc;
+  --ink: var(--pw-ink);
+  --ink-2: var(--pw-muted);
+  --line: #d8e0ed;
+  --line-2: var(--pw-line);
+  --accent: var(--pw-accent);
+  --accent-2: var(--pw-accent-hover);
+  --accent-soft: var(--pw-selection);
+  --focus: var(--pw-accent);
+}
+
+/* The combined Partwise shell already has an Install app action and guide.
+   Its embedded Studio must not cover the drawing with a second, delayed
+   install prompt (particularly on a narrow or landscape touchscreen). */
+html[data-partwise-editor="studio"] .install-app-hint.install-app-hint-floating {
+  display: none;
+}
+
+/* Phone selection: reserve a real drawing region and a separate, scrollable
+   inspector dock. The native collapse button still returns space to the model.
+   Do not change the desktop's movable panels or shape-editing state. */
+@media (max-width: 640px), (max-width: 900px) and (pointer: coarse) and (orientation: portrait) {
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) {
+    --pw-inspector-height: min(44cqh, 250px);
+    --pw-view-rail: 78px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector.minimized) {
+    --pw-inspector-height: 46px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .workplane-wrap {
+    left: var(--pw-view-rail);
+    bottom: var(--pw-inspector-height);
+  }
+  html[data-partwise-editor="studio"] .workplane-stage > .shape-inspector {
+    position: absolute !important;
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: var(--pw-inspector-height) !important;
+    max-height: var(--pw-inspector-height) !important;
+    box-sizing: border-box;
+    zoom: 1 !important;
+    border-radius: 12px 12px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-padding-bottom: 8px;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage > .shape-inspector > * {
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage > .shape-inspector > .shape-inspector-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    height: 46px;
+    min-height: 46px;
+    padding: 2px 8px;
+    gap: 4px;
+    background: var(--panel);
+    cursor: default;
+    touch-action: pan-y;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .shape-inspector-header .inspector-name {
+    margin-right: 0;
+    min-width: 0;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .shape-inspector-header .inspector-name strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-left: 3px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .shape-inspector-header .inspector-header-icon,
+  html[data-partwise-editor="studio"] .workplane-stage .shape-inspector-header .inspector-rename-button {
+    width: 40px;
+    min-width: 36px;
+    height: 40px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .shape-state-card {
+    gap: 6px 12px;
+    margin: 6px 8px;
+    padding: 8px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .shape-state-card button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    gap: 6px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .shape-state-card .large-solid-swatch,
+  html[data-partwise-editor="studio"] .workplane-stage .shape-state-card .large-hole-swatch {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-width: 3px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .shape-state-card .check-property {
+    margin-top: 0;
+    min-height: 32px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage .inspector-snap-dock {
+    position: static;
+    padding: 8px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .grid-settings {
+    bottom: calc(var(--pw-inspector-height) + 6px);
+    right: 6px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .view-cube {
+    top: 4px !important;
+    left: 2px !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: scale(.82);
+    transform-origin: top left;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .camera-controls:not(.measure-bar) {
+    top: 76px !important;
+    left: 4px !important;
+    right: auto !important;
+    bottom: auto !important;
+    max-width: 70px;
+    max-height: max(44px, calc(100cqh - var(--pw-inspector-height) - 80px));
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    transform: none;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .camera-controls:not(.measure-bar) > .camera-group {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .camera-controls:not(.measure-bar) > .camera-controls-handle {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--panel);
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .camera-controls:not(.measure-bar) .camera-controls-toggle {
+    min-height: 40px;
+  }
+}
+
+/* Keep projected dimension values and their pin controls inside the actual
+   smaller mobile canvas, rather than losing the pins at the right edge. */
+@media (max-width: 640px), (max-width: 900px) and (pointer: coarse) and (orientation: portrait) {
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) .transform-overlay .dimension-label {
+    left: clamp(30px, var(--overlay-x, 0px), calc(100% - 58px));
+    top: clamp(15px, var(--overlay-y, 0px), calc(100% - 15px));
+    transform: translate(-50%, -50%);
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) .transform-overlay .dimension-pin {
+    left: clamp(66px, calc(var(--overlay-x, 0px) + var(--pin-shift, 36px)), calc(100% - 15px));
+    top: clamp(15px, var(--overlay-y, 0px), calc(100% - 15px));
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+  }
+}
+/* Short, wide touchscreens use a side dock so a bottom sheet cannot consume
+   the shallow drawing viewport. */
+@media (min-width: 641px) and (max-height: 500px) and (pointer: coarse) {
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) {
+    --pw-inspector-width: min(38%, 320px);
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .workplane-wrap {
+    left: 78px;
+    right: var(--pw-inspector-width);
+  }
+  html[data-partwise-editor="studio"] .workplane-stage > .shape-inspector {
+    inset: 0 0 0 auto !important;
+    width: var(--pw-inspector-width) !important;
+    height: 100%;
+    max-height: 100%;
+    min-width: 0;
+    zoom: 1 !important;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage > .shape-inspector > * { flex-shrink: 0; }
+  html[data-partwise-editor="studio"] .workplane-stage > .shape-inspector .shape-inspector-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--panel);
+    min-height: 40px;
+    padding: 3px 6px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage > .shape-inspector .inspector-snap-dock {
+    position: static;
+    padding: 8px;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .camera-controls:not(.measure-bar) {
+    top: 76px !important;
+    left: 4px !important;
+    right: auto !important;
+    bottom: auto !important;
+    max-height: max(44px, calc(100cqh - 80px));
+    max-width: 70px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    transform: none;
+    touch-action: pan-y;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .camera-controls:not(.measure-bar) > .camera-group {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  html[data-partwise-editor="studio"] .workplane-stage:has(> .shape-inspector) > .view-cube {
+    top: 4px !important;
+    left: 2px !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: scale(.82);
+    transform-origin: top left;
+  }
+}
+
+/* Clean view is controlled by the Partwise shell's persistent Show/Hide
+   button. This never unmounts the Studio or changes its document. The CSS
+   overrides the native measured toolbar height while the ribbon is hidden. */
+@media (max-width: 640px), (max-width: 900px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
+  html[data-partwise-editor="studio"][data-partwise-clean-view] {
+    --editor-toolbar-height: 0px !important;
+    --editor-footer-height: 0px !important;
+  }
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .layerling-editor .secondary-toolbar,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .layerling-editor .dashboard-legal.editor-legal,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .camera-controls,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .view-cube,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .shape-inspector,
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .grid-settings {
+    display: none !important;
+  }
+  html[data-partwise-editor="studio"][data-partwise-clean-view] .workplane-stage > .workplane-wrap {
+    inset: 0 !important;
+  }
+}
