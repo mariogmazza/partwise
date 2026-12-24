@@ -427,17 +427,19 @@ export function initProjects(app) {
   // ---------------------------------------------------------------- designs modal
   async function openModal() {
     const opener = document.activeElement; // focus goes back here when the dialog closes
-    const back = el("div", { class: "modal-back", onclick: (e) => { if (e.target === back) close(); } });
+    const back = el("div", { class: "modal-back designs-back", onclick: (e) => { if (e.target === back) close(); } });
     const grid = el("div", { class: "projgrid" }, el("div", { class: "empty" }, "Loading…"));
-    const where = (remoteOk ? "Designs are saved to your account and in this browser." : "Designs are saved in this browser. Export a project file to keep a copy elsewhere, or back up every design into one file below.") + " Each design opens in the mode you last used it in; switch any time with the Beginner / Advanced buttons.";
-    const modal = el("div", { class: "modal", role: "dialog", "aria-label": "Your designs" },
-      el("header", {}, el("h2", {}, "Your designs"), el("button", { class: "btn", id: "btn-sample", title: "Open an example design to explore (a copy you can change)", onclick: () => { close(); createNew(app.mode === "advanced" ? sampleAdvanced() : sampleBeginner()); } }, "Open a sample"), el("button", { class: "btn", id: "btn-tut-from-designs", title: "Step-by-step projects", onclick: () => { close(); app.tutorials && app.tutorials.open(); } }, "Tutorials"), el("button", { class: "btn", id: "btn-autosaves", title: "Copies kept while you work, for getting back lost changes", onclick: () => { close(); rec.openHistory(); } }, "Autosaves…"), el("button", { class: "xbtn", "aria-label": "Close", html: ICON.close, onclick: () => close() })),
+    const where = (remoteOk ? "Designs are saved to your account and this browser." : "Designs are saved in this browser. Export a project or use Backup & restore to keep a copy.") + " Each design reopens in its last workspace mode.";
+    const backups = el("details", { class: "designs-backups", open: !matchMedia("(max-width: 640px), (max-height: 500px)").matches }, el("summary", {}, "Backup & restore"));
+    const modal = el("div", { class: "modal designs-modal", role: "dialog", "aria-label": "Your designs" },
+      el("header", {}, el("h2", {}, "Your designs"), el("div", { class: "designs-actions" }, el("button", { class: "btn", id: "btn-sample", title: "Open an example design to explore (a copy you can change)", onclick: () => { close(); createNew(app.mode === "advanced" ? sampleAdvanced() : sampleBeginner()); } }, "Open a sample"), el("button", { class: "btn", id: "btn-tut-from-designs", title: "Step-by-step projects", onclick: () => { close(); app.tutorials && app.tutorials.open(); } }, "Tutorials"), el("button", { class: "btn", id: "btn-autosaves", title: "Copies kept while you work, for getting back lost changes", onclick: () => { close(); rec.openHistory(); } }, "Autosaves…")), el("button", { class: "xbtn", "aria-label": "Close", html: ICON.close, onclick: () => close() })),
       el("div", { class: "mbody" }, el("p", { class: "hint", style: { margin: "0 0 12px", color: "var(--ink-3)" } }, where),
-        el("div", { class: "backup-row" }, // backup
+        backups, grid));
+    backups.append(el("div", { class: "backup-row" }, // backup
           canShareBackup() ? el("button", { class: "btn", id: "btn-backup-share", title: "Share a backup of every design", onclick: () => backupAll(true) }, "Back up") : null,
           el("button", { class: "btn", id: "btn-backup", title: "Save every design in this browser into one file", onclick: () => backupAll() }, "Back up all designs…"),
           el("button", { class: "btn", id: "btn-restore", title: "Add the designs from a backup file; nothing here is deleted or overwritten", onclick: () => pick.click() }, "Restore from backup…"),
-          el("button", { class: "btn", id: "btn-restore-folder", title: "Add the designs from the project files in a folder; nothing here is deleted or overwritten", onclick: () => folderPick.click() }, "Restore from a folder…")), grid));
+          el("button", { class: "btn", id: "btn-restore-folder", title: "Add the designs from the project files in a folder; nothing here is deleted or overwritten", onclick: () => folderPick.click() }, "Restore from a folder…")));
     back.append(modal);
     document.body.append(back);
     const close = () => { back.remove(); try { if (opener && opener !== document.body && opener.isConnected) opener.focus(); } catch (e) {} };
@@ -445,8 +447,8 @@ export function initProjects(app) {
     modal.querySelector(".xbtn").focus(); // focus inside so Escape closes it, as in About and Shortcuts
     remote.tabs(modal.querySelector(".mbody"), close); // remote
     await saveNow();
-    const fr = await mirror.row(); if (fr) grid.before(fr); // copies in a folder
-    const nr = app.backupNudge && app.backupNudge.row(); if (nr) grid.before(nr); // backup reminder
+    const fr = await mirror.row(); if (fr) backups.append(fr); // copies in a folder
+    const nr = app.backupNudge && app.backupNudge.row(); if (nr) backups.append(nr); // backup reminder
     const list = await listAll();
     grid.innerHTML = "";
     grid.append(el("div", { class: "newcards" },

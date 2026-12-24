@@ -552,9 +552,75 @@ async function fileMenuProbe(tool){
  }catch(e){return {status:'failed',error:e.message.slice(0,600),...detail};}
  finally{await page.setViewportSize({width:390,height:844}).catch(()=>{});}
 }
+// The owner's mobile screenshot showed a modal wider than its entire viewport.
+async function designsProbe(tool){
+ if(process.env.PW_DESIGNS_TEST!=='1'||!['Architecture','Sculpting','Guided shapes','Parametric CAD'].includes(tool))return null;
+ const detail={viewports:[]};
+ try{
+  await page.setViewportSize({width:390,height:740});await sleep(300);
+  const host=(await getFrames()).find(f=>f.url().includes('/workshop/'));
+  if(!host)throw Error('Workshop frame unavailable');
+  const trigger=host.locator('#btn-projects'),dlg=host.getByRole('dialog',{name:'Your designs'}),close=dlg.getByRole('button',{name:'Close',exact:true});
+  await tapAndWait(trigger,dlg);await dlg.locator('.newcards').waitFor({state:'visible',timeout:20000});await sleep(250);
+  const snapshot=()=>dlg.evaluate(e=>{
+    const rect=n=>{const r=n.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+    const m=rect(e),b=e.querySelector('.mbody'),c=e.querySelector('.xbtn'),g=e.querySelector('.projgrid');
+    const visible=n=>!!n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden';
+    const controls=[...e.querySelectorAll('button,summary')].filter(visible).map(n=>({label:n.getAttribute('aria-label')||n.textContent.trim(),...rect(n)}));
+    return {m,close:rect(c),body:rect(b),bodyScrollWidth:b.scrollWidth,bodyClientWidth:b.clientWidth,bodyScrollHeight:b.scrollHeight,bodyClientHeight:b.clientHeight,grid:rect(g),viewport:{w:innerWidth,h:innerHeight},cards:g.querySelectorAll('.pcard').length,overwide:controls.filter(r=>r.left<m.left-1||r.right>m.right+1).map(r=>r.label)};
+  });
+  if(captureProbe(tool)){await sleep(2700);await shot(path.join(out,slug(tool)+'-designs-open.jpg'));}
+  const first=await snapshot();detail.initial=first;
+  if(process.env.PW_DESIGNS_BASELINE==='1')return {status:'observed',...detail};
+  const fits=r=>r.m.left>=0&&r.m.top>=0&&r.m.right<=r.viewport.w+1&&r.m.bottom<=r.viewport.h+1&&r.close.right<=r.viewport.w&&r.close.top>=0&&r.close.bottom<=r.viewport.h&&r.bodyScrollWidth<=r.bodyClientWidth+1&&r.overwide.length===0;
+  for(const [w,h] of [[390,740],[320,720],[844,390],[820,1180],[1180,820],[390,740]]){
+   await page.setViewportSize({width:w,height:h});await sleep(350);
+   const r=await snapshot();detail.viewports.push({w,h,...r});if(!fits(r))throw Error('Design dialog clipped at '+w+': '+JSON.stringify(r));
+   if(!await close.isVisible())throw Error('Close button unavailable at '+w);
+  }
+  const backup=dlg.locator('.designs-backups'),summary=backup.locator('summary');
+  if(await summary.isVisible()){
+   if(await backup.evaluate(n=>!n.open))await tapReachable(summary);
+   await dlg.locator('#btn-backup').waitFor({state:'visible'});
+   const open=await snapshot();detail.backup=open;if(!fits(open))throw Error('Backup controls clipped');
+   if(captureProbe(tool))await shot(path.join(out,slug(tool)+'-designs-backup.jpg'));
+   await tapReachable(summary);
+  }
+  // Scroll the long list while keeping the close button visible and preserve the
+  // real local design. Do not delete, restore or connect a remote server.
+  const body=dlg.locator('.mbody');detail.scroll=await body.evaluate(e=>{e.scrollTop=e.scrollHeight;return {position:e.scrollTop,remaining:e.scrollHeight-e.clientHeight-e.scrollTop};});
+  if(detail.scroll.remaining>2)throw Error('Design list cannot scroll to its end');
+  await tapReachable(close);await dlg.waitFor({state:'hidden'});
+  await tapAndWait(trigger,dlg);await dlg.locator('.newcards').waitFor({state:'visible',timeout:20000});
+  detail.reopened=(await snapshot()).cards===first.cards;
+  if(tool==='Architecture'){
+   // Practice designs live in a fresh disposable browser context. Verify the
+   // "Keep" path of the confirmation, then actually open the same record.
+   const before=await host.evaluate(()=>({id:window.__store?.doc?.id,mode:window.__store?.doc?.mode}));
+   if(before.mode!=='arch')throw Error('Architecture design was not saved in Architect mode');
+   const current=dlg.locator('.pcard.current');
+   await current.waitFor({state:'visible'});
+   await tapReachable(current.getByRole('button',{name:'Delete',exact:true}));
+   await current.locator('.confirm-row').waitFor({state:'visible'});
+   await tapReachable(current.getByRole('button',{name:'Keep',exact:true}));
+   await current.locator('.acts').waitFor({state:'visible'});
+   await tapReachable(current.getByRole('button',{name:'Open',exact:true}));
+   await dlg.waitFor({state:'hidden'});
+   await host.waitForFunction(d=>window.__store?.doc?.id===d.id&&window.__app?.mode===d.mode,before);
+   detail.sameDesignOpened=true;
+   await tapAndWait(trigger,dlg);await dlg.locator('.newcards').waitFor({state:'visible'});
+  }
+  await close.press('Escape');await dlg.waitFor({state:'hidden'});detail.closed=true;
+  if(!detail.reopened)throw Error('Saved design list changed unexpectedly');
+  const mode=await host.evaluate(()=>({visible:window.__app?.mode,saved:window.__store?.doc?.mode}));detail.mode=mode;if(mode.visible!==mode.saved)throw Error('The visible mode is not persisted with this project');
+  return {status:'passed',...detail};
+ }catch(e){try{await shot(path.join(out,slug(tool)+'-designs-failure.jpg'));}catch{}return {status:'failed',error:e.message.slice(0,1200),...detail};}
+ finally{await page.setViewportSize({width:390,height:844}).catch(()=>{});}
+}
 async function interactionChecks(rec,tool){
  if(process.env.PW_SCROLL_PROBE==='1')rec.scrollProbe=await scrollProbe();
  if(process.env.PW_PROBE==='1'){
+  rec.designsProbe=await designsProbe(tool);
   rec.fileMenuProbe=await fileMenuProbe(tool);
   rec.workshopFocusProbe=await workshopFocusProbe(tool);
   rec.referenceFocusProbe=await referenceFocusProbe(tool);
@@ -582,7 +648,7 @@ const findings=records.flatMap(r=>r.sizes.flatMap(s=>s.frames.flatMap(f=>[
   ...(f.scrollW>f.width+1?[{tool:r.tool,width:s.w,frame:f.url,reason:'horizontal document overflow'}]:[]),
   ...(f.clipped||[]).map(target=>({tool:r.tool,width:s.w,frame:f.url,reason:'clipped interactive target',target})),
 ])));
-const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe,r.workshopFocusProbe,r.referenceFocusProbe,r.fileMenuProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
+const summary={requested:selected.length,opened:records.filter(r=>r.status==='opened').length,routeFailures:records.filter(r=>r.status!=='opened').map(r=>({tool:r.tool,error:r.error})),pageErrors:records.flatMap(r=>r.errors.map(error=>({tool:r.tool,error}))),probeFailures:records.flatMap(r=>[r.probe,r.compactProbe,r.strokeProbe,r.sculptProbe,r.gameProbe,r.floorProbe,r.signProbe,r.studioInstallProbe,r.camMobileProbe,r.studioSelectionProbe,r.studioCleanViewProbe,r.workshopFocusProbe,r.referenceFocusProbe,r.fileMenuProbe,r.designsProbe].filter(p=>p?.status==='failed').map(p=>({tool:r.tool,...p}))),fixtureFailures:records.filter(r=>r.fixture&&r.fixture.status!=='loaded').map(r=>({tool:r.tool,...r.fixture})),scrollFindings:records.filter(r=>r.scrollProbe&&['not scrolled','failed'].includes(r.scrollProbe.status)).map(r=>({tool:r.tool,...r.scrollProbe})),probeUnavailable:records.filter(r=>r.probe?.status==='unavailable in initial state').map(r=>({tool:r.tool,...r.probe})),findings};
 await fs.writeFile(path.join(out,'summary.json'),JSON.stringify(summary,null,2));
 console.log(JSON.stringify(summary));
 if(process.env.PW_AUDIT_STRICT==='1'&&(summary.routeFailures.length||summary.pageErrors.length||summary.probeFailures.length||summary.fixtureFailures.length||summary.findings.length))process.exitCode=1;

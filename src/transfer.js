@@ -109,7 +109,10 @@ export async function activateLab(win, tool) {
       await win.JS3D.ready();
       win.JS3D.fit();
     }
-    await app.setMode(tool);
+    // Use the same persisted mode switch as the editor toolbar. A direct
+    // setMode only redraws the UI and made Architecture/Chisel projects
+    // re-open as Advanced, despite being created from those workspaces.
+    await app.switchMode(tool);
     return;
   }
   if (tool === "projects") {

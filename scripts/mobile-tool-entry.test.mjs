@@ -16,7 +16,7 @@ try {
     });
   }
  await test('sculpting: use a practice sphere only for an empty design',async()=>{
-   const sequence=[];const win={__app:{setMode:async(tool)=>sequence.push(tool)},JS3D:{list:()=>[],add:(kind,opts)=>sequence.push([kind,opts]),ready:async()=>sequence.push('ready'),fit:()=>sequence.push('fit')}};
+   const sequence=[];const win={__app:{switchMode:async(tool)=>sequence.push(tool)},JS3D:{list:()=>[],add:(kind,opts)=>sequence.push([kind,opts]),ready:async()=>sequence.push('ready'),fit:()=>sequence.push('fit')}};
    await activateLab(win,'chisel');assert.deepEqual(sequence,[['sphere',{name:'Practice sphere'}],'ready','fit','chisel']);
    sequence.length=0;win.JS3D.list=()=>[{name:'Existing model'}];win.JS3D.add=()=>{throw Error('must not add geometry')};
    await activateLab(win,'chisel');assert.deepEqual(sequence,['chisel']);

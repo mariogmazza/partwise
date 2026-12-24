@@ -1151,6 +1151,60 @@ body.ls-on .toasts { position: fixed; z-index: 175 !important; } /* notes about 
 .modal header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line-2); }
 .modal header h2 { margin: 0; flex: 1; font: 600 20px/1 var(--f-label); letter-spacing: .06em; text-transform: uppercase; }
 .modal .mbody { padding: 14px 18px 18px; overflow: auto; }
+/* Your Designs: keep the dialog's grid track inside the actual viewport.
+   Its old auto track could grow to the header's intrinsic minimum width,
+   hiding Close and project actions off-screen on phones. */
+.designs-back { grid-template: minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box; }
+.modal.designs-modal { box-sizing: border-box; min-width: 0; min-height: 0; max-width: 100%; max-height: min(640px, 100%); overflow: hidden; }
+.designs-modal > header { flex: 0 0 auto; min-width: 0; }
+.designs-modal > header h2 { min-width: 0; }
+.designs-modal .designs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.designs-modal .designs-actions .btn, .designs-modal .backup-row .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.designs-modal > header .xbtn { flex: 0 0 auto; }
+.designs-modal .mbody { flex: 1 1 auto; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.designs-modal .designs-backups { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; min-width: 0; }
+.designs-modal .designs-backups > summary { cursor: pointer; padding: 10px 4px; font-weight: 600; color: var(--ink); }
+.designs-modal .designs-backups[open] > summary { margin-bottom: 5px; }
+.designs-modal .designs-backups .backup-row { min-width: 0; align-items: center; }
+.designs-modal .designs-backups .backup-row > span { min-width: 0; overflow-wrap: anywhere; }
+.designs-modal .projgrid { grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); min-width: 0; }
+.designs-modal :is(.pcard, .newcards, .newcard) { min-width: 0; }
+.designs-modal .pcard .acts, .designs-modal .confirm-row { flex-wrap: wrap; }
+.designs-modal .pcard .acts button { flex: 1 1 auto; min-width: 0; }
+.designs-modal .dtabs { flex-wrap: wrap; }
+.designs-modal .remote-form, .designs-modal .remote-form input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 640px) {
+  .designs-back { padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+  .modal.designs-modal { max-height: 100%; }
+  .designs-modal > header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "title close" "actions actions"; padding: 8px 12px 10px; gap: 6px 8px; }
+  .designs-modal > header h2 { grid-area: title; }
+  .designs-modal > header .xbtn { grid-area: close; width: 44px; height: 44px; justify-self: end; }
+  .designs-modal .designs-actions { grid-area: actions; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .designs-modal .designs-actions .btn { min-height: 44px; padding: 6px 4px; line-height: 1.2; }
+  .designs-modal .mbody { padding: 12px; }
+  .designs-modal .projgrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .designs-modal .newcards { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 0; }
+  .designs-modal .newcard { min-height: 84px; padding: 8px 5px; }
+  .designs-modal .newcard b { font-size: 13px; letter-spacing: .03em; }
+  /* Compact, full-width saved-design cards: the title and mode are visible
+     alongside the thumbnail and 3 real touch actions remain reachable. */
+  .designs-modal .pcard { display: grid; grid-template-columns: minmax(80px, 34%) minmax(0, 1fr); grid-template-areas: "thumb meta" "acts acts"; align-items: stretch; }
+  .designs-modal .pcard .thumb { grid-area: thumb; width: 100%; min-height: 88px; aspect-ratio: 5/4; border-bottom: 0; border-right: 1px solid var(--line-2); }
+  .designs-modal .pcard .meta { grid-area: meta; justify-content: center; }
+  .designs-modal .pcard :is(.acts, .confirm-row) { grid-area: acts; border-top: 1px solid var(--line-2); padding: 3px 6px; }
+  .designs-modal .pcard .acts button { font-size: 13px; }
+
+  .designs-modal .backup-row .btn { flex: 1 1 132px; }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  .designs-back { padding: 8px; }
+  .modal.designs-modal { max-height: 100%; }
+}
+@media (pointer: coarse) {
+  .designs-modal .designs-backups > summary { min-height: 44px; box-sizing: border-box; }
+  .designs-modal .backup-row .btn, .designs-modal .pcard .acts button { min-height: 44px; }
+  .designs-modal > header .xbtn { width: 44px; height: 44px; }
+}
 .modal.chisel-intro { width: min(520px, 100%); }
 .chisel-intro .ci-icon { display: grid; color: var(--amber); }
 :root[data-ui="contrast"] .chisel-intro .ci-icon { color: var(--accent); }
