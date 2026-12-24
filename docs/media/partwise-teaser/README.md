@@ -1,0 +1,4 @@
+# Original Partwise motion concept
+The approved 13.5-second portrait film was authored from scratch in Givemotion 0.1.9, with deterministic vector/canvas geometry and an original synthesized instrumental soundtrack. This is a concept animation, not a recording of the actual editor or a real slicer result.
+`Partwise-Original-Motion-Source.zip` contains the original HTML, WAV, brief and re-render instructions. Unzip in a writable project and follow README.md inside. The optimized web derivative is 720x1280 H.264/AAC with fast-start MP4; the high-resolution source can be rendered at 1080x1920, 30 FPS.
+The landing page uses a static WebP poster, no autoplay, no third-party calls, a prominent Play button, native playback controls, and a text description. The video is excluded from the PWA install cache so opening the editor does not download the video.

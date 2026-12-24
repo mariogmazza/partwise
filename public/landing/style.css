@@ -1169,3 +1169,146 @@ footer nav {
     transition: none !important;
   }
 }
+
+/* The hero's rotated decorative grid can otherwise widen narrow mobile viewports. */
+.hero { overflow-x: clip; }
+/* The original portrait film is on-demand, not autoplayed or loaded by the editor. */
+.hero-film-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.film-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  grid-template-areas: "copy player" "actions player";
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  column-gap: clamp(26px, 5vw, 80px);
+  row-gap: 0;
+  margin-top: 56px;
+  padding: clamp(24px, 5vw, 66px);
+  color: #f2f7fd;
+  background: radial-gradient(ellipse at 76% 50%, #1d3657 0%, #101c30 45%, #0b1525 100%);
+  border: 1px solid #263d58;
+  border-radius: 25px;
+}
+.film-copy { grid-area: copy; min-width: 0; align-self: end; }
+.film-actions { grid-area: actions; min-width: 0; align-self: start; }
+.film-eyebrow { color: #91caff; font-size: 12px; }
+.film-copy h2 {
+  font-size: clamp(36px, 4.6vw, 66px);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+}
+.film-description {
+  color: #c4d4e7;
+  max-width: 44ch;
+  margin: 22px 0;
+  font-size: 17px;
+}
+.film-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: #a4bdd9;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 26px;
+}
+.film-cta { background: #3176f1; }
+.film-transcript {
+  max-width: 48ch;
+  margin-top: 20px;
+  color: #c4d4e7;
+  font-size: 14px;
+}
+.film-transcript summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  line-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #a7d1ff;
+}
+.film-transcript p { margin-top: 6px; }
+.film-player {
+  grid-area: player;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 330px;
+  justify-self: center;
+}
+.film-player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  background: #09101c;
+  border: 1px solid #48698d;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 20px 45px #04081160;
+}
+.film-player figcaption {
+  margin: 13px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: #adcae6;
+  letter-spacing: .025em;
+}
+@media (max-width: 700px) {
+  .film-section {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "player" "actions";
+    grid-template-rows: auto auto auto;
+    gap: 22px;
+    margin-top: 32px;
+    border-radius: 17px;
+  }
+  .film-copy h2 { font-size: 36px; }
+  .film-description { font-size: 15px; margin: 16px 0; }
+  .film-meta { margin-bottom: 0; }
+  .film-transcript summary { line-height: 1.4; padding-block: 12px; }
+  .film-player { max-width: 360px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .film-player { max-width: min(330px, 45vh); }
+}
+
+.film-screen { position: relative; }
+.film-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  white-space: nowrap;
+  background: #3176f1;
+  color: #fff;
+  border: 1px solid #84b9ff;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font: 650 15px Inter, system-ui, sans-serif;
+  box-shadow: 0 7px 30px #0008;
+  cursor: pointer;
+}
+.film-play:hover { background: #235fe0; }
+.film-play[hidden], .film-error[hidden] { display: none; }
+.film-play:disabled { opacity: .8; cursor: wait; }
+.film-error { color: #dbe8f9; font-size: 14px; margin-top: 12px; }
+.film-error a { text-decoration: underline; }

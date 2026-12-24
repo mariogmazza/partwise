@@ -65,6 +65,7 @@
           <p class="hero-note">
             Runs in your browser. Installs on your device.
           </p>
+          <a class="hero-film-link" href="#partwise-film">Watch the 14-second film</a>
         </div>
         <div
           class="hero-art"
@@ -103,6 +104,43 @@
         <span>iPhone & iPad</span><span>Android</span><span>Windows</span
         ><span>macOS</span><span>Browser + PWA</span>
       </div>
+      <section class="film-section wrap" id="partwise-film" aria-labelledby="film-heading">
+        <div class="film-copy">
+          <p class="eyebrow film-eyebrow">PARTWISE IN MOTION</p>
+          <h2 id="film-heading">Make room for<br />your ideas.</h2>
+          <p class="film-description">A line becomes a shape. A shape becomes a solid. See the creative journey from first sketch to a concept ready for the next step.</p>
+          <div class="film-meta"><span>Original motion concept</span><span>14 sec · sound optional</span></div>
+        </div>
+        <figure class="film-player">
+          <div class="film-screen">
+          <video
+            width="720"
+            height="1280"
+            controls
+            playsinline
+            preload="none"
+            poster="/landing/partwise-teaser-poster.webp"
+            aria-label="Partwise original animated design teaser"
+          >
+            <source src="/landing/partwise-teaser.mp4" type="video/mp4" />
+            Your browser does not support embedded video.
+          </video>
+          <button class="film-play" type="button" hidden aria-label="Play Partwise film">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.7v12.6L18 12z"/></svg>
+            <span>Play film</span>
+          </button>
+          </div>
+          <p class="film-error" role="status" hidden>Video unavailable. <a href="/landing/partwise-teaser.mp4">Open the video directly.</a></p>
+          <figcaption>Sketch · Model · Prepare</figcaption>
+        </figure>
+        <div class="film-actions">
+          <a class="button film-cta" href="/app.html">Start your own design</a>
+          <details class="film-transcript">
+            <summary>Read the film description</summary>
+            <p>A blue technical profile is drawn and dimensioned. The same profile rotates and gains depth, then illustrative layers appear on its side. The Partwise name closes the film: “Make room for your ideas.” The layers illustrate the concept; they are not a slicer output. The soundtrack is instrumental.</p>
+          </details>
+        </div>
+      </section>
       <section class="possibilities wrap section" id="possibilities">
         <div class="section-top">
           <div>

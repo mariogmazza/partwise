@@ -34,6 +34,8 @@ for (const path of [
   "docs/mobile-workspace-audit-20261223.md",
   "ANALYSIS.md",
   "docs/experience-guidelines.md",
+  "docs/media/partwise-teaser/README.md",
+  "docs/media/partwise-teaser/Partwise-Original-Motion-Source.zip",
 ])
   if (existsSync(path)) add(path);
 for (const dir of ["src", "public", "scripts"])
@@ -69,8 +71,9 @@ const entries = readdirSync("dist", { recursive: true, withFileTypes: true })
         .replaceAll("\\", "/"),
   );
 const hash = createHash("sha256");
+// Large optional media is streamed only on demand, not required for installing the PWA.
 const core = entries.filter((f) =>
-  /^\.\/(assets\/|art\/|landing\/|index\.html$|app\.html$|licenses\.html$|[^/]+\.(?:svg|png|webmanifest|gz)$)/.test(
+  !f.endsWith(".mp4") && /^\.\/(assets\/|art\/|landing\/|index\.html$|app\.html$|licenses\.html$|[^/]+\.(?:svg|png|webmanifest|gz)$)/.test(
     f,
   ),
 );
@@ -96,7 +99,7 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return
  const url=new URL(req.url),base=new URL(self.registration.scope)
  const name=url.pathname===base.pathname?'./index.html':'./'+url.pathname.slice(base.pathname.length)
- if(name==='./source.zip'||name.startsWith('./codex/')||req.headers.has('range'))return
+ if(name==='./source.zip'||name.startsWith('./codex/')||name.endsWith('.mp4')||req.headers.has('range'))return
  event.respondWith((async()=>{
   const cache=await caches.open(id)
   const key=app.includes(name)?name:req

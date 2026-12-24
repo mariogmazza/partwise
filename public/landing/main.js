@@ -60,3 +60,31 @@ tabs.forEach((tab, i) => {
     }
   });
 });
+
+// Keep the poster in place until the viewer chooses to load and play the film.
+const film = document.querySelector('#partwise-film video');
+const filmPlay = document.querySelector('.film-play');
+const filmError = document.querySelector('.film-error');
+if (film && filmPlay && filmError) {
+  filmPlay.hidden = false;
+  film.controls = false; // use the accessible poster button until playback starts
+  filmPlay.addEventListener('click', async () => {
+    filmPlay.disabled = true;
+    filmError.hidden = true;
+    try {
+      film.controls = true;
+      await film.play();
+      filmPlay.hidden = true;
+      film.focus({preventScroll:true});
+    } catch {
+      filmError.hidden = false;
+    } finally { filmPlay.disabled = false; }
+  });
+  film.addEventListener('playing', () => { filmPlay.hidden = true; });
+  film.addEventListener('ended', () => {
+    filmPlay.querySelector('span').textContent = 'Replay film';
+    filmPlay.setAttribute('aria-label','Replay Partwise film');
+    filmPlay.hidden = false;
+  });
+  film.addEventListener('error', () => { filmError.hidden = false; });
+}
