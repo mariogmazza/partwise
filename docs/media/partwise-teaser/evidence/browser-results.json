@@ -1,0 +1,142 @@
+[
+  {
+    "width": 320,
+    "height": 720,
+    "bounds": {
+      "left": 45,
+      "right": 275,
+      "width": 230,
+      "height": 408.875,
+      "sectionLeft": 20,
+      "sectionRight": 300,
+      "scrollWidth": 320,
+      "viewport": 320,
+      "poster": "http://127.0.0.1:4198/landing/partwise-teaser-poster.webp",
+      "ready": 0,
+      "codec": "probably"
+    },
+    "playback": {
+      "duration": 13.504,
+      "currentTime": 0.331298,
+      "width": 720,
+      "height": 1280,
+      "src": "http://127.0.0.1:4198/landing/partwise-teaser.mp4"
+    },
+    "mediaRequestsBeforePlay": 0,
+    "mediaRequests": 1,
+    "pageErrors": [],
+    "failedResponses": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "bounds": {
+      "left": 45,
+      "right": 345,
+      "width": 300,
+      "height": 533.328125,
+      "sectionLeft": 20,
+      "sectionRight": 370,
+      "scrollWidth": 390,
+      "viewport": 390,
+      "poster": "http://127.0.0.1:4198/landing/partwise-teaser-poster.webp",
+      "ready": 0,
+      "codec": "probably"
+    },
+    "playback": {
+      "duration": 13.504,
+      "currentTime": 0.44998,
+      "width": 720,
+      "height": 1280,
+      "src": "http://127.0.0.1:4198/landing/partwise-teaser.mp4"
+    },
+    "mediaRequestsBeforePlay": 0,
+    "mediaRequests": 1,
+    "pageErrors": [],
+    "failedResponses": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "bounds": {
+      "left": 550.765625,
+      "right": 726.265625,
+      "width": 175.5,
+      "height": 312,
+      "sectionLeft": 32,
+      "sectionRight": 812,
+      "scrollWidth": 844,
+      "viewport": 844,
+      "poster": "http://127.0.0.1:4198/landing/partwise-teaser-poster.webp",
+      "ready": 0,
+      "codec": "probably"
+    },
+    "playback": {
+      "duration": 13.504,
+      "currentTime": 0.329734,
+      "width": 720,
+      "height": 1280,
+      "src": "http://127.0.0.1:4198/landing/partwise-teaser.mp4"
+    },
+    "mediaRequestsBeforePlay": 0,
+    "mediaRequests": 1,
+    "pageErrors": [],
+    "failedResponses": []
+  },
+  {
+    "width": 820,
+    "height": 1180,
+    "bounds": {
+      "left": 493.59375,
+      "right": 746,
+      "width": 252.40625,
+      "height": 448.71875,
+      "sectionLeft": 32,
+      "sectionRight": 788,
+      "scrollWidth": 820,
+      "viewport": 820,
+      "poster": "http://127.0.0.1:4198/landing/partwise-teaser-poster.webp",
+      "ready": 0,
+      "codec": "probably"
+    },
+    "playback": {
+      "duration": 13.504,
+      "currentTime": 0.378158,
+      "width": 720,
+      "height": 1280,
+      "src": "http://127.0.0.1:4198/landing/partwise-teaser.mp4"
+    },
+    "mediaRequestsBeforePlay": 0,
+    "mediaRequests": 1,
+    "pageErrors": [],
+    "failedResponses": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "bounds": {
+      "left": 901.1875,
+      "right": 1231.1875,
+      "width": 330,
+      "height": 586.65625,
+      "sectionLeft": 100,
+      "sectionRight": 1340,
+      "scrollWidth": 1440,
+      "viewport": 1440,
+      "poster": "http://127.0.0.1:4198/landing/partwise-teaser-poster.webp",
+      "ready": 0,
+      "codec": "probably"
+    },
+    "playback": {
+      "duration": 13.504,
+      "currentTime": 0.389219,
+      "width": 720,
+      "height": 1280,
+      "src": "http://127.0.0.1:4198/landing/partwise-teaser.mp4"
+    },
+    "mediaRequestsBeforePlay": 0,
+    "mediaRequests": 1,
+    "pageErrors": [],
+    "failedResponses": []
+  }
+]
