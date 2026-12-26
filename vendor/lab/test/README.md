@@ -667,3 +667,13 @@ On the laptop use port 18080. In PowerShell set `$env:JS3D_BENCH_URL='http://127
 For fair comparison run the same case with `--provider ollama --model <exact-tag>` in a separate run; keep the same fixture, geometry tolerances, tool permissions and context where the engine permits. Report engine-specific context, output quality and time separately.
 
 Windows: the workshop builder uses the file URL correctly on drive-letter paths. If Playwright's Chromium is not installed, optionally set `$env:JS3D_BENCH_CHROMIUM_EXECUTABLE='C:\Program Files\Google\Chrome\Application\chrome.exe'` to the actual existing Chrome executable path before launching the benchmark. The runner checks the absolute path, regular executable file and on Windows the .exe extension, and uses that browser only when requested. Remove the variable (PowerShell: `Remove-Item Env:JS3D_BENCH_CHROMIUM_EXECUTABLE`) to restore the unchanged default. This does not install or download any browser. A compatible installed Chromium browser must be selected; successful launch and measured geometry still determine the result.
+
+For Strata browser CORS, use the **site** build with a fixed loopback origin. Example: choose a free port 18765, set the local Strata profile's `cors_origins` array to exactly `["http://127.0.0.1:18765"]`, and restart that local profile. Then in PowerShell:
+
+```powershell
+$env:JS3D_BENCH_SITE_PORT='18765'
+$env:JS3D_BENCH_URL='http://127.0.0.1:8093/v1'
+npm run bench:chat -- --build site --provider strata --model EXACT_LOADED_MODEL_ID --cases J3-001
+```
+
+Use 18080/v1 on the laptop. No trailing slash in the origin, no wildcard CORS, and no LAN bind. The benchmark still defaults to a random loopback port unless explicitly set. Busy fixed ports fail cleanly rather than silently switching origin; choose another free port and update the exact allowed origin together. The single-file build has a different origin and is not covered by this specific setup. Remove the environment variable to restore default ephemeral behavior.
