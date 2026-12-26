@@ -1,19 +1,23 @@
 #!/usr/bin/env node
 import { createServer } from "node:http";
-import { readFile, mkdir, writeFile, rename, unlink, stat, realpath } from "node:fs/promises";
-import { createReadStream } from "node:fs";
-import { resolve, join, extname, sep } from "node:path";
+import { readFile, mkdir, writeFile, rename, unlink, stat, realpath, access } from "node:fs/promises";
+import { createReadStream, constants } from "node:fs";
+import { resolve, join, extname, sep, isAbsolute } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
+import { strataURL } from "../src/chatproviders.js";
 import { chromium } from "@playwright/test";
 import { JudgeError, loadFixture, selectCases, plannedRow, sha256, updateSummary, formatReport, exitCode } from "../test/bench/score.mjs";
 import { CHROMIUM_ARGS, driveCase, limitsFor, redact } from "../test/bench/driver.mjs";
 
 export const ROOT = fileURLToPath(new URL("../", import.meta.url));
-export const HELP = `Chat geometry benchmark: local Ollama only, one attempt per case.
-Usage: npm run bench:chat -- [--build site|single|both] [--model TAG] [--cases J3-001,J3-003] [--help]
+export const HELP = `Chat geometry benchmark: local Ollama or Strata only, one attempt per case.
+Usage: npm run bench:chat -- [--build site|single|both] [--provider ollama|strata] [--model TAG] [--cases J3-001,J3-003] [--help]
 Defaults: site, qwen3:14b, all 50 cases. Both runs site then single.
-JS3D_BENCH_URL defaults to http://127.0.0.1:11434; HTTP loopback only.
+JS3D_BENCH_URL defaults to http://127.0.0.1:11434 (Ollama) or http://127.0.0.1:8093/v1 (Strata); HTTP loopback only.
+Strata requires --model with the exact loaded /v1/models ID; use :18080/v1 on the laptop.
+Optional JS3D_BENCH_SITE_PORT: fixed loopback site port (1024–65535), for an exact Strata CORS origin. Default chooses a free port.
+Optional JS3D_BENCH_CHROMIUM_EXECUTABLE: absolute path to an existing installed Chromium/Chrome executable. Default uses Playwright Chromium.
 Reports: chat-bench-results/. Subsets always show coverage out of 50.
 Exit: 0 fully measured (any pass rate), 2 setup/measurement/partial/write failure, 130 interrupted.
 Install/start Ollama and pull the model yourself; see test/README.md for browser CORS setup.
@@ -23,21 +27,25 @@ export function parseArgs(args) {
   const options = { build: "site", model: "qwen3:14b" }, used = new Set();
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];
-    if (!["--build", "--model", "--cases", "--help"].includes(flag) || used.has(flag)) throw new JudgeError(`chat judge: unknown option "${flag}"`);
+    if (!["--build", "--provider", "--model", "--cases", "--help"].includes(flag) || used.has(flag)) throw new JudgeError(`chat judge: unknown option "${flag}"`);
     used.add(flag);
     if (flag === "--help") { options.help = true; continue; }
     const value = args[i + 1]?.startsWith("--") ? undefined : args[++i];
     if (flag === "--build") {
       if (!["site", "single", "both"].includes(value)) throw new JudgeError("chat judge: build must be site, single or both");
       options.build = value;
+    } else if (flag === "--provider") {
+      if (!["ollama", "strata"].includes(value)) throw new JudgeError("chat judge: provider must be ollama or strata");
+      options.provider = value;
     } else if (flag === "--model") {
-      if (typeof value !== "string" || !value.trim()) throw new JudgeError("chat judge: model must be a non-empty Ollama tag");
+      if (typeof value !== "string" || !value.trim()) throw new JudgeError("chat judge: model must be a non-empty model ID");
       options.model = value.trim();
     } else {
       if (!value) throw new JudgeError("chat judge: cases must be unique known IDs");
       options.cases = value;
     }
   }
+  if (options.provider === "strata" && !used.has("--model") && !options.help) throw new JudgeError("chat judge: Strata requires the exact loaded --model ID");
   return options;
 }
 
@@ -75,9 +83,26 @@ export async function preflight(url, model, { signal, timeoutMs = 5000 } = {}) {
   return { ollamaVersion: version.version, modelDigest: installed.digest };
 }
 
+export async function preflightStrata(value, model, {signal, timeoutMs=5000} = {}) {
+  const url=strataURL(value);
+  const stop=AbortSignal.timeout(timeoutMs), combined=signal?AbortSignal.any([signal,stop]):stop;
+  try {
+    const r=await fetch(url+"/models",{signal:combined,redirect:"error"});
+    if(!r.ok)throw new Error();
+    const data=await r.json();
+    if(!Array.isArray(data.data))throw new JudgeError("chat judge: Strata model metadata is incomplete");
+    if(!data.data.some(m=>m.id===model))throw new JudgeError("chat judge: exact Strata model ID is not loaded");
+    // The standard API does not promise engine version or model SHA. Do not invent one.
+    return {modelDigest:null,ollamaVersion:null,strataVersion:null};
+  } catch(e) {
+    if(e instanceof JudgeError)throw e;
+    throw new JudgeError("chat judge: could not reach the local Strata model list; start the profile and retry");
+  }
+}
+
 export function createReport({ mode, build, model, fixture, selected, casesSha256, limits = limitsFor(mode) }) {
   return updateSummary({ version: 1, mode, build, startedAt: new Date().toISOString(), finishedAt: null, complete: false, runError: null,
-    provider: "ollama", model: mode === "mock" ? "mock-tools" : model, modelDigest: null, ollamaVersion: null,
+    provider: mode === "strata" ? "strata" : "ollama", model: mode === "mock" ? "mock-tools" : model, modelDigest: null, ollamaVersion: null,
     appVersion: null, bridgeVersion: null, buildSha256: null, casesSha256, systemSha256: null, toolsSha256: null, toolCount: null,
     scripts: false, vision: false, meshDetail: "normal", limits, tolerance: fixture.tolerance, tokenUsage: "not_collected",
     coverage: { selected: selected.length, total: 50 }, summary: null, cases: selected.map(plannedRow) });
@@ -109,7 +134,17 @@ export async function buildHash(build) {
   catch { throw new JudgeError(`chat judge: ${file} is missing; run node build.mjs first`); }
 }
 
-export async function startServer(directory = join(ROOT, "docs")) {
+// A fixed local site origin lets a Strata profile allow exactly that origin, never a wildcard.
+export function benchmarkSitePort(value) {
+  if (value === undefined || value === "") return 0;
+  if (typeof value !== "string" || !/^\d{4,5}$/.test(value) || Number(value) < 1024 || Number(value) > 65535)
+    throw new JudgeError("chat judge: JS3D_BENCH_SITE_PORT must be an integer from 1024 to 65535");
+  return Number(value);
+}
+
+export async function startServer(directory = join(ROOT, "docs"), port = 0) {
+  if (!Number.isInteger(port) || (port !== 0 && (port < 1024 || port > 65535)))
+    throw new JudgeError("chat judge: JS3D_BENCH_SITE_PORT must be an integer from 1024 to 65535");
   const base = await realpath(directory);
   const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/octet-stream", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
   const server = createServer(async (req, res) => {
@@ -123,7 +158,15 @@ export async function startServer(directory = join(ROOT, "docs")) {
       createReadStream(path).on("error", () => res.destroy()).pipe(res);
     } catch { res.writeHead(404); res.end("not found"); }
   });
-  await new Promise((done, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", done); });
+  try {
+    await new Promise((done, reject) => {
+      server.once("error", reject);
+      server.listen(port, "127.0.0.1", () => { server.removeListener("error", reject); done(); });
+    });
+  } catch (e) {
+    if (e.code === "EADDRINUSE" && port) throw new JudgeError(`chat judge: local site port ${port} is busy; choose a free port and use the matching exact Strata CORS origin`);
+    throw new JudgeError("chat judge: could not start the local benchmark site", redact(e.message));
+  }
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((done) => { server.closeAllConnections(); server.close(done); }) };
 }
 
@@ -133,7 +176,7 @@ export async function runCases({ report, dir, fixture, selected, browser, url, p
     if (signal?.aborted) break;
     await beforeCase(selected[i]);
     const result = await driver({ browser, url, build: report.build, fixture, case: selected[i], providerUrl,
-      model: report.model, mode: report.mode, limits: report.limits, signal });
+      model: report.model, mode: report.mode, provider: report.provider, limits: report.limits, signal });
     report.cases[i] = result.row;
     for (const [key, value] of Object.entries(result.metadata)) if (report[key] == null) report[key] = value;
     await persistReport(dir, report);
@@ -149,6 +192,20 @@ export async function runCases({ report, dir, fixture, selected, browser, url, p
   return report;
 }
 
+export async function chromiumLaunchOptions(executable) {
+  const options = { args: CHROMIUM_ARGS, handleSIGINT: false };
+  if (executable === undefined || executable === "") return options;
+  try {
+    if (!isAbsolute(executable)) throw new Error();
+    const path = await realpath(executable);
+    if (!(await stat(path)).isFile() || (process.platform === "win32" && extname(path).toLowerCase() !== ".exe")) throw new Error();
+    await access(path, constants.X_OK);
+    return { ...options, executablePath: path };
+  } catch {
+    throw new JudgeError("chat judge: JS3D_BENCH_CHROMIUM_EXECUTABLE must name an existing absolute executable file");
+  }
+}
+
 export async function main(args = process.argv.slice(2), env = process.env) {
   let browser, server, timer, activeReport, interrupted = false;
   const controller = new AbortController(), reports = [];
@@ -161,18 +218,20 @@ export async function main(args = process.argv.slice(2), env = process.env) {
     const builds = options.build === "both" ? ["site", "single"] : [options.build];
     timer = setTimeout(() => controller.abort(new JudgeError("chat judge: run exceeded 60 minutes")), limitsFor("ollama").runMs);
     for (const build of builds) {
-      const report = createReport({ mode: "ollama", build, model: options.model, fixture, selected, casesSha256 });
+      const report = createReport({ mode: options.provider || "ollama", build, model: options.model, fixture, selected, casesSha256 });
       const dir = await reportDirectory(report);
       reports.push({ report, dir });
       await persistReport(dir, report);
     }
-    const providerUrl = ollamaURL(env.JS3D_BENCH_URL);
+    const sitePort = benchmarkSitePort(env.JS3D_BENCH_SITE_PORT);
+    const isStrata = options.provider === "strata";
+    const providerUrl = isStrata ? strataURL(env.JS3D_BENCH_URL) : ollamaURL(env.JS3D_BENCH_URL);
     for (const { report } of reports) report.buildSha256 = await buildHash(report.build);
-    const metadata = await preflight(providerUrl, options.model, { signal: controller.signal });
+    const metadata = await (isStrata ? preflightStrata : preflight)(providerUrl, options.model, { signal: controller.signal });
     for (const { report, dir } of reports) { Object.assign(report, metadata); await persistReport(dir, report); }
-    server = await startServer();
+    server = await startServer(join(ROOT, "docs"), sitePort);
     // Playwright's own SIGINT handler would exit before main() records the case in flight and prints the table.
-    browser = await chromium.launch({ args: CHROMIUM_ARGS, handleSIGINT: false });
+    browser = await chromium.launch(await chromiumLaunchOptions(env.JS3D_BENCH_CHROMIUM_EXECUTABLE));
     for (const { report, dir } of reports) {
       activeReport = report;
       const url = report.build === "site" ? server.url : pathToFileURL(join(ROOT, "dist/jumpstart-3d.html")).href;

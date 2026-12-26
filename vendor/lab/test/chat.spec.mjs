@@ -375,3 +375,17 @@ test("run_script is refused until Allow scripts is ticked", async ({ browser }, 
   expect((await summaries())[0]).toBe("run_script → 2");
   expect(wireTools(mock.requests.at(-1))).toContain("run_script");
 });
+
+test("Strata local chat builds a real tool result with the OpenAI-style endpoint and no cloud key", async ({ browser }, info) => {
+  test.setTimeout(180_000);
+  await open(browser, info, stored("strata", { url: mock.url + "/v1", model: "mock-tools", key: "", vision: false }));
+  mock.script = [
+    { tool: "add_shape", args: { kind: "box", size: { w: 20, d: 30, h: 10 }, name: "Strata box" } },
+    { tool: "wait_ready", args: {} }, { text: "Done." },
+  ];
+  await ask("Create a simple 20 by 30 by 10 box");
+  await done();
+  await expect(page.locator("#chat-messages .chat-msg").last()).toHaveText("Done.");
+  const bodies=await list();expect(bodies).toHaveLength(1);expect(bodies[0].name).toBe("Strata box");
+  expect(mock.requests.every(r=>r.path==="/v1/chat/completions" && !r.headers.authorization)).toBe(true);
+});

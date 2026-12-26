@@ -18,10 +18,10 @@ async function bounded(promise, ms, message) {
   finally { clearTimeout(timer); }
 }
 
-export async function driveCase({ browser, url, build, fixture, case: c, providerUrl, model = "mock-tools", mode = "mock", limits: overrides = {}, signal, allowConsoleError = () => false }) {
+export async function driveCase({ browser, url, build, fixture, case: c, providerUrl, model = "mock-tools", mode = "mock", provider = mode === "strata" ? "strata" : "ollama", limits: overrides = {}, signal, allowConsoleError = () => false }) {
   const limits = { ...limitsFor(mode), ...overrides }, row = plannedRow(c), metadata = {};
   const evidence = { toolNames: [], userRows: 0, consoleErrors: [], chatErrors: [] };
-  const endpoint = providerUrl.replace(/\/$/, "") + "/api/chat";
+  const endpoint = providerUrl.replace(/\/$/, "") + (provider === "strata" ? "/chat/completions" : "/api/chat");
   let context, page, sentAt = null, timer, fatalError, rejectFatal, disposing = false;
   const fatal = new Promise((_, reject) => { rejectFatal = reject; });
   fatal.catch(() => {});
@@ -51,13 +51,13 @@ export async function driveCase({ browser, url, build, fixture, case: c, provide
       if (disposing) { await created.close(); throw new JudgeError(bootMessage); }
       context = created; return created;
     }));
-    await boot(context.addInitScript(({ providerUrl, model }) => {
+    await boot(context.addInitScript(({ providerUrl, model, provider }) => {
       localStorage.setItem("jumpstart.face", "original");
       localStorage.setItem("jumpstart.chisel.intro", "1");
       localStorage.setItem("jumpstart.meshdetail", "normal");
-      localStorage.setItem("jumpstart.chat", JSON.stringify({ provider: "ollama", remember: false, scripts: false,
-        per: { ollama: { url: providerUrl, model, vision: false, key: "" } } }));
-    }, { providerUrl, model }));
+      localStorage.setItem("jumpstart.chat", JSON.stringify({ provider, remember: false, scripts: false,
+        per: { [provider]: { url: providerUrl, model, vision: false, key: "" } } }));
+    }, { providerUrl, model, provider }));
     page = await boot(context.newPage());
     page.on("pageerror", (error) => fail(new JudgeError("chat judge: page failed", redact(error.message))));
     page.on("crash", () => fail(new JudgeError("chat judge: page failed", "browser page crashed")));

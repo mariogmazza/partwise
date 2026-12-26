@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { loadFixture, validateFixture, selectCases, topology, plannedRow, compare, formatReport, updateSummary, exitCode, TOLERANCE, PREAMBLE, sha256 } from "./score.mjs";
 import { redact } from "./driver.mjs";
-import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, runCases, startServer, ROOT } from "../../tools/chat-bench.mjs";
+import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, preflightStrata, runCases, startServer, chromiumLaunchOptions, benchmarkSitePort, ROOT } from "../../tools/chat-bench.mjs";
 
 const { fixture, casesSha256 } = await loadFixture();
 const clone = () => structuredClone(fixture);
@@ -257,7 +257,7 @@ function command(args, env = {}) {
 }
 test("CLI help and invalid options exit without contacting a provider", async () => {
   const help = await command(["--help"], { JS3D_BENCH_URL: "invalid" }).done;
-  assert.equal(help.code, 0); assert.match(help.stdout, /local Ollama only/); assert.equal(help.stderr, "");
+  assert.equal(help.code, 0); assert.match(help.stdout, /local Ollama or Strata only/); assert.equal(help.stderr, "");
   const bad = await command(["--real"]).done;
   assert.equal(bad.code, 2); assert.equal(bad.stderr.trim(), 'chat judge: unknown option "--real"');
 });
@@ -292,4 +292,55 @@ test("Ctrl-C during preflight exits 130 with unstarted rows saved", async () => 
 test("a table cell escapes backslashes before pipes",()=>{
   const r=newReport();r.model="a\\b|c";
   assert.match(formatReport(r),/Model: a\\\\b\\\|c;/);
+});
+
+test("Strata preflight uses exact local model ID, no invented digest and no remote address",async()=>{
+  assert.deepEqual(parseArgs(["--provider","strata","--model","local-qwen"]),{build:"site",model:"local-qwen",provider:"strata"});
+  assert.throws(()=>parseArgs(["--provider","strata"]),/exact loaded/);
+  assert.throws(()=>parseArgs(["--provider","openai"]),/provider must be/);
+  const server=await stub((req,res)=>{assert.equal(req.url,"/v1/models");res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({data:[{id:"local-qwen"}]}));});
+  try{
+    assert.deepEqual(await preflightStrata(server.url+"/v1","local-qwen"),{modelDigest:null,ollamaVersion:null,strataVersion:null});
+    await assert.rejects(preflightStrata(server.url+"/v1","another"),/not loaded/);
+    await assert.rejects(preflightStrata("http://example.com/v1","local-qwen"),/loopback/);
+  }finally{await server.close();}
+});
+
+
+test("installed Chromium override is opt-in and requires a real absolute executable file", async () => {
+  assert.equal((await chromiumLaunchOptions(undefined)).executablePath,undefined);
+  assert.equal((await chromiumLaunchOptions("")).executablePath,undefined);
+  assert.equal((await chromiumLaunchOptions(process.execPath)).executablePath,await realpath(process.execPath));
+  const dir=await mkdtemp(join(tmpdir(),"js3d-browser-path-"));
+  try {
+    for(const path of ["relative-browser",dir,join(dir,"does-not-exist.exe")])
+      await assert.rejects(chromiumLaunchOptions(path),/existing absolute executable file/);
+  } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+
+test("fixed benchmark site ports are opt-in, loopback-only, and report collisions", async () => {
+  assert.equal(benchmarkSitePort(undefined),0);
+  assert.equal(benchmarkSitePort(""),0);
+  assert.equal(benchmarkSitePort("1024"),1024);
+  assert.equal(benchmarkSitePort("65535"),65535);
+  for(const value of ["0","1023","65536","18080.5","1e4"," 18765","18765 ","https://localhost:18765"])
+    assert.throws(()=>benchmarkSitePort(value),/integer from 1024 to 65535/);
+  const dir=await mkdtemp(join(tmpdir(),"chat-fixed-site-"));
+  await writeFile(join(dir,"index.html"),"fixed port");
+  let initial, fixed;
+  try {
+    await assert.rejects(startServer(dir,"18765"),/integer from 1024 to 65535/);
+    initial=await startServer(dir);
+    const port=Number(new URL(initial.url).port);
+    await assert.rejects(startServer(dir,port),/local site port \d+ is busy/);
+    await initial.close();initial=undefined;
+    fixed=await startServer(dir,port);
+    assert.equal(fixed.url,`http://127.0.0.1:${port}/`);
+    assert.equal(await (await fetch(fixed.url)).text(),"fixed port");
+  } finally {
+    if(initial)await initial.close();
+    if(fixed)await fixed.close();
+    await rm(dir,{recursive:true,force:true});
+  }
 });

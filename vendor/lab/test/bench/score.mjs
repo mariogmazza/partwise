@@ -178,9 +178,9 @@ export const exitCode = (report, interrupted = false) => interrupted ? 130 : upd
 export function formatReport(report) {
   updateSummary(report);
   const cell = (v) => String(v ?? "—").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
-  const lines = [`# ${report.mode === "mock" ? "Chat geometry scorer regression (mock)" : "Chat geometry benchmark (Ollama)"}`, "",
+  const lines = [`# ${report.mode === "mock" ? "Chat geometry scorer regression (mock)" : (report.provider === "strata" ? "Chat geometry benchmark (Strata)" : "Chat geometry benchmark (Ollama)")}`, "",
     `Build: ${report.build}; app: ${report.appVersion ?? "unavailable"}; bridge: ${report.bridgeVersion ?? "unavailable"}; coverage: ${report.coverage.selected}/50${report.coverage.selected < 50 ? " (subset)" : ""}.`,
-    `Model: ${cell(report.model)}; digest: ${cell(report.modelDigest)}; Ollama: ${cell(report.ollamaVersion)}; context: 32768; scripts/vision: off; mesh: Normal; token usage: not_collected.`,
+    `Model: ${cell(report.model)}; digest: ${cell(report.modelDigest)}; ${report.provider === "strata" ? "Strata version: not reported; context: profile-defined" : `Ollama: ${cell(report.ollamaVersion)}; context: 32768`}; scripts/vision: off; mesh: Normal; token usage: not_collected.`,
     `Started: ${report.startedAt}; finished: ${report.finishedAt ?? "unfinished"}; complete: ${report.complete}.`,
     `Build SHA256: ${report.buildSha256 ?? "unavailable"}; cases SHA256: ${report.casesSha256 ?? "unavailable"}.`,
     `System SHA256: ${report.systemSha256 ?? "unavailable"}; tools SHA256: ${report.toolsSha256 ?? "unavailable"}; offered tools: ${report.toolCount ?? "unavailable"}.`, "",

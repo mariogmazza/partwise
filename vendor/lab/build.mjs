@@ -12,12 +12,13 @@
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, statSync, readdirSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { createHash } from "node:crypto"; // jumpstart-3d: offline
 import { gzipSize, checkBudget } from "./tools/size-budget.mjs"; // jumpstart-3d: size budget
 import { HELPER_FILES, STAMP, helpersId, helperLists, fillHelperSlots } from "./tools/helper-files.mjs"; // jumpstart-3d: helper pages load on demand
 
-const root = new URL(".", import.meta.url).pathname;
+const root = fileURLToPath(new URL(".", import.meta.url));
 const src = join(root, "src");
 const tp = join(root, "third_party");
 const docs = join(root, "docs");
