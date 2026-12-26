@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { loadFixture, validateFixture, selectCases, topology, plannedRow, compare, formatReport, updateSummary, exitCode, TOLERANCE, PREAMBLE, sha256 } from "./score.mjs";
 import { redact } from "./driver.mjs";
-import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, runCases, startServer, ROOT } from "../../tools/chat-bench.mjs";
+import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, preflightStrata, runCases, startServer, ROOT } from "../../tools/chat-bench.mjs";
 
 const { fixture, casesSha256 } = await loadFixture();
 const clone = () => structuredClone(fixture);
@@ -257,7 +257,7 @@ function command(args, env = {}) {
 }
 test("CLI help and invalid options exit without contacting a provider", async () => {
   const help = await command(["--help"], { JS3D_BENCH_URL: "invalid" }).done;
-  assert.equal(help.code, 0); assert.match(help.stdout, /local Ollama only/); assert.equal(help.stderr, "");
+  assert.equal(help.code, 0); assert.match(help.stdout, /local Ollama or Strata only/); assert.equal(help.stderr, "");
   const bad = await command(["--real"]).done;
   assert.equal(bad.code, 2); assert.equal(bad.stderr.trim(), 'chat judge: unknown option "--real"');
 });
@@ -292,4 +292,16 @@ test("Ctrl-C during preflight exits 130 with unstarted rows saved", async () => 
 test("a table cell escapes backslashes before pipes",()=>{
   const r=newReport();r.model="a\\b|c";
   assert.match(formatReport(r),/Model: a\\\\b\\\|c;/);
+});
+
+test("Strata preflight uses exact local model ID, no invented digest and no remote address",async()=>{
+  assert.deepEqual(parseArgs(["--provider","strata","--model","local-qwen"]),{build:"site",model:"local-qwen",provider:"strata"});
+  assert.throws(()=>parseArgs(["--provider","strata"]),/exact loaded/);
+  assert.throws(()=>parseArgs(["--provider","openai"]),/provider must be/);
+  const server=await stub((req,res)=>{assert.equal(req.url,"/v1/models");res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({data:[{id:"local-qwen"}]}));});
+  try{
+    assert.deepEqual(await preflightStrata(server.url+"/v1","local-qwen"),{modelDigest:null,ollamaVersion:null,strataVersion:null});
+    await assert.rejects(preflightStrata(server.url+"/v1","another"),/not loaded/);
+    await assert.rejects(preflightStrata("http://example.com/v1","local-qwen"),/loopback/);
+  }finally{await server.close();}
 });

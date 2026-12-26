@@ -26,9 +26,9 @@ function parseArgs(v) {
 }
 
 // The HTTP errors a person can read ("401 Incorrect API key") versus network errors they cannot (e.network).
-async function request(url, { headers, body, signal }) {
+async function request(url, { headers, body, signal, redirect }) {
   let res;
-  try { res = await fetch(url, { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body), signal }); }
+  try { res = await fetch(url, { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body), signal, redirect }); }
   catch (e) { if (e.name !== "AbortError") e.network = true; throw e; }
   const text = await res.text();
   let data = null;
@@ -101,7 +101,7 @@ const ollama = {
 const openaiStyle = {
   family: "openai",
   async listModels(cfg) {
-    const data = await request(join(cfg.url, "/models"), { headers: cfg.key ? { authorization: `Bearer ${cfg.key}` } : {}, signal: cfg.signal });
+    const data = await request(join(cfg.url, "/models"), { headers: cfg.key ? { authorization: `Bearer ${cfg.key}` } : {}, signal: cfg.signal, redirect: cfg.redirect });
     return shaped(data.data?.map((m) => m.id).sort());
   },
   async chat(cfg, { system, messages, tools, signal }) {
@@ -122,7 +122,7 @@ const openaiStyle = {
       }),
       tools: functionTools(tools),
     };
-    const data = await request(join(cfg.url, "/chat/completions"), { headers: bearer(cfg), body, signal });
+    const data = await request(join(cfg.url, "/chat/completions"), { headers: bearer(cfg), body, signal, redirect: cfg.redirect });
     const msg = shaped(data.choices?.[0]?.message);
     return {
       text: typeof msg.content === "string" ? msg.content : "",
@@ -130,6 +130,19 @@ const openaiStyle = {
       raw: msg,
     };
   },
+};
+
+export function strataURL(value = "http://127.0.0.1:8093/v1") {
+  if (typeof value !== "string" || !/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/v1\/?$/.test(value)) {
+    throw new Error("Strata requires an HTTP loopback address ending in /v1 (no cloud or tunnel).");
+  }
+  return new URL(value).href.replace(/\/$/, "");
+}
+const strata = {
+  ...openaiStyle, family: "strata", label: "Strata (local)", defaultUrl: "http://127.0.0.1:8093/v1", defaultModel: "",
+  needsKey: false, vision: false, local: true,
+  async listModels(cfg) { return openaiStyle.listModels.call(this, { ...cfg, url: strataURL(cfg.url), redirect: "error" }); },
+  async chat(cfg, args) { return openaiStyle.chat.call(this, { ...cfg, url: strataURL(cfg.url), redirect: "error" }, args); },
 };
 
 const lmstudio = { ...openaiStyle, label: "LM Studio", defaultUrl: "http://localhost:1234/v1", defaultModel: "", needsKey: false, vision: false, local: true };
@@ -192,4 +205,4 @@ const anthropic = {
   },
 };
 
-export const PROVIDERS = { ollama, lmstudio, openai, anthropic };
+export const PROVIDERS = { ollama, strata, lmstudio, openai, anthropic };

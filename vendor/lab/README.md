@@ -644,3 +644,7 @@ and copyright notice are kept in [LICENSES/MIT-jumpstart-3d-original.txt](LICENS
 Builds up to 23 were released under the earlier terms and keep them. Bundled libraries keep their
 own licenses ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). Credit, history and details are
 in [NOTICE.md](NOTICE.md).
+
+### Local Strata chat
+
+Select **Strata (local)** in the AI panel. Use `http://127.0.0.1:8093/v1` on the desktop or `http://127.0.0.1:18080/v1` on the laptop; List models and select the exact loaded model ID. Test first with a synthetic box. No cloud or key necessary for the loopback profile. Browser access requires the running local Strata server to accept this origin; keep it loopback-only. If browser CORS prevents direct access, do not disable browser security or expose the server. Tool calling and image capability must be tested on the actual model. Leave vision/scripts off unless explicitly needed and verified.

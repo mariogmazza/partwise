@@ -45,6 +45,7 @@ Answer in the user's language. Keep replies short.`;
 
 const HINT_MORE = "If the browser asked about local network access, allow it. Safari may block localhost from the website; use the single file there.";
 const HINTS = {
+  strata: "Start the Strata local profile, use its exact /v1 address and select the loaded model. If the browser refuses the connection, check Strata’s browser/CORS settings; do not expose the server to the LAN. " + HINT_MORE,
   ollama: "Ollama refused the page, or is not running. Run Ollama with `OLLAMA_ORIGINS=\"*\"` and restart it (macOS: `launchctl setenv OLLAMA_ORIGINS \"*\"` then quit and reopen Ollama; Linux: `systemctl edit ollama.service` and add `Environment=\"OLLAMA_ORIGINS=*\"`; Windows: add the user environment variable OLLAMA_ORIGINS = *). The single file (opened from disk) needs the same setting.\n" + HINT_MORE,
   lmstudio: "LM Studio refused the page, or its server is not running. In LM Studio, Developer → Server Settings → Enable CORS (or `lms server start --cors`), then start the server.\n" + HINT_MORE,
 };
@@ -159,7 +160,7 @@ export function initChat(app) {
       const address = new URL(url);
       if (!["localhost", "127.0.0.1", "[::1]"].includes(address.hostname)) return "";
       const host = address.host + (address.port ? "" : address.protocol === "https:" ? ":443" : ":80");
-      const fix = { ollama: "start Ollama there, or allow this page in OLLAMA_ORIGINS", lmstudio: "start the LM Studio server there, or turn on Enable CORS in LM Studio" }[id]
+      const fix = { strata: "start Strata there, or check its local browser access settings", ollama: "start Ollama there, or allow this page in OLLAMA_ORIGINS", lmstudio: "start the LM Studio server there, or turn on Enable CORS in LM Studio" }[id]
         || "start your model server there, or allow this page in its CORS settings";
       return `Can't reach a model at ${host}: ${fix}${more ? " (More help)" : ""}.`;
     } catch (e) { return ""; }

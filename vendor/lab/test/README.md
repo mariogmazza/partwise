@@ -653,3 +653,15 @@ separately; no Playwright run was authorized during implementation.
 - `partsimport.spec.mjs`: OBJ zip and GLB import in both modes, grouping, undo and picker support.
 
 - `name-check.test.mjs` (Node, in `npm test` pretest): checks the name scrub and its allowlist; run `node tools/agent/name-check.mjs --self-test` to exercise the filter.
+
+### Strata local benchmark
+
+From `vendor/lab` with Strata already running locally, select a synthetic one-case smoke first:
+
+```sh
+JS3D_BENCH_URL=http://127.0.0.1:8093/v1 npm run bench:chat -- --provider strata --model EXACT_LOADED_MODEL_ID --cases J3-001
+```
+
+On the laptop use port 18080. In PowerShell set `$env:JS3D_BENCH_URL='http://127.0.0.1:18080/v1'` then run npm. The exact loaded ID is mandatory, preflight is local, and the benchmark uses the normal CAD tool-call loop. The report identifies Strata and does not invent a model digest/engine version. Real model performance remains unverified until it runs on the target PC.
+
+For fair comparison run the same case with `--provider ollama --model <exact-tag>` in a separate run; keep the same fixture, geometry tolerances, tool permissions and context where the engine permits. Report engine-specific context, output quality and time separately.

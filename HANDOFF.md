@@ -130,3 +130,9 @@ Inspect the actual screenshots plus JSON findings. A skipped/unavailable control
 ## 7. Update this handoff at the end of each work session
 
 Record the branch and exact product commit, what changed, tested commands with actual results, any failures and limitations, last deploy/version and access requirements, and the next actionable items. Commit the source and handoff together with any reusable safe test fixtures or documentation, verify the remote ref, then report the verified result. An unfinished item must stay explicitly open, not disappear into a chat history.
+
+## Strata integration (2026-12-26)
+
+Review branch `sandbox/strata-local-chat-20261226` adds a strict loopback-only Strata provider for the CAD workshop AI panel, leveraging existing OpenAI-style model discovery and tool-call handling. Existing settings/providers are preserved during migration. Use desktop :8093/v1 or laptop :18080/v1, exact loaded model ID, no paid API. Owner updated the instruction: keep Ollama installed, launch on demand, compare both engines; do not remove or replace the existing default. Verify Strata on both computers and test one synthetic shape. Benchmark: `npm run bench:chat -- --provider strata --model EXACT_ID --cases J3-001` from vendor/lab (set JS3D_BENCH_URL first). No real project/model results claimed by mocked tests.
+
+Verification in isolated cloud: fresh workshop `npm ci` and `npm run build` passed; 77 Node tests (existing score/fixture/regression suite plus Strata adapter and preflight) passed. Playwright site/single mock test was added but could not launch because the browser binary is absent; its official download returned HTTP 403 and the system chromium wrapper points to a missing executable. Real hardware model/tool calls are not verified; no merge until checked.
