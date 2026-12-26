@@ -16,6 +16,7 @@ Usage: npm run bench:chat -- [--build site|single|both] [--provider ollama|strat
 Defaults: site, qwen3:14b, all 50 cases. Both runs site then single.
 JS3D_BENCH_URL defaults to http://127.0.0.1:11434 (Ollama) or http://127.0.0.1:8093/v1 (Strata); HTTP loopback only.
 Strata requires --model with the exact loaded /v1/models ID; use :18080/v1 on the laptop.
+Optional JS3D_BENCH_SITE_PORT: fixed loopback site port (1024–65535), for an exact Strata CORS origin. Default chooses a free port.
 Optional JS3D_BENCH_CHROMIUM_EXECUTABLE: absolute path to an existing installed Chromium/Chrome executable. Default uses Playwright Chromium.
 Reports: chat-bench-results/. Subsets always show coverage out of 50.
 Exit: 0 fully measured (any pass rate), 2 setup/measurement/partial/write failure, 130 interrupted.
@@ -133,7 +134,17 @@ export async function buildHash(build) {
   catch { throw new JudgeError(`chat judge: ${file} is missing; run node build.mjs first`); }
 }
 
-export async function startServer(directory = join(ROOT, "docs")) {
+// A fixed local site origin lets a Strata profile allow exactly that origin, never a wildcard.
+export function benchmarkSitePort(value) {
+  if (value === undefined || value === "") return 0;
+  if (typeof value !== "string" || !/^\d{4,5}$/.test(value) || Number(value) < 1024 || Number(value) > 65535)
+    throw new JudgeError("chat judge: JS3D_BENCH_SITE_PORT must be an integer from 1024 to 65535");
+  return Number(value);
+}
+
+export async function startServer(directory = join(ROOT, "docs"), port = 0) {
+  if (!Number.isInteger(port) || (port !== 0 && (port < 1024 || port > 65535)))
+    throw new JudgeError("chat judge: JS3D_BENCH_SITE_PORT must be an integer from 1024 to 65535");
   const base = await realpath(directory);
   const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/octet-stream", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
   const server = createServer(async (req, res) => {
@@ -147,7 +158,15 @@ export async function startServer(directory = join(ROOT, "docs")) {
       createReadStream(path).on("error", () => res.destroy()).pipe(res);
     } catch { res.writeHead(404); res.end("not found"); }
   });
-  await new Promise((done, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", done); });
+  try {
+    await new Promise((done, reject) => {
+      server.once("error", reject);
+      server.listen(port, "127.0.0.1", () => { server.removeListener("error", reject); done(); });
+    });
+  } catch (e) {
+    if (e.code === "EADDRINUSE" && port) throw new JudgeError(`chat judge: local site port ${port} is busy; choose a free port and use the matching exact Strata CORS origin`);
+    throw new JudgeError("chat judge: could not start the local benchmark site", redact(e.message));
+  }
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((done) => { server.closeAllConnections(); server.close(done); }) };
 }
 
@@ -204,12 +223,13 @@ export async function main(args = process.argv.slice(2), env = process.env) {
       reports.push({ report, dir });
       await persistReport(dir, report);
     }
+    const sitePort = benchmarkSitePort(env.JS3D_BENCH_SITE_PORT);
     const isStrata = options.provider === "strata";
     const providerUrl = isStrata ? strataURL(env.JS3D_BENCH_URL) : ollamaURL(env.JS3D_BENCH_URL);
     for (const { report } of reports) report.buildSha256 = await buildHash(report.build);
     const metadata = await (isStrata ? preflightStrata : preflight)(providerUrl, options.model, { signal: controller.signal });
     for (const { report, dir } of reports) { Object.assign(report, metadata); await persistReport(dir, report); }
-    server = await startServer();
+    server = await startServer(join(ROOT, "docs"), sitePort);
     // Playwright's own SIGINT handler would exit before main() records the case in flight and prints the table.
     browser = await chromium.launch(await chromiumLaunchOptions(env.JS3D_BENCH_CHROMIUM_EXECUTABLE));
     for (const { report, dir } of reports) {
