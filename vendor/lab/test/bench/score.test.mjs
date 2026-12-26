@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { loadFixture, validateFixture, selectCases, topology, plannedRow, compare, formatReport, updateSummary, exitCode, TOLERANCE, PREAMBLE, sha256 } from "./score.mjs";
 import { redact } from "./driver.mjs";
-import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, preflightStrata, runCases, startServer, chromiumLaunchOptions, ROOT } from "../../tools/chat-bench.mjs";
+import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, preflightStrata, runCases, startServer, chromiumLaunchOptions, benchmarkSitePort, ROOT } from "../../tools/chat-bench.mjs";
 
 const { fixture, casesSha256 } = await loadFixture();
 const clone = () => structuredClone(fixture);
@@ -316,4 +316,31 @@ test("installed Chromium override is opt-in and requires a real absolute executa
     for(const path of ["relative-browser",dir,join(dir,"does-not-exist.exe")])
       await assert.rejects(chromiumLaunchOptions(path),/existing absolute executable file/);
   } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+
+test("fixed benchmark site ports are opt-in, loopback-only, and report collisions", async () => {
+  assert.equal(benchmarkSitePort(undefined),0);
+  assert.equal(benchmarkSitePort(""),0);
+  assert.equal(benchmarkSitePort("1024"),1024);
+  assert.equal(benchmarkSitePort("65535"),65535);
+  for(const value of ["0","1023","65536","18080.5","1e4"," 18765","18765 ","https://localhost:18765"])
+    assert.throws(()=>benchmarkSitePort(value),/integer from 1024 to 65535/);
+  const dir=await mkdtemp(join(tmpdir(),"chat-fixed-site-"));
+  await writeFile(join(dir,"index.html"),"fixed port");
+  let initial, fixed;
+  try {
+    await assert.rejects(startServer(dir,"18765"),/integer from 1024 to 65535/);
+    initial=await startServer(dir);
+    const port=Number(new URL(initial.url).port);
+    await assert.rejects(startServer(dir,port),/local site port \d+ is busy/);
+    await initial.close();initial=undefined;
+    fixed=await startServer(dir,port);
+    assert.equal(fixed.url,`http://127.0.0.1:${port}/`);
+    assert.equal(await (await fetch(fixed.url)).text(),"fixed port");
+  } finally {
+    if(initial)await initial.close();
+    if(fixed)await fixed.close();
+    await rm(dir,{recursive:true,force:true});
+  }
 });
