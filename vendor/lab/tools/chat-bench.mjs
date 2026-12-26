@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { createServer } from "node:http";
-import { readFile, mkdir, writeFile, rename, unlink, stat, realpath } from "node:fs/promises";
-import { createReadStream } from "node:fs";
-import { resolve, join, extname, sep } from "node:path";
+import { readFile, mkdir, writeFile, rename, unlink, stat, realpath, access } from "node:fs/promises";
+import { createReadStream, constants } from "node:fs";
+import { resolve, join, extname, sep, isAbsolute } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
 import { strataURL } from "../src/chatproviders.js";
@@ -16,6 +16,7 @@ Usage: npm run bench:chat -- [--build site|single|both] [--provider ollama|strat
 Defaults: site, qwen3:14b, all 50 cases. Both runs site then single.
 JS3D_BENCH_URL defaults to http://127.0.0.1:11434 (Ollama) or http://127.0.0.1:8093/v1 (Strata); HTTP loopback only.
 Strata requires --model with the exact loaded /v1/models ID; use :18080/v1 on the laptop.
+Optional JS3D_BENCH_CHROMIUM_EXECUTABLE: absolute path to an existing installed Chromium/Chrome executable. Default uses Playwright Chromium.
 Reports: chat-bench-results/. Subsets always show coverage out of 50.
 Exit: 0 fully measured (any pass rate), 2 setup/measurement/partial/write failure, 130 interrupted.
 Install/start Ollama and pull the model yourself; see test/README.md for browser CORS setup.
@@ -172,6 +173,20 @@ export async function runCases({ report, dir, fixture, selected, browser, url, p
   return report;
 }
 
+export async function chromiumLaunchOptions(executable) {
+  const options = { args: CHROMIUM_ARGS, handleSIGINT: false };
+  if (executable === undefined || executable === "") return options;
+  try {
+    if (!isAbsolute(executable)) throw new Error();
+    const path = await realpath(executable);
+    if (!(await stat(path)).isFile() || (process.platform === "win32" && extname(path).toLowerCase() !== ".exe")) throw new Error();
+    await access(path, constants.X_OK);
+    return { ...options, executablePath: path };
+  } catch {
+    throw new JudgeError("chat judge: JS3D_BENCH_CHROMIUM_EXECUTABLE must name an existing absolute executable file");
+  }
+}
+
 export async function main(args = process.argv.slice(2), env = process.env) {
   let browser, server, timer, activeReport, interrupted = false;
   const controller = new AbortController(), reports = [];
@@ -196,7 +211,7 @@ export async function main(args = process.argv.slice(2), env = process.env) {
     for (const { report, dir } of reports) { Object.assign(report, metadata); await persistReport(dir, report); }
     server = await startServer();
     // Playwright's own SIGINT handler would exit before main() records the case in flight and prints the table.
-    browser = await chromium.launch({ args: CHROMIUM_ARGS, handleSIGINT: false });
+    browser = await chromium.launch(await chromiumLaunchOptions(env.JS3D_BENCH_CHROMIUM_EXECUTABLE));
     for (const { report, dir } of reports) {
       activeReport = report;
       const url = report.build === "site" ? server.url : pathToFileURL(join(ROOT, "dist/jumpstart-3d.html")).href;
