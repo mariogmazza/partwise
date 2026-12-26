@@ -138,3 +138,17 @@ Review branch `sandbox/strata-local-chat-20261226` adds a strict loopback-only S
 Verification in isolated cloud: fresh workshop `npm ci` and `npm run build` passed; 77 Node tests (existing score/fixture/regression suite plus Strata adapter and preflight) passed. Playwright site/single mock test was added but could not launch because the browser binary is absent; its official download returned HTTP 403 and the system chromium wrapper points to a missing executable. Real hardware model/tool calls are not verified; no merge until checked.
 
 Windows build portability and opt-in installed Chromium support were added and tested (78 Node checks passed). Desktop Ollama's real J3-001 synthetic case returned a passing result in 22.76 s. Strata was blocked by browser CORS before the case could run. The site benchmark now optionally accepts `JS3D_BENCH_SITE_PORT` so a dedicated local Strata profile can allow only the exact matching origin; use `18765` and `cors_origins` containing `http://127.0.0.1:18765` (see vendor/lab/test/README.md). Default random loopback binding is unchanged; no wildcard or browser security bypass. Real Strata geometry outcome remains unverified until the exact-origin rerun.
+
+### Verified desktop retest (supersedes the previous CORS-blocked status)
+
+Exact product commit `605ca70ed07c14438aca327c3d965ef68b2ab226`; shared benchmark site build SHA-256 `ca08990a95740e05a5c9c3d879a5ceb10e62106735642b73fe5e6d409b1e7c27`. Manual cloud build and 79/79 targeted Node tests passed for this commit; this is not a GitHub Actions result.
+
+The desktop's isolated standalone Strata profile ran on loopback :8093 with `offline=true` and allowed the one benchmark origin `http://127.0.0.1:18753`. Trusted-origin OPTIONS returned 204 and the exact Access-Control-Allow-Origin; an unrelated origin returned 204 without ACAO. The earlier Strata CORS-blocked run made zero tool calls, so was not a model-quality failure. The exact-origin retest completed, exit 0; the isolated runtime was stopped afterward.
+
+| Local engine / machine | J3-001 synthetic box case duration | Result |
+| --- | ---: | --- |
+| Strata / desktop | 7.95 s | Pass, 4 tool calls |
+| Ollama Gemma 12B / desktop | 22.76 s | Pass |
+| Ollama Gemma 12B QAT / laptop | 26.005 s | Pass |
+
+Each produced the same correct geometry: expected and actual volume 24,000 mm³, maximum bounding-box error 0 mm, expected and actual holes 0. All are single-case results (1/50 coverage), not an overall benchmark, performance guarantee, or production accuracy certification. This validates the desktop Strata path for the synthetic box; broader synthetic coverage and laptop Strata remain to be tested. Keep both local engines on demand, preserve Ollama defaults, and leave this review PR unmerged until the remaining verification is reviewed.
