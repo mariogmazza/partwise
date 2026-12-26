@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { loadFixture, validateFixture, selectCases, topology, plannedRow, compare, formatReport, updateSummary, exitCode, TOLERANCE, PREAMBLE, sha256 } from "./score.mjs";
 import { redact } from "./driver.mjs";
-import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, preflightStrata, runCases, startServer, ROOT } from "../../tools/chat-bench.mjs";
+import { createReport, reportDirectory, persistReport, parseArgs, ollamaURL, preflight, preflightStrata, runCases, startServer, chromiumLaunchOptions, ROOT } from "../../tools/chat-bench.mjs";
 
 const { fixture, casesSha256 } = await loadFixture();
 const clone = () => structuredClone(fixture);
@@ -304,4 +304,16 @@ test("Strata preflight uses exact local model ID, no invented digest and no remo
     await assert.rejects(preflightStrata(server.url+"/v1","another"),/not loaded/);
     await assert.rejects(preflightStrata("http://example.com/v1","local-qwen"),/loopback/);
   }finally{await server.close();}
+});
+
+
+test("installed Chromium override is opt-in and requires a real absolute executable file", async () => {
+  assert.equal((await chromiumLaunchOptions(undefined)).executablePath,undefined);
+  assert.equal((await chromiumLaunchOptions("")).executablePath,undefined);
+  assert.equal((await chromiumLaunchOptions(process.execPath)).executablePath,await realpath(process.execPath));
+  const dir=await mkdtemp(join(tmpdir(),"js3d-browser-path-"));
+  try {
+    for(const path of ["relative-browser",dir,join(dir,"does-not-exist.exe")])
+      await assert.rejects(chromiumLaunchOptions(path),/existing absolute executable file/);
+  } finally {await rm(dir,{recursive:true,force:true});}
 });
